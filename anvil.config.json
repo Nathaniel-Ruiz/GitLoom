@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "projectName": "GtiInterpreter",
+  "harness": {
+    "vaultDir": "gtiinterpreter-vault",
+    "specsBranch": "master",
+    "defaultTestCommand": "npm test",
+    "testTimeoutMs": 30000,
+    "maxRetries": 1,
+    "autoCommitChanges": false,
+    "tddMode": true
+  },
+  "orchestrator": {
+    "provider": "ollama",
+    "model": "deepseek-r1:14b",
+    "baseURL": "http://127.0.0.1:11434/v1",
+    "temperature": 0.2
+  },
+  "subagents": {
+    "architect": {
+      "brainId": "architect"
+    },
+    "coder": {
+      "brainId": "developer"
+    },
+    "qa": {
+      "brainId": "qa"
+    },
+    "documenter": {
+      "brainId": "documenter"
+    },
+    "reviewer": {
+      "brainId": "reviewer"
+    }
+  }
+}
