@@ -1,0 +1,42 @@
+mod commands;
+mod state;
+
+use tauri::Manager;
+
+use crate::state::AppState;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let config_dir = app
+                .path()
+                .app_config_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("gitloom"));
+            let config_file = config_dir.join("config.json");
+            app.manage(AppState::new(config_file));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::list_recent_repositories,
+            commands::open_repository,
+            commands::get_repo_snapshot,
+            commands::get_commit_graph,
+            commands::get_commit_diff,
+            commands::get_working_file_diff,
+            commands::stage_file,
+            commands::unstage_file,
+            commands::stage_all,
+            commands::unstage_all,
+            commands::discard_file,
+            commands::create_commit,
+            commands::create_branch,
+            commands::checkout_branch,
+            commands::git_fetch,
+            commands::git_pull,
+            commands::git_push,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running GitLoom");
+}

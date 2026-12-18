@@ -1,0 +1,185 @@
+use std::path::PathBuf;
+
+use application::slices::repository::RepoSnapshot;
+use domain::{CommandOutput, CommitGraph, DiffFile, RecentRepository};
+use tauri::State;
+
+use crate::state::AppState;
+
+type CmdResult<T> = Result<T, String>;
+
+fn map_err<E: std::fmt::Display>(err: E) -> String {
+    err.to_string()
+}
+
+// ── Queries (CQRS Read) ─────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn list_recent_repositories(state: State<'_, AppState>) -> CmdResult<Vec<RecentRepository>> {
+    state.repository.list_recent().map_err(map_err)
+}
+
+#[tauri::command]
+pub fn open_repository(
+    state: State<'_, AppState>,
+    repo_path: String,
+    limit: Option<usize>,
+) -> CmdResult<RepoSnapshot> {
+    let path = PathBuf::from(repo_path);
+    state
+        .repository
+        .open_and_snapshot(&path, limit.unwrap_or(250))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_repo_snapshot(
+    state: State<'_, AppState>,
+    repo_path: String,
+    limit: Option<usize>,
+) -> CmdResult<RepoSnapshot> {
+    let path = PathBuf::from(repo_path);
+    state
+        .repository
+        .snapshot(&path, limit.unwrap_or(250))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_commit_graph(
+    state: State<'_, AppState>,
+    repo_path: String,
+    limit: Option<usize>,
+) -> CmdResult<CommitGraph> {
+    let path = PathBuf::from(repo_path);
+    state
+        .graph
+        .get_commit_graph(&path, limit.unwrap_or(250))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_commit_diff(
+    state: State<'_, AppState>,
+    repo_path: String,
+    oid: String,
+) -> CmdResult<Vec<DiffFile>> {
+    let path = PathBuf::from(repo_path);
+    state.diff.get_commit_diff(&path, &oid).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_working_file_diff(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    staged: bool,
+) -> CmdResult<DiffFile> {
+    let path = PathBuf::from(repo_path);
+    state
+        .diff
+        .get_working_file_diff(&path, &file_path, staged)
+        .map_err(map_err)
+}
+
+// ── Commands (CQRS Write) ───────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn stage_file(state: State<'_, AppState>, repo_path: String, file_path: String) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state.staging.stage_file(&path, &file_path).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn unstage_file(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state
+        .staging
+        .unstage_file(&path, &file_path)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stage_all(state: State<'_, AppState>, repo_path: String) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state.staging.stage_all(&path).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn unstage_all(state: State<'_, AppState>, repo_path: String) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state.staging.unstage_all(&path).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn discard_file(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    untracked: bool,
+) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state
+        .staging
+        .discard_file(&path, &file_path, untracked)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn create_commit(
+    state: State<'_, AppState>,
+    repo_path: String,
+    message: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.staging.commit(&path, &message).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn create_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_name: String,
+    checkout: bool,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .create_branch(&path, &branch_name, checkout)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn checkout_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_name: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .checkout_branch(&path, &branch_name)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn git_fetch(state: State<'_, AppState>, repo_path: String) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.remotes.fetch(&path).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn git_pull(state: State<'_, AppState>, repo_path: String) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.remotes.pull(&path).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn git_push(state: State<'_, AppState>, repo_path: String) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.remotes.push(&path).map_err(map_err)
+}

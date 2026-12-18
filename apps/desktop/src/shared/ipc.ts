@@ -1,0 +1,58 @@
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import type {
+  CommandOutput,
+  DiffFile,
+  RecentRepository,
+  RepoSnapshot,
+} from "./types";
+
+export const gitApi = {
+  pickRepositoryFolder: async (): Promise<string | null> => {
+    const selected = await open({
+      directory: true,
+      multiple: false,
+      title: "Select a Git Repository",
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+
+  // Queries
+  listRecent: () => invoke<RecentRepository[]>("list_recent_repositories"),
+  openRepository: (repoPath: string, limit = 300) =>
+    invoke<RepoSnapshot>("open_repository", { repoPath, limit }),
+  getSnapshot: (repoPath: string, limit = 300) =>
+    invoke<RepoSnapshot>("get_repo_snapshot", { repoPath, limit }),
+  getCommitDiff: (repoPath: string, oid: string) =>
+    invoke<DiffFile[]>("get_commit_diff", { repoPath, oid }),
+  getWorkingFileDiff: (repoPath: string, filePath: string, staged: boolean) =>
+    invoke<DiffFile>("get_working_file_diff", { repoPath, filePath, staged }),
+
+  // Commands
+  stageFile: (repoPath: string, filePath: string) =>
+    invoke<void>("stage_file", { repoPath, filePath }),
+  unstageFile: (repoPath: string, filePath: string) =>
+    invoke<void>("unstage_file", { repoPath, filePath }),
+  stageAll: (repoPath: string) => invoke<void>("stage_all", { repoPath }),
+  unstageAll: (repoPath: string) => invoke<void>("unstage_all", { repoPath }),
+  discardFile: (repoPath: string, filePath: string, untracked: boolean) =>
+    invoke<void>("discard_file", { repoPath, filePath, untracked }),
+  createCommit: (repoPath: string, message: string) =>
+    invoke<CommandOutput>("create_commit", { repoPath, message }),
+  createBranch: (repoPath: string, branchName: string, checkout: boolean) =>
+    invoke<CommandOutput>("create_branch", { repoPath, branchName, checkout }),
+  checkoutBranch: (repoPath: string, branchName: string) =>
+    invoke<CommandOutput>("checkout_branch", { repoPath, branchName }),
+  fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
+  pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
+  push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),
+};
+
+export function formatRelativeTime(unixSeconds: number): string {
+  const diff = Math.floor(Date.now() / 1000) - unixSeconds;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`;
+  return new Date(unixSeconds * 1000).toLocaleDateString();
+}

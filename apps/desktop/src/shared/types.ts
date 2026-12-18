@@ -1,0 +1,122 @@
+export interface RecentRepository {
+  path: string;
+  name: string;
+  lastOpenedEpoch: number;
+}
+
+export interface RepoSummary {
+  path: string;
+  name: string;
+  currentBranch: string | null;
+  headOid: string | null;
+  isDetached: boolean;
+  ahead: number;
+  behind: number;
+}
+
+export interface BranchInfo {
+  name: string;
+  isHead: boolean;
+  isRemote: boolean;
+  targetOid: string;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+}
+
+export type RefKind = "localBranch" | "remoteBranch" | "tag";
+
+export interface CommitRef {
+  name: string;
+  kind: RefKind;
+  isHead: boolean;
+}
+
+export interface CommitSummary {
+  oid: string;
+  shortOid: string;
+  messageSummary: string;
+  messageBody: string | null;
+  authorName: string;
+  authorEmail: string;
+  timestamp: number;
+  parents: string[];
+  refs: CommitRef[];
+}
+
+export type GraphEdgeKind = "passThrough" | "toParent" | "mergeIn";
+
+export interface GraphEdge {
+  fromLane: number;
+  toLane: number;
+  colorIndex: number;
+  kind: GraphEdgeKind;
+}
+
+export interface GraphRow {
+  commit: CommitSummary;
+  lane: number;
+  colorIndex: number;
+  edges: GraphEdge[];
+}
+
+export interface CommitGraph {
+  rows: GraphRow[];
+  maxLanes: number;
+}
+
+export type FileChangeStatus =
+  | "added"
+  | "modified"
+  | "deleted"
+  | "renamed"
+  | "untracked"
+  | "conflicted";
+
+export interface FileChange {
+  path: string;
+  oldPath: string | null;
+  status: FileChangeStatus;
+  staged: boolean;
+}
+
+export interface WorkingTreeStatus {
+  staged: FileChange[];
+  unstaged: FileChange[];
+}
+
+export interface RepoSnapshot {
+  summary: RepoSummary;
+  branches: BranchInfo[];
+  graph: CommitGraph;
+  status: WorkingTreeStatus;
+}
+
+export type DiffLineKind = "context" | "addition" | "deletion" | "header";
+
+export interface DiffLine {
+  kind: DiffLineKind;
+  oldLineno: number | null;
+  newLineno: number | null;
+  content: string;
+}
+
+export interface DiffHunk {
+  header: string;
+  lines: DiffLine[];
+}
+
+export interface DiffFile {
+  path: string;
+  oldPath: string | null;
+  status: FileChangeStatus;
+  additions: number;
+  deletions: number;
+  isBinary: boolean;
+  hunks: DiffHunk[];
+}
+
+export interface CommandOutput {
+  stdout: string;
+  stderr: string;
+}

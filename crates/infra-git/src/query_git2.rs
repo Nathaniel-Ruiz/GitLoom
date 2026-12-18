@@ -1,0 +1,523 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use application::GitQueryPort;
+use domain::{
+    BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine, DiffLineKind, DomainError,
+    DomainResult, FileChange, FileChangeStatus, RefKind, RepoSummary, WorkingTreeStatus,
+};
+use git2::{BranchType, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status, StatusOptions};
+
+#[derive(Debug, Default)]
+pub struct Git2QueryAdapter;
+
+impl Git2QueryAdapter {
+    pub fn new() -> Self {
+        Self
+    }
+
+    fn open_repo(path: &Path) -> DomainResult<Repository> {
+        Repository::discover(path).map_err(|err| {
+            DomainError::RepositoryNotFound(format!("{} ({err})", path.display()))
+        })
+    }
+
+    fn repo_root_and_name(repo: &Repository) -> (String, String) {
+        let root = repo
+            .workdir()
+            .unwrap_or_else(|| repo.path())
+            .to_path_buf();
+        let canonical = root.canonicalize().unwrap_or(root);
+        let name = canonical
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("repository")
+            .to_string();
+        (canonical.to_string_lossy().to_string(), name)
+    }
+
+    fn collect_refs(repo: &Repository) -> HashMap<Oid, Vec<CommitRef>> {
+        let mut map: HashMap<Oid, Vec<CommitRef>> = HashMap::new();
+        let head_name = repo
+            .head()
+            .ok()
+            .filter(|h| h.is_branch())
+            .and_then(|h| h.shorthand().map(str::to_string));
+
+        if let Ok(refs) = repo.references() {
+            for reference in refs.flatten() {
+                let Some(short) = reference.shorthand().map(str::to_string) else {
+                    continue;
+                };
+                if short == "HEAD" || short.ends_with("/HEAD") {
+                    continue;
+                }
+                let kind = if reference.is_branch() {
+                    RefKind::LocalBranch
+                } else if reference.is_remote() {
+                    RefKind::RemoteBranch
+                } else if reference.is_tag() {
+                    RefKind::Tag
+                } else {
+                    continue;
+                };
+
+                let target_oid = reference
+                    .peel_to_commit()
+                    .ok()
+                    .map(|c| c.id())
+                    .or_else(|| reference.target());
+
+                if let Some(oid) = target_oid {
+                    let is_head =
+                        kind == RefKind::LocalBranch && head_name.as_deref() == Some(short.as_str());
+                    map.entry(oid).or_default().push(CommitRef {
+                        name: short,
+                        kind,
+                        is_head,
+                    });
+                }
+            }
+        }
+
+        for list in map.values_mut() {
+            list.sort_by_key(|r| {
+                (
+                    !r.is_head,
+                    match r.kind {
+                        RefKind::LocalBranch => 0,
+                        RefKind::RemoteBranch => 1,
+                        RefKind::Tag => 2,
+                    },
+                    r.name.clone(),
+                )
+            });
+        }
+
+        map
+    }
+
+    fn parse_diff(diff: &Diff<'_>) -> DomainResult<Vec<DiffFile>> {
+        let mut files: Vec<DiffFile> = Vec::new();
+        let mut index_by_path: HashMap<String, usize> = HashMap::new();
+
+        for delta in diff.deltas() {
+            let new_path = delta
+                .new_file()
+                .path()
+                .or_else(|| delta.old_file().path())
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let old_path = delta
+                .old_file()
+                .path()
+                .map(|p| p.to_string_lossy().to_string())
+                .filter(|p| p != &new_path);
+
+            let idx = files.len();
+            index_by_path.insert(new_path.clone(), idx);
+            files.push(DiffFile {
+                path: new_path,
+                old_path,
+                status: map_delta_status(delta.status()),
+                additions: 0,
+                deletions: 0,
+                is_binary: delta.new_file().is_binary() || delta.old_file().is_binary(),
+                hunks: Vec::new(),
+            });
+        }
+
+        diff.print(DiffFormat::Patch, |delta, hunk, line| {
+            let key = delta
+                .new_file()
+                .path()
+                .or_else(|| delta.old_file().path())
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let Some(&file_idx) = index_by_path.get(&key) else {
+                return true;
+            };
+            let file = &mut files[file_idx];
+
+            let origin = line.origin();
+            if origin == 'H' {
+                let header = String::from_utf8_lossy(line.content())
+                    .trim_end_matches(['\r', '\n'])
+                    .to_string();
+                file.hunks.push(DiffHunk {
+                    header,
+                    lines: Vec::new(),
+                });
+                return true;
+            }
+
+            if !matches!(origin, ' ' | '+' | '-') {
+                return true;
+            }
+
+            if file.hunks.is_empty() {
+                let header = hunk
+                    .map(|h| {
+                        String::from_utf8_lossy(h.header())
+                            .trim_end_matches(['\r', '\n'])
+                            .to_string()
+                    })
+                    .unwrap_or_else(|| "@@".to_string());
+                file.hunks.push(DiffHunk {
+                    header,
+                    lines: Vec::new(),
+                });
+            }
+
+            let kind = match origin {
+                '+' => {
+                    file.additions += 1;
+                    DiffLineKind::Addition
+                }
+                '-' => {
+                    file.deletions += 1;
+                    DiffLineKind::Deletion
+                }
+                _ => DiffLineKind::Context,
+            };
+
+            let content = String::from_utf8_lossy(line.content())
+                .trim_end_matches(['\r', '\n'])
+                .to_string();
+
+            if let Some(current_hunk) = file.hunks.last_mut() {
+                current_hunk.lines.push(DiffLine {
+                    kind,
+                    old_lineno: line.old_lineno(),
+                    new_lineno: line.new_lineno(),
+                    content,
+                });
+            }
+
+            true
+        })
+        .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        Ok(files)
+    }
+}
+
+impl GitQueryPort for Git2QueryAdapter {
+    fn open_summary(&self, repo_path: &Path) -> DomainResult<RepoSummary> {
+        let repo = Self::open_repo(repo_path)?;
+        let (path, name) = Self::repo_root_and_name(&repo);
+        let is_detached = repo.head_detached().unwrap_or(false);
+
+        let (current_branch, head_oid, ahead, behind) = match repo.head() {
+            Ok(head) => {
+                let oid = head.target().map(|o| o.to_string());
+                let branch_name = if is_detached {
+                    None
+                } else {
+                    head.shorthand().map(str::to_string)
+                };
+                let (a, b) = head
+                    .shorthand()
+                    .and_then(|short| repo.find_branch(short, BranchType::Local).ok())
+                    .and_then(|branch| {
+                        let local_oid = branch.get().target()?;
+                        let upstream = branch.upstream().ok()?;
+                        let upstream_oid = upstream.get().target()?;
+                        repo.graph_ahead_behind(local_oid, upstream_oid).ok()
+                    })
+                    .unwrap_or((0, 0));
+                (branch_name, oid, a, b)
+            }
+            Err(_) => (None, None, 0, 0),
+        };
+
+        Ok(RepoSummary {
+            path,
+            name,
+            current_branch,
+            head_oid,
+            is_detached,
+            ahead,
+            behind,
+        })
+    }
+
+    fn list_branches(&self, repo_path: &Path) -> DomainResult<Vec<BranchInfo>> {
+        let repo = Self::open_repo(repo_path)?;
+        let mut result = Vec::new();
+
+        for branch_type in [BranchType::Local, BranchType::Remote] {
+            let branches = repo
+                .branches(Some(branch_type))
+                .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+            for entry in branches.flatten() {
+                let (branch, kind) = entry;
+                let Ok(Some(name)) = branch.name() else {
+                    continue;
+                };
+                if name.ends_with("/HEAD") {
+                    continue;
+                }
+                let is_head = branch.is_head();
+                let is_remote = kind == BranchType::Remote;
+                let target_oid = branch
+                    .get()
+                    .peel_to_commit()
+                    .map(|c| c.id().to_string())
+                    .unwrap_or_default();
+
+                let (upstream, ahead, behind) = if !is_remote {
+                    match branch.upstream() {
+                        Ok(up) => {
+                            let up_name = up.name().ok().flatten().map(str::to_string);
+                            let (a, b) = match (branch.get().target(), up.get().target()) {
+                                (Some(lo), Some(uo)) => {
+                                    repo.graph_ahead_behind(lo, uo).unwrap_or((0, 0))
+                                }
+                                _ => (0, 0),
+                            };
+                            (up_name, a, b)
+                        }
+                        Err(_) => (None, 0, 0),
+                    }
+                } else {
+                    (None, 0, 0)
+                };
+
+                result.push(BranchInfo {
+                    name: name.to_string(),
+                    is_head,
+                    is_remote,
+                    target_oid,
+                    upstream,
+                    ahead,
+                    behind,
+                });
+            }
+        }
+
+        result.sort_by_key(|b| (b.is_remote, !b.is_head, b.name.clone()));
+        Ok(result)
+    }
+
+    fn list_commits(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<CommitSummary>> {
+        let repo = Self::open_repo(repo_path)?;
+        let refs_map = Self::collect_refs(&repo);
+
+        let mut revwalk = repo
+            .revwalk()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        revwalk
+            .set_sorting(Sort::TOPOLOGICAL | Sort::TIME)
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        // Push HEAD first, then all local/remote branches so the graph shows every active branch.
+        let _ = revwalk.push_head();
+        let _ = revwalk.push_glob("refs/heads/*");
+        let _ = revwalk.push_glob("refs/remotes/*");
+
+        let mut commits = Vec::new();
+        for oid_res in revwalk.take(limit) {
+            let oid = oid_res.map_err(|e| DomainError::GitRead(e.to_string()))?;
+            let commit = repo
+                .find_commit(oid)
+                .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+            let oid_str = oid.to_string();
+            let short_oid = oid_str.chars().take(7).collect();
+            let summary = commit.summary().unwrap_or("(no message)").to_string();
+            let body = commit
+                .body()
+                .map(str::trim)
+                .filter(|b| !b.is_empty())
+                .map(str::to_string);
+            let author = commit.author();
+            let parents = commit.parent_ids().map(|p| p.to_string()).collect();
+            let refs = refs_map.get(&oid).cloned().unwrap_or_default();
+
+            commits.push(CommitSummary {
+                oid: oid_str,
+                short_oid,
+                message_summary: summary,
+                message_body: body,
+                author_name: author.name().unwrap_or("Unknown").to_string(),
+                author_email: author.email().unwrap_or("").to_string(),
+                timestamp: commit.time().seconds(),
+                parents,
+                refs,
+            });
+        }
+
+        Ok(commits)
+    }
+
+    fn working_status(&self, repo_path: &Path) -> DomainResult<WorkingTreeStatus> {
+        let repo = Self::open_repo(repo_path)?;
+        let mut opts = StatusOptions::new();
+        opts.include_untracked(true)
+            .recurse_untracked_dirs(true)
+            .renames_head_to_index(true)
+            .renames_index_to_workdir(true);
+
+        let statuses = repo
+            .statuses(Some(&mut opts))
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        let mut staged = Vec::new();
+        let mut unstaged = Vec::new();
+
+        for entry in statuses.iter() {
+            let s = entry.status();
+            let Some(path) = entry.path().map(str::to_string) else {
+                continue;
+            };
+
+            if s.is_conflicted() {
+                unstaged.push(FileChange {
+                    path,
+                    old_path: None,
+                    status: FileChangeStatus::Conflicted,
+                    staged: false,
+                });
+                continue;
+            }
+
+            if let Some(staged_status) = map_index_status(s) {
+                let old_path = entry
+                    .head_to_index()
+                    .and_then(|d| d.old_file().path())
+                    .map(|p| p.to_string_lossy().to_string())
+                    .filter(|p| p != &path);
+                staged.push(FileChange {
+                    path: path.clone(),
+                    old_path,
+                    status: staged_status,
+                    staged: true,
+                });
+            }
+
+            if let Some(wt_status) = map_workdir_status(s) {
+                let old_path = entry
+                    .index_to_workdir()
+                    .and_then(|d| d.old_file().path())
+                    .map(|p| p.to_string_lossy().to_string())
+                    .filter(|p| p != &path);
+                unstaged.push(FileChange {
+                    path,
+                    old_path,
+                    status: wt_status,
+                    staged: false,
+                });
+            }
+        }
+
+        staged.sort_by(|a, b| a.path.cmp(&b.path));
+        unstaged.sort_by(|a, b| a.path.cmp(&b.path));
+
+        Ok(WorkingTreeStatus { staged, unstaged })
+    }
+
+    fn commit_diff(&self, repo_path: &Path, oid_str: &str) -> DomainResult<Vec<DiffFile>> {
+        let repo = Self::open_repo(repo_path)?;
+        let oid = Oid::from_str(oid_str)
+            .map_err(|e| DomainError::InvalidInput(format!("Invalid OID '{oid_str}': {e}")))?;
+        let commit = repo
+            .find_commit(oid)
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        let tree = commit
+            .tree()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        let parent_tree = commit.parent(0).ok().and_then(|p| p.tree().ok());
+
+        let mut opts = DiffOptions::new();
+        opts.context_lines(3);
+
+        let diff = repo
+            .diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut opts))
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        Self::parse_diff(&diff)
+    }
+
+    fn working_file_diff(
+        &self,
+        repo_path: &Path,
+        file_path: &str,
+        staged: bool,
+    ) -> DomainResult<DiffFile> {
+        let repo = Self::open_repo(repo_path)?;
+        let mut opts = DiffOptions::new();
+        opts.pathspec(file_path)
+            .context_lines(3)
+            .include_untracked(true)
+            .show_untracked_content(true)
+            .recurse_untracked_dirs(true);
+
+        let diff = if staged {
+            let head_tree = repo
+                .head()
+                .ok()
+                .and_then(|h| h.peel_to_tree().ok());
+            repo.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))
+                .map_err(|e| DomainError::GitRead(e.to_string()))?
+        } else {
+            repo.diff_index_to_workdir(None, Some(&mut opts))
+                .map_err(|e| DomainError::GitRead(e.to_string()))?
+        };
+
+        let mut parsed = Self::parse_diff(&diff)?;
+        if let Some(file) = parsed.pop() {
+            Ok(file)
+        } else {
+            Ok(DiffFile {
+                path: file_path.to_string(),
+                old_path: None,
+                status: FileChangeStatus::Modified,
+                additions: 0,
+                deletions: 0,
+                is_binary: false,
+                hunks: Vec::new(),
+            })
+        }
+    }
+}
+
+fn map_delta_status(delta: Delta) -> FileChangeStatus {
+    match delta {
+        Delta::Added => FileChangeStatus::Added,
+        Delta::Deleted => FileChangeStatus::Deleted,
+        Delta::Renamed => FileChangeStatus::Renamed,
+        Delta::Untracked => FileChangeStatus::Untracked,
+        Delta::Conflicted => FileChangeStatus::Conflicted,
+        _ => FileChangeStatus::Modified,
+    }
+}
+
+fn map_index_status(status: Status) -> Option<FileChangeStatus> {
+    if status.contains(Status::INDEX_NEW) {
+        Some(FileChangeStatus::Added)
+    } else if status.contains(Status::INDEX_DELETED) {
+        Some(FileChangeStatus::Deleted)
+    } else if status.contains(Status::INDEX_RENAMED) {
+        Some(FileChangeStatus::Renamed)
+    } else if status.intersects(Status::INDEX_MODIFIED | Status::INDEX_TYPECHANGE) {
+        Some(FileChangeStatus::Modified)
+    } else {
+        None
+    }
+}
+
+fn map_workdir_status(status: Status) -> Option<FileChangeStatus> {
+    if status.contains(Status::WT_NEW) {
+        Some(FileChangeStatus::Untracked)
+    } else if status.contains(Status::WT_DELETED) {
+        Some(FileChangeStatus::Deleted)
+    } else if status.contains(Status::WT_RENAMED) {
+        Some(FileChangeStatus::Renamed)
+    } else if status.intersects(Status::WT_MODIFIED | Status::WT_TYPECHANGE) {
+        Some(FileChangeStatus::Modified)
+    } else {
+        None
+    }
+}

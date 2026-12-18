@@ -1,0 +1,9 @@
+[package]
+name = "infra-git"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+application.workspace = true
+domain.workspace = true
+git2.workspace = true

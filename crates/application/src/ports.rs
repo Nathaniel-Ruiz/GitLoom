@@ -1,0 +1,48 @@
+use std::path::Path;
+
+use domain::{
+    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, RecentRepository,
+    RepoSummary, WorkingTreeStatus,
+};
+
+/// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
+pub trait GitQueryPort: Send + Sync {
+    fn open_summary(&self, repo_path: &Path) -> DomainResult<RepoSummary>;
+    fn list_branches(&self, repo_path: &Path) -> DomainResult<Vec<BranchInfo>>;
+    fn list_commits(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<CommitSummary>>;
+    fn working_status(&self, repo_path: &Path) -> DomainResult<WorkingTreeStatus>;
+    fn commit_diff(&self, repo_path: &Path, oid: &str) -> DomainResult<Vec<DiffFile>>;
+    fn working_file_diff(
+        &self,
+        repo_path: &Path,
+        file_path: &str,
+        staged: bool,
+    ) -> DomainResult<DiffFile>;
+}
+
+/// CQRS Write Port: repository mutations & remote commands (implemented via `git` CLI
+/// so user SSH keys, credential helpers, GPG signing, and hooks work automatically).
+pub trait GitCommandPort: Send + Sync {
+    fn stage_file(&self, repo_path: &Path, file_path: &str) -> DomainResult<()>;
+    fn unstage_file(&self, repo_path: &Path, file_path: &str) -> DomainResult<()>;
+    fn stage_all(&self, repo_path: &Path) -> DomainResult<()>;
+    fn unstage_all(&self, repo_path: &Path) -> DomainResult<()>;
+    fn discard_file(&self, repo_path: &Path, file_path: &str, untracked: bool) -> DomainResult<()>;
+    fn commit(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput>;
+    fn create_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        checkout: bool,
+    ) -> DomainResult<CommandOutput>;
+    fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
+    fn pull(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
+    fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
+}
+
+/// Persistence port for user-level preferences and recently opened repositories.
+pub trait ConfigStorePort: Send + Sync {
+    fn load_recent(&self) -> DomainResult<Vec<RecentRepository>>;
+    fn record_recent(&self, path: &Path, name: &str) -> DomainResult<Vec<RecentRepository>>;
+}

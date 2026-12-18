@@ -1,0 +1,599 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  FolderGit2,
+  FolderOpen,
+  GitBranchPlus,
+  RefreshCw,
+  Search,
+  CloudDownload,
+  X,
+} from "lucide-react";
+import logoUrl from "./assets/logo.png";
+import { DiffViewer } from "./features/diff/DiffViewer";
+import { CommitGraphView } from "./features/graph/CommitGraphView";
+import { Sidebar } from "./features/sidebar/Sidebar";
+import { StagingPanel } from "./features/staging/StagingPanel";
+import { gitApi } from "./shared/ipc";
+import type {
+  DiffFile,
+  FileChange,
+  RecentRepository,
+  RepoSnapshot,
+} from "./shared/types";
+
+export function App() {
+  const [recent, setRecent] = useState<RecentRepository[]>([]);
+  const [snapshot, setSnapshot] = useState<RepoSnapshot | null>(null);
+  const [manualPath, setManualPath] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [workingTreeSelected, setWorkingTreeSelected] = useState(true);
+  const [selectedOid, setSelectedOid] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<{ path: string; staged: boolean } | null>(
+    null
+  );
+  const [diffFiles, setDiffFiles] = useState<DiffFile[]>([]);
+  const [diffLoading, setDiffLoading] = useState(false);
+
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
+
+  // Native <dialog> refs & state
+  const branchDialogRef = useRef<HTMLDialogElement>(null);
+  const discardDialogRef = useRef<HTMLDialogElement>(null);
+  const branchTitleId = useId();
+  const discardTitleId = useId();
+  const [newBranchName, setNewBranchName] = useState("");
+  const [checkoutNewBranch, setCheckoutNewBranch] = useState(true);
+  const [discardTarget, setDiscardTarget] = useState<FileChange | null>(null);
+
+  const showError = (err: unknown) => {
+    setNotice({ kind: "error", text: String(err) });
+  };
+
+  const showOk = (text: string) => {
+    setNotice({ kind: "ok", text });
+  };
+
+  const loadRecent = useCallback(async () => {
+    try {
+      const list = await gitApi.listRecent();
+      setRecent(list);
+    } catch {
+      // Ignore outside Tauri preview
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRecent();
+  }, [loadRecent]);
+
+  const openRepo = useCallback(
+    async (path: string) => {
+      const trimmed = path.trim();
+      if (!trimmed) return;
+      setBusy(true);
+      setNotice(null);
+      try {
+        const snap = await gitApi.openRepository(trimmed);
+        setSnapshot(snap);
+        setWorkingTreeSelected(
+          snap.status.staged.length > 0 || snap.status.unstaged.length > 0
+        );
+        const firstOid = snap.graph.rows[0]?.commit.oid ?? null;
+        setSelectedOid(firstOid);
+        setSelectedFile(null);
+        setDiffFiles([]);
+        await loadRecent();
+      } catch (err) {
+        showError(err);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loadRecent]
+  );
+
+  const refreshRepo = useCallback(async () => {
+    if (!snapshot) return;
+    setBusy(true);
+    try {
+      const snap = await gitApi.getSnapshot(snapshot.summary.path);
+      setSnapshot(snap);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  }, [snapshot]);
+
+  const handlePickFolder = async () => {
+    try {
+      const picked = await gitApi.pickRepositoryFolder();
+      if (picked) {
+        await openRepo(picked);
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleSelectCommit = async (oid: string) => {
+    if (!snapshot) return;
+    setWorkingTreeSelected(false);
+    setSelectedOid(oid);
+    setSelectedFile(null);
+    setDiffLoading(true);
+    try {
+      const files = await gitApi.getCommitDiff(snapshot.summary.path, oid);
+      setDiffFiles(files);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setDiffLoading(false);
+    }
+  };
+
+  const handleSelectWorkingFile = async (file: FileChange) => {
+    if (!snapshot) return;
+    setSelectedFile({ path: file.path, staged: file.staged });
+    setDiffLoading(true);
+    try {
+      const diff = await gitApi.getWorkingFileDiff(
+        snapshot.summary.path,
+        file.path,
+        file.staged
+      );
+      setDiffFiles([diff]);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setDiffLoading(false);
+    }
+  };
+
+  const runMutation = async (action: () => Promise<unknown>, successText?: string) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await action();
+      if (successText) showOk(successText);
+      await refreshRepo();
+      return true;
+    } catch (err) {
+      showError(err);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openBranchModal = () => {
+    setNewBranchName("");
+    setCheckoutNewBranch(true);
+    branchDialogRef.current?.showModal();
+  };
+
+  const handleCreateBranch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot || !newBranchName.trim()) return;
+    const ok = await runMutation(
+      () => gitApi.createBranch(snapshot.summary.path, newBranchName, checkoutNewBranch),
+      `Created branch "${newBranchName.trim()}"`
+    );
+    if (ok) {
+      branchDialogRef.current?.close();
+    }
+  };
+
+  const handleRequestDiscard = (file: FileChange) => {
+    setDiscardTarget(file);
+    discardDialogRef.current?.showModal();
+  };
+
+  const handleConfirmDiscard = async () => {
+    if (!snapshot || !discardTarget) return;
+    const target = discardTarget;
+    discardDialogRef.current?.close();
+    await runMutation(
+      () =>
+        gitApi.discardFile(
+          snapshot.summary.path,
+          target.path,
+          target.status === "untracked"
+        ),
+      `Discarded changes in ${target.path}`
+    );
+    if (selectedFile?.path === target.path && !selectedFile.staged) {
+      setSelectedFile(null);
+      setDiffFiles([]);
+    }
+  };
+
+  const pendingCount = snapshot
+    ? snapshot.status.staged.length + snapshot.status.unstaged.length
+    : 0;
+  const selectedCommit =
+    snapshot?.graph.rows.find((r) => r.commit.oid === selectedOid)?.commit ?? null;
+
+  // Empty / Welcome State
+  if (!snapshot) {
+    return (
+      <main className="flex h-full flex-col items-center justify-center bg-[#0d1117] px-6 text-slate-200">
+        <div className="w-full max-w-lg rounded-2xl border border-[#253042] bg-[#131922] p-8 shadow-2xl">
+          <div className="flex items-center gap-3">
+            <img
+              src={logoUrl}
+              alt="GitLoom logo"
+              className="h-12 w-12 rounded-xl border border-[#253042] shadow-md"
+            />
+            <div>
+              <h1 className="text-lg font-semibold tracking-tight text-white">
+                GitLoom
+              </h1>
+              <p className="text-xs text-slate-400">
+                Fast personal Git client · Tauri + Rust Hexagonal Core
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handlePickFolder}
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+          >
+            <FolderOpen className="h-4 w-4" />
+            Open Local Repository
+          </button>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void openRepo(manualPath);
+            }}
+            className="mt-3 flex gap-2"
+          >
+            <input
+              type="text"
+              value={manualPath}
+              onChange={(e) => setManualPath(e.target.value)}
+              placeholder="/path/to/your/git/repo"
+              aria-label="Repository path"
+              className="min-w-0 flex-1 rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={busy || !manualPath.trim()}
+              className="rounded-lg border border-[#253042] bg-[#1a2230] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-[#243044] disabled:opacity-40"
+            >
+              Open
+            </button>
+          </form>
+
+          {notice?.kind === "error" && (
+            <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              {notice.text}
+            </p>
+          )}
+
+          {recent.length > 0 && (
+            <section className="mt-6">
+              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Recent Repositories
+              </h2>
+              <ul className="space-y-1">
+                {recent.map((repo) => (
+                  <li key={repo.path}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void openRepo(repo.path)}
+                      className="flex w-full items-center justify-between rounded-lg border border-transparent px-3 py-2 text-left hover:border-[#253042] hover:bg-[#1a2230]"
+                    >
+                      <span className="truncate text-xs font-medium text-slate-200">
+                        {repo.name}
+                      </span>
+                      <span className="ml-3 truncate font-mono-code text-[11px] text-slate-500">
+                        {repo.path}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col bg-[#0d1117]">
+      {/* Top Toolbar */}
+      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#253042] bg-[#131922] px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src={logoUrl}
+            alt="GitLoom"
+            className="h-6 w-6 shrink-0 rounded-md border border-[#253042]"
+          />
+          <button
+            type="button"
+            onClick={handlePickFolder}
+            disabled={busy}
+            title={snapshot.summary.path}
+            className="flex items-center gap-2 rounded-lg border border-[#253042] bg-[#1a2230] px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-[#243044]"
+          >
+            <FolderGit2 className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="max-w-44 truncate">{snapshot.summary.name}</span>
+          </button>
+          <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300">
+            {snapshot.summary.currentBranch ?? "detached HEAD"}
+          </span>
+        </div>
+
+        {/* Center Actions */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runMutation(() => gitApi.fetch(snapshot.summary.path), "Fetched remotes")}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <CloudDownload className="h-3.5 w-3.5" />
+            Fetch
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runMutation(() => gitApi.pull(snapshot.summary.path), "Pulled latest changes")}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <ArrowDownToLine className="h-3.5 w-3.5" />
+            Pull
+            {snapshot.summary.behind > 0 && (
+              <span className="rounded bg-amber-500/20 px-1 text-[10px] text-amber-300">
+                {snapshot.summary.behind}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runMutation(() => gitApi.push(snapshot.summary.path), "Pushed commits")}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <ArrowUpFromLine className="h-3.5 w-3.5" />
+            Push
+            {snapshot.summary.ahead > 0 && (
+              <span className="rounded bg-emerald-500/20 px-1 text-[10px] text-emerald-300">
+                {snapshot.summary.ahead}
+              </span>
+            )}
+          </button>
+          <div className="mx-1 h-4 w-px bg-[#253042]" />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={openBranchModal}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />
+            Branch
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void refreshRepo()}
+            aria-label="Refresh repository"
+            title="Refresh"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-40"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
+          </button>
+        </div>
+
+        {/* Filter */}
+        <div className="relative w-48 shrink-0">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter commits..."
+            aria-label="Filter commits"
+            className="w-full rounded-lg border border-[#253042] bg-[#0d1117] py-1.5 pr-2.5 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+          />
+        </div>
+      </header>
+
+      {/* Main 3-Pane Workspace */}
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          repoPath={snapshot.summary.path}
+          branches={snapshot.branches}
+          recent={recent}
+          busy={busy}
+          onCheckout={(name) =>
+            void runMutation(
+              () => gitApi.checkoutBranch(snapshot.summary.path, name),
+              `Switched to "${name}"`
+            )
+          }
+          onNewBranch={openBranchModal}
+          onOpenRecent={(p) => void openRepo(p)}
+        />
+
+        <CommitGraphView
+          graph={snapshot.graph}
+          selectedOid={selectedOid}
+          workingTreeSelected={workingTreeSelected}
+          pendingCount={pendingCount}
+          searchQuery={searchQuery}
+          onSelectCommit={(oid) => void handleSelectCommit(oid)}
+          onSelectWorkingTree={() => {
+            setWorkingTreeSelected(true);
+            setSelectedFile(null);
+            setDiffFiles([]);
+          }}
+        />
+
+        {/* Right Inspector: Staging or Commit Diff */}
+        <aside className="flex h-full w-[420px] shrink-0 flex-col border-l border-[#253042] bg-[#10161f] xl:w-[480px]">
+          {workingTreeSelected ? (
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="h-1/2 min-h-[240px] border-b border-[#253042]">
+                <StagingPanel
+                  status={snapshot.status}
+                  selectedFile={selectedFile}
+                  busy={busy}
+                  onSelectFile={(f) => void handleSelectWorkingFile(f)}
+                  onStage={(p) =>
+                    void runMutation(() => gitApi.stageFile(snapshot.summary.path, p))
+                  }
+                  onUnstage={(p) =>
+                    void runMutation(() => gitApi.unstageFile(snapshot.summary.path, p))
+                  }
+                  onStageAll={() =>
+                    void runMutation(() => gitApi.stageAll(snapshot.summary.path))
+                  }
+                  onUnstageAll={() =>
+                    void runMutation(() => gitApi.unstageAll(snapshot.summary.path))
+                  }
+                  onRequestDiscard={handleRequestDiscard}
+                  onCommit={(msg) =>
+                    runMutation(
+                      () => gitApi.createCommit(snapshot.summary.path, msg),
+                      "Commit created"
+                    )
+                  }
+                />
+              </div>
+              <div className="min-h-0 flex-1">
+                <DiffViewer
+                  title={
+                    selectedFile
+                      ? `${selectedFile.path} (${selectedFile.staged ? "staged" : "unstaged"})`
+                      : "File Diff"
+                  }
+                  files={diffFiles}
+                  loading={diffLoading}
+                />
+              </div>
+            </div>
+          ) : (
+            <DiffViewer
+              commit={selectedCommit}
+              files={diffFiles}
+              loading={diffLoading}
+            />
+          )}
+        </aside>
+      </div>
+
+      {/* Status Notice */}
+      {notice && (
+        <div
+          role="status"
+          className={`fixed right-4 bottom-4 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
+            notice.kind === "error"
+              ? "border-rose-500/50 bg-[#231217] text-rose-200"
+              : "border-emerald-500/40 bg-[#10241b] text-emerald-200"
+          }`}
+        >
+          <span className="truncate">{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notification"
+            className="rounded p-0.5 opacity-70 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Native <dialog>: Create Branch */}
+      <dialog ref={branchDialogRef} aria-labelledby={branchTitleId} className="w-full max-w-sm">
+        <form onSubmit={handleCreateBranch} className="p-5 space-y-4">
+          <h1 id={branchTitleId} className="text-sm font-semibold text-white">
+            Create New Branch
+          </h1>
+          <div className="space-y-1.5">
+            <label htmlFor="branch-name-input" className="block text-xs text-slate-400">
+              Branch name
+            </label>
+            <input
+              id="branch-name-input"
+              type="text"
+              autoFocus
+              required
+              value={newBranchName}
+              onChange={(e) => setNewBranchName(e.target.value)}
+              placeholder="feature/my-change"
+              className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={checkoutNewBranch}
+              onChange={(e) => setCheckoutNewBranch(e.target.checked)}
+              className="rounded border-slate-600"
+            />
+            Switch to branch immediately
+          </label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => branchDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy || !newBranchName.trim()}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+            >
+              Create Branch
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      {/* Native <dialog>: Confirm Discard */}
+      <dialog ref={discardDialogRef} aria-labelledby={discardTitleId} className="w-full max-w-sm">
+        <div className="p-5 space-y-4">
+          <h1 id={discardTitleId} className="text-sm font-semibold text-white">
+            Discard Changes?
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            This will permanently discard unstaged changes in{" "}
+            <span className="font-mono-code text-rose-300">{discardTarget?.path}</span>.
+          </p>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => discardDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmDiscard()}
+              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
