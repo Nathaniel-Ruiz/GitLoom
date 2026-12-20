@@ -1,0 +1,14 @@
+---
+id: TASK-010
+title: Agregar vista Side-by-Side y resaltado de sintaxis ligero en DiffViewer
+specId: SPEC-003
+assignedBrain: developer
+status: pending
+testCommand: pnpm --dir apps/desktop build
+dependencies: []
+---
+Extender `apps/desktop/src/features/diff/DiffViewer.tsx` con:
+
+1. Toggle limpio **Unified / Split (Side-by-Side)** en el encabezado del visor de diffs.
+2. Algoritmo de emparejamiento de líneas eliminadas y agregadas consecutivas dentro de cada hunk para mostrarlas alineadas izquierda/derecha en modo Split.
+3. Resaltado de sintaxis ligero (keywords, strings, comentarios, números) basado en la extensión del archivo (`.rs`, `.ts`, `.tsx`, `.js`, `.json`, `.toml`, `.css`, `.md`) sin introducir dependencias pesadas.

@@ -11,26 +11,40 @@
     "tddMode": true
   },
   "orchestrator": {
-    "provider": "ollama",
-    "model": "deepseek-r1:14b",
-    "baseURL": "http://127.0.0.1:11434/v1",
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
     "temperature": 0.2
   },
   "subagents": {
     "architect": {
-      "brainId": "architect"
+      "brainId": "architect",
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "temperature": 0.2
     },
     "coder": {
-      "brainId": "developer"
+      "brainId": "developer",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "temperature": 0.2
     },
     "qa": {
-      "brainId": "qa"
+      "brainId": "qa",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "temperature": 0.2
     },
     "documenter": {
-      "brainId": "documenter"
+      "brainId": "documenter",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "temperature": 0.2
     },
     "reviewer": {
-      "brainId": "reviewer"
+      "brainId": "reviewer",
+      "provider": "ollama",
+      "model": "deepseek-r1:14b",
+      "temperature": 0.2
     }
   }
 }
