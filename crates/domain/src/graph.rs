@@ -28,6 +28,7 @@ pub struct GraphRow {
     pub commit: CommitSummary,
     pub lane: usize,
     pub color_index: usize,
+    pub has_incoming: bool,
     pub edges: Vec<GraphEdge>,
 }
 
@@ -65,6 +66,8 @@ pub fn build_commit_graph(commits: Vec<CommitSummary>) -> CommitGraph {
                     .map(|_| idx)
             })
             .collect();
+
+        let has_incoming = !matching_indices.is_empty();
 
         let (lane_idx, color_index) = if let Some(&primary) = matching_indices.first() {
             let color = active_lanes[primary]
@@ -168,6 +171,7 @@ pub fn build_commit_graph(commits: Vec<CommitSummary>) -> CommitGraph {
             commit,
             lane: lane_idx,
             color_index,
+            has_incoming,
             edges,
         });
     }
@@ -214,6 +218,10 @@ mod tests {
         assert_eq!(graph.max_lanes, 1);
         assert_eq!(graph.rows.len(), 3);
         assert!(graph.rows.iter().all(|r| r.lane == 0));
+        assert!(graph.rows.iter().all(|r| r.color_index == 0));
+        assert!(!graph.rows[0].has_incoming);
+        assert!(graph.rows[1].has_incoming);
+        assert!(graph.rows[2].has_incoming);
     }
 
     #[test]
@@ -228,8 +236,59 @@ mod tests {
         let graph = build_commit_graph(commits);
         assert_eq!(graph.max_lanes, 2);
         assert_eq!(graph.rows[0].lane, 0); // m
+        assert!(!graph.rows[0].has_incoming);
         assert_eq!(graph.rows[1].lane, 1); // b
+        assert!(graph.rows[1].has_incoming);
         assert_eq!(graph.rows[2].lane, 0); // a
+        assert!(graph.rows[2].has_incoming);
         assert_eq!(graph.rows[3].lane, 0); // base
+        assert!(graph.rows[3].has_incoming);
+
+        // `base` should receive a MergeIn edge from lane 1 into lane 0 with lane 1's color.
+        let b_color = graph.rows[1].color_index;
+        assert!(graph.rows[3].edges.iter().any(|e| {
+            e.kind == GraphEdgeKind::MergeIn
+                && e.from_lane == 1
+                && e.to_lane == 0
+                && e.color_index == b_color
+        }));
+    }
+
+    #[test]
+    fn parallel_unmerged_heads_allocate_distinct_lanes_and_converge() {
+        // Two independent branch tips (`feat2`, `feat1`) sharing `main` as common ancestor.
+        let commits = vec![
+            make_commit("feat2", &["main"]),
+            make_commit("feat1", &["main"]),
+            make_commit("main", &["root"]),
+            make_commit("root", &[]),
+        ];
+
+        let graph = build_commit_graph(commits);
+        assert_eq!(graph.max_lanes, 2);
+
+        // Both branch tips have no incoming line from above.
+        assert_eq!(graph.rows[0].lane, 0);
+        assert!(!graph.rows[0].has_incoming);
+        assert_eq!(graph.rows[1].lane, 1);
+        assert!(!graph.rows[1].has_incoming);
+        assert_ne!(graph.rows[0].color_index, graph.rows[1].color_index);
+
+        // While rendering `feat1`, lane 0 (`feat2` -> `main`) must pass straight through.
+        assert!(graph.rows[1].edges.iter().any(|e| {
+            e.kind == GraphEdgeKind::PassThrough && e.from_lane == 0 && e.to_lane == 0
+        }));
+
+        // `main` converges lane 1 into lane 0 and keeps lane 0's color down to `root`.
+        assert_eq!(graph.rows[2].lane, 0);
+        assert!(graph.rows[2].has_incoming);
+        assert_eq!(graph.rows[2].color_index, graph.rows[0].color_index);
+        assert!(graph.rows[2].edges.iter().any(|e| {
+            e.kind == GraphEdgeKind::MergeIn && e.from_lane == 1 && e.to_lane == 0
+        }));
+
+        assert_eq!(graph.rows[3].lane, 0);
+        assert!(graph.rows[3].has_incoming);
+        assert_eq!(graph.rows[3].color_index, graph.rows[0].color_index);
     }
 }

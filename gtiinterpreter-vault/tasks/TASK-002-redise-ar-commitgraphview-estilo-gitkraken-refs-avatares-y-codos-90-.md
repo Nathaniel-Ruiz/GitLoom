@@ -3,7 +3,7 @@ id: TASK-002
 title: 'Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°)'
 specId: SPEC-001
 assignedBrain: developer
-status: pending
+status: completed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-001

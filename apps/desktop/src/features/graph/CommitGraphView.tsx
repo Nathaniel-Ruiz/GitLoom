@@ -1,21 +1,32 @@
-import { CircleDot, GitCommitHorizontal, Tag } from "lucide-react";
+import {
+  Check,
+  CircleDot,
+  Cloud,
+  GitBranch,
+  GitCommitHorizontal,
+  Laptop,
+  Tag,
+} from "lucide-react";
 import { formatRelativeTime } from "../../shared/ipc";
 import type { CommitGraph, CommitRef, GraphRow } from "../../shared/types";
 
 const LANE_COLORS = [
-  "#34d399", // emerald
-  "#38bdf8", // sky
-  "#c084fc", // purple
-  "#fbbf24", // amber
-  "#fb7185", // rose
-  "#2dd4bf", // teal
+  "#22d3ee", // cyan
+  "#3b82f6", // blue
+  "#a855f7", // purple
+  "#ec4899", // pink
   "#f97316", // orange
-  "#818cf8", // indigo
+  "#eab308", // amber
+  "#22c55e", // emerald
+  "#ef4444", // red
 ];
 
 const ROW_HEIGHT = 34;
-const LANE_WIDTH = 16;
-const GRAPH_PAD = 12;
+const LANE_WIDTH = 24;
+const GRAPH_PAD = 18;
+const NODE_RADIUS = 10;
+const CORNER_RADIUS = 8;
+const REFS_COL_WIDTH = 196;
 
 function laneColor(index: number): string {
   return LANE_COLORS[index % LANE_COLORS.length];
@@ -25,38 +36,168 @@ function laneX(lane: number): number {
   return GRAPH_PAD + lane * LANE_WIDTH;
 }
 
-function RefBadge({ item }: { item: CommitRef }) {
-  if (item.kind === "tag") {
-    return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
-        <Tag className="h-2.5 w-2.5" />
-        {item.name}
-      </span>
-    );
+function getAuthorInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
   }
-  if (item.kind === "remoteBranch") {
-    return (
-      <span className="inline-flex shrink-0 items-center rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
-        {item.name}
-      </span>
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+interface RefSummary {
+  primary: CommitRef;
+  hasLocal: boolean;
+  hasRemote: boolean;
+  extraCount: number;
+  tooltip: string;
+}
+
+function summarizeRefs(refs: CommitRef[]): RefSummary | null {
+  if (refs.length === 0) return null;
+  const primary = refs[0];
+  let hasLocal = primary.kind === "localBranch";
+  let hasRemote = primary.kind === "remoteBranch";
+  let consumed = 1;
+
+  if (primary.kind === "localBranch") {
+    const matchingRemote = refs.find(
+      (r) =>
+        r.kind === "remoteBranch" &&
+        (r.name === `origin/${primary.name}` || r.name.endsWith(`/${primary.name}`))
     );
+    if (matchingRemote) {
+      hasRemote = true;
+      consumed += 1;
+    }
   }
+
+  return {
+    primary,
+    hasLocal,
+    hasRemote,
+    extraCount: Math.max(0, refs.length - consumed),
+    tooltip: refs.map((r) => r.name).join(", "),
+  };
+}
+
+function LeftRefCell({
+  refs,
+  color,
+  isHeadRow,
+}: {
+  refs: CommitRef[];
+  color: string;
+  isHeadRow: boolean;
+}) {
+  const summary = summarizeRefs(refs);
+
   return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-        item.isHead
-          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-          : "border-purple-400/40 bg-purple-500/15 text-purple-200"
-      }`}
+    <div
+      style={{ width: REFS_COL_WIDTH }}
+      className="flex h-full shrink-0 items-center pl-2.5 pr-0"
     >
-      {item.name}
-    </span>
+      {summary ? (
+        <div className="flex min-w-0 flex-1 items-center gap-1" title={summary.tooltip}>
+          <span
+            style={{
+              backgroundColor: `color-mix(in srgb, ${color} ${isHeadRow ? "26%" : "18%"}, #0d1117)`,
+              borderColor: `color-mix(in srgb, ${color} ${isHeadRow ? "65%" : "40%"}, transparent)`,
+              color: "#e6edf3",
+            }}
+            className="inline-flex max-w-[146px] shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] leading-none font-medium"
+          >
+            {summary.primary.isHead && (
+              <Check className="h-3 w-3 shrink-0" style={{ color }} />
+            )}
+            <span className="truncate">{summary.primary.name}</span>
+            {summary.primary.kind === "tag" ? (
+              <Tag className="h-2.5 w-2.5 shrink-0 opacity-80" />
+            ) : (
+              <span className="ml-0.5 flex shrink-0 items-center gap-0.5 opacity-80">
+                {summary.hasLocal && <Laptop className="h-2.5 w-2.5" />}
+                {summary.hasRemote && <Cloud className="h-2.5 w-2.5" />}
+                {!summary.hasLocal && !summary.hasRemote && (
+                  <GitBranch className="h-2.5 w-2.5" />
+                )}
+              </span>
+            )}
+          </span>
+
+          {summary.extraCount > 0 && (
+            <span
+              style={{
+                backgroundColor: `color-mix(in srgb, ${color} 18%, #0d1117)`,
+                borderColor: `color-mix(in srgb, ${color} 40%, transparent)`,
+              }}
+              className="shrink-0 rounded border px-1 py-0.5 text-[10px] leading-none font-semibold text-slate-200"
+            >
+              +{summary.extraCount}
+            </span>
+          )}
+
+          {/* Horizontal connector line continuing into the SVG */}
+          <span
+            aria-hidden="true"
+            style={{
+              backgroundColor: color,
+              opacity: isHeadRow ? 0.9 : 0.4,
+            }}
+            className="h-[2px] min-w-[6px] flex-1"
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function RowGraphSvg({ row, graphWidth }: { row: GraphRow; graphWidth: number }) {
+function buildElbowPath(
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  verticalFirst: boolean
+): string {
+  if (fromX === toX) {
+    return `M ${fromX} ${fromY} L ${toX} ${toY}`;
+  }
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  const dirX = Math.sign(dx);
+  const dirY = Math.sign(dy);
+  const r = Math.min(CORNER_RADIUS, Math.abs(dx) / 2, Math.abs(dy) / 2);
+
+  if (verticalFirst) {
+    // Vertical down from top into horizontal join at `toY` (mergeIn)
+    const cornerY = toY - dirY * r;
+    const afterX = fromX + dirX * r;
+    return `M ${fromX} ${fromY} L ${fromX} ${cornerY} Q ${fromX} ${toY} ${afterX} ${toY} L ${toX} ${toY}`;
+  }
+
+  // Horizontal out from node at `fromY`, then rounded 90° down to `toY` (toParent)
+  const cornerX = toX - dirX * r;
+  const afterY = fromY + dirY * r;
+  return `M ${fromX} ${fromY} L ${cornerX} ${fromY} Q ${toX} ${fromY} ${toX} ${afterY} L ${toX} ${toY}`;
+}
+
+function RowGraphSvg({
+  row,
+  graphWidth,
+  isHeadRow,
+}: {
+  row: GraphRow;
+  graphWidth: number;
+  isHeadRow: boolean;
+}) {
   const midY = ROW_HEIGHT / 2;
   const cx = laneX(row.lane);
+  const nodeColor = laneColor(row.colorIndex);
+  const initials = getAuthorInitials(row.commit.authorName);
+  const isMerge = row.commit.parents.length > 1;
+  const hasRefs = row.commit.refs.length > 0;
 
   return (
     <svg
@@ -65,6 +206,20 @@ function RowGraphSvg({ row, graphWidth }: { row: GraphRow; graphWidth: number })
       className="shrink-0 overflow-visible"
       aria-hidden="true"
     >
+      {/* Horizontal guide line from left ref badge into commit node */}
+      {hasRefs && cx > NODE_RADIUS && (
+        <line
+          x1={0}
+          y1={midY}
+          x2={cx - NODE_RADIUS}
+          y2={midY}
+          stroke={nodeColor}
+          strokeWidth={2}
+          strokeOpacity={isHeadRow ? 0.9 : 0.4}
+        />
+      )}
+
+      {/* Pass-through, merge-in, and to-parent edges */}
       {row.edges.map((edge, i) => {
         const x1 = laneX(edge.fromLane);
         const x2 = laneX(edge.toLane);
@@ -80,51 +235,74 @@ function RowGraphSvg({ row, graphWidth }: { row: GraphRow; graphWidth: number })
               y2={ROW_HEIGHT}
               stroke={stroke}
               strokeWidth={2}
-              strokeOpacity={0.8}
-            />
-          );
-        }
-
-        if (edge.kind === "mergeIn") {
-          const d = `M ${x1} 0 C ${x1} ${midY * 0.65}, ${x2} ${midY * 0.35}, ${x2} ${midY}`;
-          return (
-            <path
-              key={i}
-              d={d}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={2}
               strokeOpacity={0.85}
             />
           );
         }
 
+        if (edge.kind === "mergeIn") {
+          return (
+            <path
+              key={i}
+              d={buildElbowPath(x1, 0, x2, midY, true)}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={2}
+              strokeOpacity={0.9}
+            />
+          );
+        }
+
         // toParent
-        const d =
-          x1 === x2
-            ? `M ${x1} ${midY} L ${x2} ${ROW_HEIGHT}`
-            : `M ${x1} ${midY} C ${x1} ${midY + (ROW_HEIGHT - midY) * 0.65}, ${x2} ${midY + (ROW_HEIGHT - midY) * 0.35}, ${x2} ${ROW_HEIGHT}`;
         return (
           <path
             key={i}
-            d={d}
+            d={buildElbowPath(x1, midY, x2, ROW_HEIGHT, false)}
             fill="none"
             stroke={stroke}
             strokeWidth={2}
-            strokeOpacity={0.85}
+            strokeOpacity={0.9}
           />
         );
       })}
 
-      {/* Upper half connector if row is not the first commit in its lane */}
+      {/* Incoming vertical connector from upper row into commit node */}
+      {row.hasIncoming && (
+        <line
+          x1={cx}
+          y1={0}
+          x2={cx}
+          y2={midY}
+          stroke={nodeColor}
+          strokeWidth={2}
+          strokeOpacity={0.95}
+        />
+      )}
+
+      {/* Subtle dark halo so crossing lines stay crisp around the avatar */}
+      <circle cx={cx} cy={midY} r={NODE_RADIUS + 1.5} fill="#0d1117" />
+
+      {/* Author-initial circular avatar node */}
       <circle
         cx={cx}
         cy={midY}
-        r={row.commit.parents.length > 1 ? 5 : 4}
-        fill={row.commit.parents.length > 1 ? "#0d1117" : laneColor(row.colorIndex)}
-        stroke={laneColor(row.colorIndex)}
-        strokeWidth={2.2}
+        r={NODE_RADIUS}
+        fill={nodeColor}
+        stroke={isMerge ? "#e6edf3" : nodeColor}
+        strokeWidth={isMerge ? 1.5 : 0}
       />
+      <text
+        x={cx}
+        y={midY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="#071018"
+        fontSize={initials.length > 1 ? 8.5 : 9.5}
+        fontWeight={700}
+        className="select-none"
+      >
+        {initials}
+      </text>
     </svg>
   );
 }
@@ -148,7 +326,10 @@ export function CommitGraphView({
   onSelectCommit,
   onSelectWorkingTree,
 }: CommitGraphViewProps) {
-  const graphWidth = Math.max(44, GRAPH_PAD * 2 + Math.min(graph.maxLanes, 14) * LANE_WIDTH);
+  const graphWidth = Math.max(
+    56,
+    GRAPH_PAD * 2 + Math.max(1, Math.min(graph.maxLanes, 14) - 1) * LANE_WIDTH
+  );
   const query = searchQuery.trim().toLowerCase();
   const visibleRows = query
     ? graph.rows.filter(
@@ -163,14 +344,16 @@ export function CommitGraphView({
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-[#0d1117]">
       {/* Column Header */}
-      <div className="flex h-8 shrink-0 items-center border-b border-[#253042] bg-[#131922] px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        <div style={{ width: graphWidth }} className="shrink-0">
+      <div className="flex h-8 shrink-0 items-center border-b border-[#253042] bg-[#131922] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div style={{ width: REFS_COL_WIDTH }} className="shrink-0 px-3">
+          Branch / Tag
+        </div>
+        <div style={{ width: graphWidth }} className="shrink-0 px-2">
           Graph
         </div>
-        <div className="min-w-0 flex-1">Commit</div>
-        <div className="hidden w-32 shrink-0 px-2 lg:block">Author</div>
+        <div className="min-w-0 flex-1 px-3">Commit</div>
         <div className="hidden w-20 shrink-0 px-2 text-right sm:block">When</div>
-        <div className="w-16 shrink-0 text-right">SHA</div>
+        <div className="w-16 shrink-0 pr-3 text-right">SHA</div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
@@ -179,27 +362,65 @@ export function CommitGraphView({
           type="button"
           onClick={onSelectWorkingTree}
           style={{ height: ROW_HEIGHT }}
-          className={`flex w-full items-center border-b border-[#1c2432] px-3 text-left text-xs transition-colors ${
+          className={`flex w-full items-center border-b border-[#1c2432] text-left text-xs transition-colors ${
             workingTreeSelected
               ? "bg-emerald-500/15 text-emerald-100"
               : "text-slate-300 hover:bg-[#151c27]"
           }`}
         >
-          <div style={{ width: graphWidth }} className="flex shrink-0 items-center pl-1.5">
-            <CircleDot
-              className={`h-3.5 w-3.5 ${
-                pendingCount > 0 ? "text-amber-400" : "text-slate-600"
-              }`}
-            />
+          <div
+            style={{ width: REFS_COL_WIDTH }}
+            className="flex h-full shrink-0 items-center pl-2.5"
+          >
+            <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+              WIP
+            </span>
           </div>
-          <div className="min-w-0 flex-1 truncate italic">
+          <div
+            style={{ width: graphWidth }}
+            className="flex h-full shrink-0 items-center"
+          >
+            <svg width={graphWidth} height={ROW_HEIGHT} aria-hidden="true">
+              {pendingCount > 0 && graph.rows.length > 0 && (
+                <line
+                  x1={laneX(0)}
+                  y1={ROW_HEIGHT / 2 + 8}
+                  x2={laneX(0)}
+                  y2={ROW_HEIGHT}
+                  stroke="#fbbf24"
+                  strokeWidth={2}
+                  strokeDasharray="3 2"
+                  strokeOpacity={0.7}
+                />
+              )}
+              <foreignObject
+                x={laneX(0) - 9}
+                y={ROW_HEIGHT / 2 - 9}
+                width={18}
+                height={18}
+              >
+                <div className="flex h-full w-full items-center justify-center">
+                  <CircleDot
+                    className={`h-4 w-4 ${
+                      pendingCount > 0 ? "text-amber-400" : "text-slate-600"
+                    }`}
+                  />
+                </div>
+              </foreignObject>
+            </svg>
+          </div>
+          <span
+            aria-hidden="true"
+            className="w-[3px] shrink-0 self-stretch bg-amber-400/70"
+          />
+          <div className="min-w-0 flex-1 truncate px-3 italic">
             {pendingCount > 0
               ? `Working Tree — ${pendingCount} uncommitted ${
                   pendingCount === 1 ? "change" : "changes"
                 }`
               : "Working Tree — clean"}
           </div>
-          <div className="w-16 shrink-0 text-right font-mono-code text-[11px] text-slate-500">
+          <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-500">
             WIP
           </div>
         </button>
@@ -215,39 +436,55 @@ export function CommitGraphView({
         ) : (
           visibleRows.map((row) => {
             const isSelected = !workingTreeSelected && selectedOid === row.commit.oid;
+            const isHeadRow = row.commit.refs.some((r) => r.isHead);
+            const color = laneColor(row.colorIndex);
+            const rowBg = isSelected
+              ? `color-mix(in srgb, ${color} 20%, #0d1117)`
+              : isHeadRow
+                ? `color-mix(in srgb, ${color} 11%, #0d1117)`
+                : undefined;
+
             return (
               <button
                 key={row.commit.oid}
                 type="button"
                 onClick={() => onSelectCommit(row.commit.oid)}
-                style={{ height: ROW_HEIGHT }}
-                className={`flex w-full items-center border-b border-[#161d28] px-3 text-left text-xs transition-colors ${
+                style={{ height: ROW_HEIGHT, backgroundColor: rowBg }}
+                className={`flex w-full items-center border-b border-[#161d28] text-left text-xs transition-colors ${
                   isSelected
-                    ? "bg-sky-500/15 text-white"
+                    ? "text-white"
                     : "text-slate-300 hover:bg-[#151c27]"
                 }`}
               >
-                <RowGraphSvg row={row} graphWidth={graphWidth} />
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-2">
-                  {row.commit.refs.slice(0, 3).map((ref) => (
-                    <RefBadge key={`${ref.kind}:${ref.name}`} item={ref} />
-                  ))}
-                  {row.commit.refs.length > 3 && (
-                    <span className="shrink-0 text-[10px] text-slate-400">
-                      +{row.commit.refs.length - 3}
-                    </span>
-                  )}
-                  <span className="truncate font-normal text-slate-100">
-                    {row.commit.messageSummary}
-                  </span>
-                </div>
-                <div className="hidden w-32 shrink-0 truncate px-2 text-slate-400 lg:block">
-                  {row.commit.authorName}
+                <LeftRefCell
+                  refs={row.commit.refs}
+                  color={color}
+                  isHeadRow={isHeadRow}
+                />
+
+                <RowGraphSvg
+                  row={row}
+                  graphWidth={graphWidth}
+                  isHeadRow={isHeadRow}
+                />
+
+                {/* Vertical lane-color accent bar separating graph and commit description */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    backgroundColor: color,
+                    opacity: isSelected || isHeadRow ? 0.95 : 0.6,
+                  }}
+                  className="w-[3px] shrink-0 self-stretch"
+                />
+
+                <div className="min-w-0 flex-1 truncate px-3 text-slate-100">
+                  {row.commit.messageSummary}
                 </div>
                 <div className="hidden w-20 shrink-0 px-2 text-right text-[11px] text-slate-500 sm:block">
                   {formatRelativeTime(row.commit.timestamp)}
                 </div>
-                <div className="w-16 shrink-0 text-right font-mono-code text-[11px] text-slate-400">
+                <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-400">
                   {row.commit.shortOid}
                 </div>
               </button>

@@ -3,7 +3,7 @@ id: TASK-001
 title: Extender motor de grafos en domain con hasIncoming y tests
 specId: SPEC-001
 assignedBrain: developer
-status: pending
+status: completed
 testCommand: cargo test --offline -p domain
 dependencies: []
 ---

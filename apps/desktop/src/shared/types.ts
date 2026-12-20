@@ -57,6 +57,7 @@ export interface GraphRow {
   commit: CommitSummary;
   lane: number;
   colorIndex: number;
+  hasIncoming: boolean;
   edges: GraphEdge[];
 }
 
