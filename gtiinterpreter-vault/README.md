@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `3 / 17 tareas` (18%) · **En curso:** `0` · **Pendientes:** `14` · **Specs:** `0 completadas · 4 aprobadas · 0 draft` · **Último cambio:** `CHANGE-003`
+> **Progreso:** `4 / 17 tareas` (24%) · **En curso:** `0` · **Pendientes:** `13` · **Specs:** `1 completadas · 3 aprobadas · 0 draft` · **Último cambio:** `CHANGE-004`
 
 ---
 
@@ -11,7 +11,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (14)
+### 📥 Pendiente / Backlog (13)
 - [**TASK-004**](tasks/TASK-004-implementar-cqrs-backend-para-merge-cherry-pick-y-reset.md) — Implementar CQRS backend para merge, cherry-pick y reset (`SPEC-002` · `🧠 developer`)
 - [**TASK-005**](tasks/TASK-005-implementar-vertical-slice-completo-de-stash-backend-y-sidebar-.md) — Implementar vertical slice completo de Stash (backend y Sidebar) (`SPEC-002` · `🧠 developer`)
 - [**TASK-006**](tasks/TASK-006-crear-men-contextual-en-commits-y-ramas-checkout-merge-cherry-pick-.md) — Crear menú contextual en commits y ramas (Checkout, Merge, Cherry-pick) (`SPEC-002` · `🧠 developer`)
@@ -22,15 +22,15 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) — Configurar perfil release en Cargo.toml y optimizar asset del logo web (`SPEC-004` · `🧠 developer`)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
-- [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) — Documentar cierre de Etapa 1 y control del proyecto (Grafo) (`SPEC-001` · `🧠 documenter`)
 - [**TASK-015**](tasks/TASK-015-documentar-cierre-de-etapa-2-y-control-del-proyecto-operaciones-git-.md) — Documentar cierre de Etapa 2 y control del proyecto (Operaciones Git) (`SPEC-002` · `🧠 documenter`)
 - [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) — Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) (`SPEC-003` · `🧠 documenter`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
 
-### ✅ Completadas (3)
+### ✅ Completadas (4)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
+- [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) — Documentar cierre de Etapa 1 y control del proyecto (Grafo) (`SPEC-001` · `🧠 documenter`)
 
 ---
 
@@ -38,7 +38,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 
 | ID | Título | Estado | Cerebro | Dependencias | Tareas Asociadas |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [**SPEC-001**](specs/SPEC-001-etapa-1-grafo-de-commits-estilo-gitkraken.md) | Etapa 1 — Grafo de Commits estilo GitKraken | 📋 `approved` | `architect` | — | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-014` |
+| [**SPEC-001**](specs/SPEC-001-etapa-1-grafo-de-commits-estilo-gitkraken.md) | Etapa 1 — Grafo de Commits estilo GitKraken | ✅ `completed` | `architect` | — | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-014` |
 | [**SPEC-002**](specs/SPEC-002-etapa-2-operaciones-diarias-completas-merge-stash-context-menu-y-hunks-.md) | Etapa 2 — Operaciones Diarias Completas (Merge, Stash, Context Menu y Hunks) | 📋 `approved` | `architect` | — | `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-015` |
 | [**SPEC-003**](specs/SPEC-003-etapa-3-file-watcher-autom-tico-layout-redimensionable-y-diff-avanzado.md) | Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado | 📋 `approved` | `architect` | — | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-016` |
 | [**SPEC-004**](specs/SPEC-004-etapa-4-empaquetado-y-distribuci-n-personal-en-macos.md) | Etapa 4 — Empaquetado y Distribución Multiplataforma (macOS, Windows y Linux) | 📋 `approved` | `architect` | — | `TASK-011`, `TASK-012`, `TASK-013`, `TASK-017` |
@@ -69,24 +69,25 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) | Configurar perfil release en Cargo.toml y optimizar asset del logo web | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) | Documentar cierre de Etapa 1 y control del proyecto (Grafo) | `SPEC-001` | `documenter` | 📥 `pending` | `cargo test --offline -p domain && pnpm --dir apps/desktop build` |
 | [**TASK-015**](tasks/TASK-015-documentar-cierre-de-etapa-2-y-control-del-proyecto-operaciones-git-.md) | Documentar cierre de Etapa 2 y control del proyecto (Operaciones Git) | `SPEC-002` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) | Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) | `SPEC-003` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (3)
+### ✅ Tareas Completadas (4)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) | Extender motor de grafos en domain con hasIncoming y tests | `SPEC-001` | `developer` | ✅ `completed` | `cargo test --offline -p domain` |
 | [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) | Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) | `SPEC-001` | `developer` | ✅ `completed` | `pnpm --dir apps/desktop build` |
 | [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) | Agregar virtual scrolling y scroll horizontal al grafo de commits | `SPEC-001` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
+| [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) | Documentar cierre de Etapa 1 y control del proyecto (Grafo) | `SPEC-001` | `documenter` | ✅ `passed` | `cargo test --offline -p domain && pnpm --dir apps/desktop build` |
 
 ---
 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
-### 🆕 Cambios Recientes (3)
+### 🆕 Cambios Recientes (4)
+- [**CHANGE-004**](changes/CHANGE-004-documentar-cierre-de-etapa-1-grafo-estilo-gitkraken-y-auditar-trazabilidad-de-spec-001-task-014-.md): Documentar cierre de Etapa 1 (Grafo estilo GitKraken) y auditar trazabilidad de SPEC-001 (TASK-014)
 - [**CHANGE-003**](changes/CHANGE-003-agregar-virtual-scrolling-vertical-y-scroll-horizontal-independiente-al-grafo-de-commits-task-003-.md): Agregar virtual scrolling vertical y scroll horizontal independiente al grafo de commits (TASK-003)
 - [**CHANGE-002**](changes/CHANGE-002-redise-ar-commitgraphview-estilo-gitkraken-con-columna-de-refs-hasincoming-avatares-y-codos-90-task-002-.md): Rediseñar CommitGraphView estilo GitKraken con columna de refs, hasIncoming, avatares y codos 90° (TASK-002)
 - [**CHANGE-001**](changes/CHANGE-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests-unitarios-task-001-.md): Extender motor de grafos en domain con hasIncoming y tests unitarios (TASK-001)

@@ -37,3 +37,12 @@ pnpm tauri dev
 # 3. Run Rust unit & integration tests (from repo root)
 cargo test
 ```
+
+## Roadmap (Anvil SDD)
+
+Tracked in [`gtiinterpreter-vault/README.md`](gtiinterpreter-vault/README.md):
+
+- [x] **Etapa 1 (`SPEC-001`)** — Commit graph estilo GitKraken (motor `hasIncoming`, columna de refs con línea guía, avatares con iniciales, codos a 90°, virtual scrolling y scroll horizontal independiente). Ver [`etapa-1-grafo.md`](gtiinterpreter-vault/docs/etapa-1-grafo.md).
+- [ ] **Etapa 2 (`SPEC-002`)** — Operaciones diarias completas (menú contextual, merge, cherry-pick, reset, stash, amend y staging por hunk).
+- [ ] **Etapa 3 (`SPEC-003`)** — File watcher automático (`notify`), paneles redimensionables, atajos globales y diff side-by-side.
+- [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado y distribución multiplataforma (macOS, Windows y Linux).

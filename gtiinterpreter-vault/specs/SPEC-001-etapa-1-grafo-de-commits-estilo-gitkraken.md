@@ -1,7 +1,7 @@
 ---
 id: SPEC-001
 title: Etapa 1 — Grafo de Commits estilo GitKraken
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

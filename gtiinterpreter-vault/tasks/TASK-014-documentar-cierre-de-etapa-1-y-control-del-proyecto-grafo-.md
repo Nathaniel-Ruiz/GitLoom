@@ -3,7 +3,7 @@ id: TASK-014
 title: Documentar cierre de Etapa 1 y control del proyecto (Grafo)
 specId: SPEC-001
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline -p domain && pnpm --dir apps/desktop build
 dependencies:
   - TASK-003
