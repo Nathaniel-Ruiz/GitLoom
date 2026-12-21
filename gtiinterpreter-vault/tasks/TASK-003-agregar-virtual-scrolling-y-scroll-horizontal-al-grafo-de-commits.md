@@ -3,7 +3,7 @@ id: TASK-003
 title: Agregar virtual scrolling y scroll horizontal al grafo de commits
 specId: SPEC-001
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-002

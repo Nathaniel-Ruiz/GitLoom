@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CircleDot,
@@ -22,11 +23,13 @@ const LANE_COLORS = [
 ];
 
 const ROW_HEIGHT = 34;
+const OVERSCAN = 12;
 const LANE_WIDTH = 24;
 const GRAPH_PAD = 18;
 const NODE_RADIUS = 10;
 const CORNER_RADIUS = 8;
 const REFS_COL_WIDTH = 196;
+const MAX_VISIBLE_GRAPH_WIDTH = 240;
 
 function laneColor(index: number): string {
   return LANE_COLORS[index % LANE_COLORS.length];
@@ -59,7 +62,7 @@ interface RefSummary {
 function summarizeRefs(refs: CommitRef[]): RefSummary | null {
   if (refs.length === 0) return null;
   const primary = refs[0];
-  let hasLocal = primary.kind === "localBranch";
+  const hasLocal = primary.kind === "localBranch";
   let hasRemote = primary.kind === "remoteBranch";
   let consumed = 1;
 
@@ -171,13 +174,11 @@ function buildElbowPath(
   const r = Math.min(CORNER_RADIUS, Math.abs(dx) / 2, Math.abs(dy) / 2);
 
   if (verticalFirst) {
-    // Vertical down from top into horizontal join at `toY` (mergeIn)
     const cornerY = toY - dirY * r;
     const afterX = fromX + dirX * r;
     return `M ${fromX} ${fromY} L ${fromX} ${cornerY} Q ${fromX} ${toY} ${afterX} ${toY} L ${toX} ${toY}`;
   }
 
-  // Horizontal out from node at `fromY`, then rounded 90° down to `toY` (toParent)
   const cornerX = toX - dirX * r;
   const afterY = fromY + dirY * r;
   return `M ${fromX} ${fromY} L ${cornerX} ${fromY} Q ${toX} ${fromY} ${toX} ${afterY} L ${toX} ${toY}`;
@@ -185,11 +186,15 @@ function buildElbowPath(
 
 function RowGraphSvg({
   row,
-  graphWidth,
+  fullGraphWidth,
+  visibleGraphWidth,
+  graphScrollLeft,
   isHeadRow,
 }: {
   row: GraphRow;
-  graphWidth: number;
+  fullGraphWidth: number;
+  visibleGraphWidth: number;
+  graphScrollLeft: number;
   isHeadRow: boolean;
 }) {
   const midY = ROW_HEIGHT / 2;
@@ -200,110 +205,117 @@ function RowGraphSvg({
   const hasRefs = row.commit.refs.length > 0;
 
   return (
-    <svg
-      width={graphWidth}
-      height={ROW_HEIGHT}
-      className="shrink-0 overflow-visible"
-      aria-hidden="true"
+    <div
+      style={{ width: visibleGraphWidth, height: ROW_HEIGHT }}
+      className="shrink-0 overflow-hidden"
     >
-      {/* Horizontal guide line from left ref badge into commit node */}
-      {hasRefs && cx > NODE_RADIUS && (
-        <line
-          x1={0}
-          y1={midY}
-          x2={cx - NODE_RADIUS}
-          y2={midY}
-          stroke={nodeColor}
-          strokeWidth={2}
-          strokeOpacity={isHeadRow ? 0.9 : 0.4}
-        />
-      )}
+      <svg
+        width={fullGraphWidth}
+        height={ROW_HEIGHT}
+        style={{
+          transform: graphScrollLeft > 0 ? `translateX(-${graphScrollLeft}px)` : undefined,
+        }}
+        className="block overflow-visible"
+        aria-hidden="true"
+      >
+        {/* Horizontal guide line from left ref badge into commit node */}
+        {hasRefs && cx > NODE_RADIUS && (
+          <line
+            x1={0}
+            y1={midY}
+            x2={cx - NODE_RADIUS}
+            y2={midY}
+            stroke={nodeColor}
+            strokeWidth={2}
+            strokeOpacity={isHeadRow ? 0.9 : 0.4}
+          />
+        )}
 
-      {/* Pass-through, merge-in, and to-parent edges */}
-      {row.edges.map((edge, i) => {
-        const x1 = laneX(edge.fromLane);
-        const x2 = laneX(edge.toLane);
-        const stroke = laneColor(edge.colorIndex);
+        {/* Pass-through, merge-in, and to-parent edges */}
+        {row.edges.map((edge, i) => {
+          const x1 = laneX(edge.fromLane);
+          const x2 = laneX(edge.toLane);
+          const stroke = laneColor(edge.colorIndex);
 
-        if (edge.kind === "passThrough") {
-          return (
-            <line
-              key={i}
-              x1={x1}
-              y1={0}
-              x2={x2}
-              y2={ROW_HEIGHT}
-              stroke={stroke}
-              strokeWidth={2}
-              strokeOpacity={0.85}
-            />
-          );
-        }
+          if (edge.kind === "passThrough") {
+            return (
+              <line
+                key={i}
+                x1={x1}
+                y1={0}
+                x2={x2}
+                y2={ROW_HEIGHT}
+                stroke={stroke}
+                strokeWidth={2}
+                strokeOpacity={0.85}
+              />
+            );
+          }
 
-        if (edge.kind === "mergeIn") {
+          if (edge.kind === "mergeIn") {
+            return (
+              <path
+                key={i}
+                d={buildElbowPath(x1, 0, x2, midY, true)}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={2}
+                strokeOpacity={0.9}
+              />
+            );
+          }
+
           return (
             <path
               key={i}
-              d={buildElbowPath(x1, 0, x2, midY, true)}
+              d={buildElbowPath(x1, midY, x2, ROW_HEIGHT, false)}
               fill="none"
               stroke={stroke}
               strokeWidth={2}
               strokeOpacity={0.9}
             />
           );
-        }
+        })}
 
-        // toParent
-        return (
-          <path
-            key={i}
-            d={buildElbowPath(x1, midY, x2, ROW_HEIGHT, false)}
-            fill="none"
-            stroke={stroke}
+        {/* Incoming vertical connector from upper row into commit node */}
+        {row.hasIncoming && (
+          <line
+            x1={cx}
+            y1={0}
+            x2={cx}
+            y2={midY}
+            stroke={nodeColor}
             strokeWidth={2}
-            strokeOpacity={0.9}
+            strokeOpacity={0.95}
           />
-        );
-      })}
+        )}
 
-      {/* Incoming vertical connector from upper row into commit node */}
-      {row.hasIncoming && (
-        <line
-          x1={cx}
-          y1={0}
-          x2={cx}
-          y2={midY}
-          stroke={nodeColor}
-          strokeWidth={2}
-          strokeOpacity={0.95}
+        {/* Subtle dark halo so crossing lines stay crisp around the avatar */}
+        <circle cx={cx} cy={midY} r={NODE_RADIUS + 1.5} fill="#0d1117" />
+
+        {/* Author-initial circular avatar node */}
+        <circle
+          cx={cx}
+          cy={midY}
+          r={NODE_RADIUS}
+          fill={nodeColor}
+          stroke={isMerge ? "#e6edf3" : nodeColor}
+          strokeWidth={isMerge ? 1.5 : 0}
         />
-      )}
-
-      {/* Subtle dark halo so crossing lines stay crisp around the avatar */}
-      <circle cx={cx} cy={midY} r={NODE_RADIUS + 1.5} fill="#0d1117" />
-
-      {/* Author-initial circular avatar node */}
-      <circle
-        cx={cx}
-        cy={midY}
-        r={NODE_RADIUS}
-        fill={nodeColor}
-        stroke={isMerge ? "#e6edf3" : nodeColor}
-        strokeWidth={isMerge ? 1.5 : 0}
-      />
-      <text
-        x={cx}
-        y={midY}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="#071018"
-        fontSize={initials.length > 1 ? 8.5 : 9.5}
-        fontWeight={700}
-        className="select-none"
-      >
-        {initials}
-      </text>
-    </svg>
+        <text
+          x={cx}
+          y={midY}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#071018"
+          fontSize={initials.length > 1 ? 8.5 : 9.5}
+          fontWeight={700}
+          className="select-none"
+        >
+          {initials}
+        </text>
+      </svg>
+    </div>
   );
 }
 
@@ -326,29 +338,95 @@ export function CommitGraphView({
   onSelectCommit,
   onSelectWorkingTree,
 }: CommitGraphViewProps) {
-  const graphWidth = Math.max(
-    56,
-    GRAPH_PAD * 2 + Math.max(1, Math.min(graph.maxLanes, 14) - 1) * LANE_WIDTH
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const hScrollRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(600);
+  const [graphScrollLeft, setGraphScrollLeft] = useState(0);
+
+  const fullGraphWidth = Math.max(
+    64,
+    GRAPH_PAD * 2 + Math.max(1, graph.maxLanes - 1) * LANE_WIDTH
   );
-  const query = searchQuery.trim().toLowerCase();
-  const visibleRows = query
-    ? graph.rows.filter(
-        (r) =>
-          r.commit.messageSummary.toLowerCase().includes(query) ||
-          r.commit.authorName.toLowerCase().includes(query) ||
-          r.commit.shortOid.toLowerCase().includes(query) ||
-          r.commit.refs.some((ref) => ref.name.toLowerCase().includes(query))
-      )
-    : graph.rows;
+  const visibleGraphWidth = Math.min(fullGraphWidth, MAX_VISIBLE_GRAPH_WIDTH);
+  const needsHorizontalScroll = fullGraphWidth > visibleGraphWidth;
+  const maxHorizontalScroll = Math.max(0, fullGraphWidth - visibleGraphWidth);
+
+  const visibleRows = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return graph.rows;
+    return graph.rows.filter(
+      (r) =>
+        r.commit.messageSummary.toLowerCase().includes(query) ||
+        r.commit.authorName.toLowerCase().includes(query) ||
+        r.commit.shortOid.toLowerCase().includes(query) ||
+        r.commit.refs.some((ref) => ref.name.toLowerCase().includes(query))
+    );
+  }, [graph.rows, searchQuery]);
+
+  // Measure viewport height dynamically for virtual scrolling
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    setViewportHeight(el.clientHeight || 600);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.height > 0) {
+          setViewportHeight(entry.contentRect.height);
+        }
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Reset vertical scroll when filter changes so results start at the top
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+    setScrollTop(0);
+  }, [searchQuery]);
+
+  // Clamp horizontal scroll when repo/lanes shrink
+  useEffect(() => {
+    setGraphScrollLeft((prev) => Math.min(prev, maxHorizontalScroll));
+    if (hScrollRef.current && hScrollRef.current.scrollLeft > maxHorizontalScroll) {
+      hScrollRef.current.scrollLeft = maxHorizontalScroll;
+    }
+  }, [maxHorizontalScroll]);
+
+  const totalListHeight = visibleRows.length * ROW_HEIGHT;
+  // Subtract WIP row height when computing visible commit indices
+  const commitScrollTop = Math.max(0, scrollTop - ROW_HEIGHT);
+  const startIndex = Math.max(0, Math.floor(commitScrollTop / ROW_HEIGHT) - OVERSCAN);
+  const visibleCount = Math.ceil(viewportHeight / ROW_HEIGHT) + OVERSCAN * 2;
+  const endIndex = Math.min(visibleRows.length, startIndex + visibleCount);
+  const windowRows = visibleRows.slice(startIndex, endIndex);
+  const offsetY = startIndex * ROW_HEIGHT;
+
+  const handleHorizontalWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!needsHorizontalScroll) return;
+    const delta = Math.abs(e.deltaX) > 0 ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (delta === 0) return;
+    const next = Math.max(0, Math.min(maxHorizontalScroll, graphScrollLeft + delta));
+    setGraphScrollLeft(next);
+    if (hScrollRef.current) {
+      hScrollRef.current.scrollLeft = next;
+    }
+  };
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-[#0d1117]">
+    <div
+      className="flex h-full min-w-0 flex-1 flex-col bg-[#0d1117]"
+      onWheel={handleHorizontalWheel}
+    >
       {/* Column Header */}
       <div className="flex h-8 shrink-0 items-center border-b border-[#253042] bg-[#131922] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
         <div style={{ width: REFS_COL_WIDTH }} className="shrink-0 px-3">
           Branch / Tag
         </div>
-        <div style={{ width: graphWidth }} className="shrink-0 px-2">
+        <div style={{ width: visibleGraphWidth }} className="shrink-0 px-2">
           Graph
         </div>
         <div className="min-w-0 flex-1 px-3">Commit</div>
@@ -356,7 +434,12 @@ export function CommitGraphView({
         <div className="w-16 shrink-0 pr-3 text-right">SHA</div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      {/* Vertically Virtualized Scroll Container */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+        className="flex-1 overflow-y-auto"
+      >
         {/* WIP / Working Tree Row */}
         <button
           type="button"
@@ -377,10 +460,18 @@ export function CommitGraphView({
             </span>
           </div>
           <div
-            style={{ width: graphWidth }}
-            className="flex h-full shrink-0 items-center"
+            style={{ width: visibleGraphWidth, height: ROW_HEIGHT }}
+            className="shrink-0 overflow-hidden"
           >
-            <svg width={graphWidth} height={ROW_HEIGHT} aria-hidden="true">
+            <svg
+              width={fullGraphWidth}
+              height={ROW_HEIGHT}
+              style={{
+                transform:
+                  graphScrollLeft > 0 ? `translateX(-${graphScrollLeft}px)` : undefined,
+              }}
+              aria-hidden="true"
+            >
               {pendingCount > 0 && graph.rows.length > 0 && (
                 <line
                   x1={laneX(0)}
@@ -425,7 +516,7 @@ export function CommitGraphView({
           </div>
         </button>
 
-        {/* Commits */}
+        {/* Virtualized Commit Rows */}
         {visibleRows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-xs text-slate-500">
             <GitCommitHorizontal className="mb-2 h-6 w-6 opacity-50" />
@@ -434,64 +525,95 @@ export function CommitGraphView({
               : "No commits match your filter."}
           </div>
         ) : (
-          visibleRows.map((row) => {
-            const isSelected = !workingTreeSelected && selectedOid === row.commit.oid;
-            const isHeadRow = row.commit.refs.some((r) => r.isHead);
-            const color = laneColor(row.colorIndex);
-            const rowBg = isSelected
-              ? `color-mix(in srgb, ${color} 20%, #0d1117)`
-              : isHeadRow
-                ? `color-mix(in srgb, ${color} 11%, #0d1117)`
-                : undefined;
+          <div style={{ height: totalListHeight, position: "relative" }}>
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                transform: `translateY(${offsetY}px)`,
+              }}
+            >
+              {windowRows.map((row) => {
+                const isSelected = !workingTreeSelected && selectedOid === row.commit.oid;
+                const isHeadRow = row.commit.refs.some((r) => r.isHead);
+                const color = laneColor(row.colorIndex);
+                const rowBg = isSelected
+                  ? `color-mix(in srgb, ${color} 20%, #0d1117)`
+                  : isHeadRow
+                    ? `color-mix(in srgb, ${color} 11%, #0d1117)`
+                    : undefined;
 
-            return (
-              <button
-                key={row.commit.oid}
-                type="button"
-                onClick={() => onSelectCommit(row.commit.oid)}
-                style={{ height: ROW_HEIGHT, backgroundColor: rowBg }}
-                className={`flex w-full items-center border-b border-[#161d28] text-left text-xs transition-colors ${
-                  isSelected
-                    ? "text-white"
-                    : "text-slate-300 hover:bg-[#151c27]"
-                }`}
-              >
-                <LeftRefCell
-                  refs={row.commit.refs}
-                  color={color}
-                  isHeadRow={isHeadRow}
-                />
+                return (
+                  <button
+                    key={row.commit.oid}
+                    type="button"
+                    onClick={() => onSelectCommit(row.commit.oid)}
+                    style={{ height: ROW_HEIGHT, backgroundColor: rowBg }}
+                    className={`flex w-full items-center border-b border-[#161d28] text-left text-xs transition-colors ${
+                      isSelected
+                        ? "text-white"
+                        : "text-slate-300 hover:bg-[#151c27]"
+                    }`}
+                  >
+                    <LeftRefCell
+                      refs={row.commit.refs}
+                      color={color}
+                      isHeadRow={isHeadRow}
+                    />
 
-                <RowGraphSvg
-                  row={row}
-                  graphWidth={graphWidth}
-                  isHeadRow={isHeadRow}
-                />
+                    <RowGraphSvg
+                      row={row}
+                      fullGraphWidth={fullGraphWidth}
+                      visibleGraphWidth={visibleGraphWidth}
+                      graphScrollLeft={graphScrollLeft}
+                      isHeadRow={isHeadRow}
+                    />
 
-                {/* Vertical lane-color accent bar separating graph and commit description */}
-                <span
-                  aria-hidden="true"
-                  style={{
-                    backgroundColor: color,
-                    opacity: isSelected || isHeadRow ? 0.95 : 0.6,
-                  }}
-                  className="w-[3px] shrink-0 self-stretch"
-                />
+                    {/* Vertical lane-color accent bar separating graph and commit description */}
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        backgroundColor: color,
+                        opacity: isSelected || isHeadRow ? 0.95 : 0.6,
+                      }}
+                      className="w-[3px] shrink-0 self-stretch"
+                    />
 
-                <div className="min-w-0 flex-1 truncate px-3 text-slate-100">
-                  {row.commit.messageSummary}
-                </div>
-                <div className="hidden w-20 shrink-0 px-2 text-right text-[11px] text-slate-500 sm:block">
-                  {formatRelativeTime(row.commit.timestamp)}
-                </div>
-                <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-400">
-                  {row.commit.shortOid}
-                </div>
-              </button>
-            );
-          })
+                    <div className="min-w-0 flex-1 truncate px-3 text-slate-100">
+                      {row.commit.messageSummary}
+                    </div>
+                    <div className="hidden w-20 shrink-0 px-2 text-right text-[11px] text-slate-500 sm:block">
+                      {formatRelativeTime(row.commit.timestamp)}
+                    </div>
+                    <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-400">
+                      {row.commit.shortOid}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
       </div>
+
+      {/* Independent horizontal scrollbar synced exclusively to the Graph lane column */}
+      {needsHorizontalScroll && (
+        <div className="flex h-3.5 shrink-0 items-center border-t border-[#253042] bg-[#10161f]">
+          <div style={{ width: REFS_COL_WIDTH }} className="shrink-0" />
+          <div
+            ref={hScrollRef}
+            onScroll={(e) => setGraphScrollLeft(e.currentTarget.scrollLeft)}
+            style={{ width: visibleGraphWidth }}
+            aria-label="Scroll commit graph horizontally"
+            className="h-full shrink-0 overflow-x-auto overflow-y-hidden"
+          >
+            <div style={{ width: fullGraphWidth, height: 1 }} />
+          </div>
+          <div className="flex-1" />
+        </div>
+      )}
     </div>
   );
 }
