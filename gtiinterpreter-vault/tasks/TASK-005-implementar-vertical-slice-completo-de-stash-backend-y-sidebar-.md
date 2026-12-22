@@ -3,7 +3,7 @@ id: TASK-005
 title: Implementar vertical slice completo de Stash (backend y Sidebar)
 specId: SPEC-002
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies: []
 ---

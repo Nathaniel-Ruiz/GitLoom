@@ -3,7 +3,7 @@ id: TASK-004
 title: 'Implementar CQRS backend para merge, cherry-pick y reset'
 specId: SPEC-002
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline -p infra-git
 dependencies: []
 ---

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use domain::{
     BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, RecentRepository,
-    RepoSummary, WorkingTreeStatus,
+    RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -10,6 +10,7 @@ pub trait GitQueryPort: Send + Sync {
     fn open_summary(&self, repo_path: &Path) -> DomainResult<RepoSummary>;
     fn list_branches(&self, repo_path: &Path) -> DomainResult<Vec<BranchInfo>>;
     fn list_commits(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<CommitSummary>>;
+    fn list_stashes(&self, repo_path: &Path) -> DomainResult<Vec<StashEntry>>;
     fn working_status(&self, repo_path: &Path) -> DomainResult<WorkingTreeStatus>;
     fn commit_diff(&self, repo_path: &Path, oid: &str) -> DomainResult<Vec<DiffFile>>;
     fn working_file_diff(
@@ -36,6 +37,23 @@ pub trait GitCommandPort: Send + Sync {
         checkout: bool,
     ) -> DomainResult<CommandOutput>;
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn cherry_pick(&self, repo_path: &Path, oid: &str) -> DomainResult<CommandOutput>;
+    fn reset_to_commit(
+        &self,
+        repo_path: &Path,
+        oid: &str,
+        mode: ResetMode,
+    ) -> DomainResult<CommandOutput>;
+    fn stash_save(
+        &self,
+        repo_path: &Path,
+        message: Option<&str>,
+        include_untracked: bool,
+    ) -> DomainResult<CommandOutput>;
+    fn stash_apply(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
+    fn stash_pop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
+    fn stash_drop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
     fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
     fn pull(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
     fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput>;

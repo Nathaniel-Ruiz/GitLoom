@@ -36,4 +36,12 @@ impl BranchesSlice {
         }
         self.commands.checkout_branch(repo_path, trimmed)
     }
+
+    pub fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {
+        let trimmed = branch_name.trim();
+        if trimmed.is_empty() {
+            return Err(DomainError::InvalidInput("Branch name cannot be empty".into()));
+        }
+        self.commands.merge_branch(repo_path, trimmed)
+    }
 }

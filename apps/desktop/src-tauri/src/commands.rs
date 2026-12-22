@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
-use domain::{CommandOutput, CommitGraph, DiffFile, RecentRepository};
+use domain::{CommandOutput, CommitGraph, DiffFile, RecentRepository, ResetMode};
 use tauri::State;
 
 use crate::state::AppState;
@@ -164,6 +164,87 @@ pub fn checkout_branch(
         .branches
         .checkout_branch(&path, &branch_name)
         .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn merge_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_name: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .merge_branch(&path, &branch_name)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn cherry_pick(
+    state: State<'_, AppState>,
+    repo_path: String,
+    oid: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.commits.cherry_pick(&path, &oid).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn reset_to_commit(
+    state: State<'_, AppState>,
+    repo_path: String,
+    oid: String,
+    mode: ResetMode,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .commits
+        .reset_to_commit(&path, &oid, mode)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stash_save(
+    state: State<'_, AppState>,
+    repo_path: String,
+    message: Option<String>,
+    include_untracked: bool,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .stash
+        .save(&path, message.as_deref(), include_untracked)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stash_apply(
+    state: State<'_, AppState>,
+    repo_path: String,
+    index: usize,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.stash.apply(&path, index).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stash_pop(
+    state: State<'_, AppState>,
+    repo_path: String,
+    index: usize,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.stash.pop(&path, index).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stash_drop(
+    state: State<'_, AppState>,
+    repo_path: String,
+    index: usize,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.stash.drop(&path, index).map_err(map_err)
 }
 
 #[tauri::command]

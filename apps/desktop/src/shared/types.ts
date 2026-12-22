@@ -86,9 +86,16 @@ export interface WorkingTreeStatus {
   unstaged: FileChange[];
 }
 
+export interface StashEntry {
+  index: number;
+  message: string;
+  oid: string;
+}
+
 export interface RepoSnapshot {
   summary: RepoSummary;
   branches: BranchInfo[];
+  stashes: StashEntry[];
   graph: CommitGraph;
   status: WorkingTreeStatus;
 }
@@ -116,6 +123,8 @@ export interface DiffFile {
   isBinary: boolean;
   hunks: DiffHunk[];
 }
+
+export type ResetMode = "soft" | "mixed" | "hard";
 
 export interface CommandOutput {
   stdout: string;

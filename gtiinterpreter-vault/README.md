@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `4 / 17 tareas` (24%) · **En curso:** `0` · **Pendientes:** `13` · **Specs:** `1 completadas · 3 aprobadas · 0 draft` · **Último cambio:** `CHANGE-004`
+> **Progreso:** `6 / 17 tareas` (35%) · **En curso:** `0` · **Pendientes:** `11` · **Specs:** `1 completadas · 3 aprobadas · 0 draft` · **Último cambio:** `CHANGE-006`
 
 ---
 
@@ -11,14 +11,12 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (13)
-- [**TASK-004**](tasks/TASK-004-implementar-cqrs-backend-para-merge-cherry-pick-y-reset.md) — Implementar CQRS backend para merge, cherry-pick y reset (`SPEC-002` · `🧠 developer`)
-- [**TASK-005**](tasks/TASK-005-implementar-vertical-slice-completo-de-stash-backend-y-sidebar-.md) — Implementar vertical slice completo de Stash (backend y Sidebar) (`SPEC-002` · `🧠 developer`)
+### 📥 Pendiente / Backlog (11)
 - [**TASK-006**](tasks/TASK-006-crear-men-contextual-en-commits-y-ramas-checkout-merge-cherry-pick-.md) — Crear menú contextual en commits y ramas (Checkout, Merge, Cherry-pick) (`SPEC-002` · `🧠 developer`)
 - [**TASK-007**](tasks/TASK-007-implementar-amend-commit-y-stage-unstage-granular-por-hunk.md) — Implementar Amend commit y stage/unstage granular por hunk (`SPEC-002` · `🧠 developer`)
 - [**TASK-008**](tasks/TASK-008-implementar-file-watcher-con-notify-y-auto-refresco-por-evento-tauri.md) — Implementar File Watcher con notify y auto-refresco por evento Tauri (`SPEC-003` · `🧠 developer`)
 - [**TASK-009**](tasks/TASK-009-hacer-paneles-redimensionables-y-agregar-atajos-de-teclado-globales.md) — Hacer paneles redimensionables y agregar atajos de teclado globales (`SPEC-003` · `🧠 developer`)
-- [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) — Agregar vista Side-by-Side y resaltado de sintaxis ligero en DiffViewer (`SPEC-003` · `🧠 developer`)
+- [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) — Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en DiffViewer (`SPEC-003` · `🧠 developer`)
 - [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) — Configurar perfil release en Cargo.toml y optimizar asset del logo web (`SPEC-004` · `🧠 developer`)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
@@ -26,10 +24,12 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) — Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) (`SPEC-003` · `🧠 documenter`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
 
-### ✅ Completadas (4)
+### ✅ Completadas (6)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
+- [**TASK-004**](tasks/TASK-004-implementar-cqrs-backend-para-merge-cherry-pick-y-reset.md) — Implementar CQRS backend para merge, cherry-pick y reset (`SPEC-002` · `🧠 developer`)
+- [**TASK-005**](tasks/TASK-005-implementar-vertical-slice-completo-de-stash-backend-y-sidebar-.md) — Implementar vertical slice completo de Stash (backend y Sidebar) (`SPEC-002` · `🧠 developer`)
 - [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) — Documentar cierre de Etapa 1 y control del proyecto (Grafo) (`SPEC-001` · `🧠 documenter`)
 
 ---
@@ -59,13 +59,11 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [**TASK-004**](tasks/TASK-004-implementar-cqrs-backend-para-merge-cherry-pick-y-reset.md) | Implementar CQRS backend para merge, cherry-pick y reset | `SPEC-002` | `developer` | 📥 `pending` | `cargo test --offline -p infra-git` |
-| [**TASK-005**](tasks/TASK-005-implementar-vertical-slice-completo-de-stash-backend-y-sidebar-.md) | Implementar vertical slice completo de Stash (backend y Sidebar) | `SPEC-002` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-006**](tasks/TASK-006-crear-men-contextual-en-commits-y-ramas-checkout-merge-cherry-pick-.md) | Crear menú contextual en commits y ramas (Checkout, Merge, Cherry-pick) | `SPEC-002` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-007**](tasks/TASK-007-implementar-amend-commit-y-stage-unstage-granular-por-hunk.md) | Implementar Amend commit y stage/unstage granular por hunk | `SPEC-002` | `developer` | 📥 `pending` | `cargo test --offline -p infra-git && pnpm --dir apps/desktop build` |
 | [**TASK-008**](tasks/TASK-008-implementar-file-watcher-con-notify-y-auto-refresco-por-evento-tauri.md) | Implementar File Watcher con notify y auto-refresco por evento Tauri | `SPEC-003` | `developer` | 📥 `pending` | `cargo check --offline && pnpm --dir apps/desktop build` |
 | [**TASK-009**](tasks/TASK-009-hacer-paneles-redimensionables-y-agregar-atajos-de-teclado-globales.md) | Hacer paneles redimensionables y agregar atajos de teclado globales | `SPEC-003` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
-| [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) | Agregar vista Side-by-Side y resaltado de sintaxis ligero en DiffViewer | `SPEC-003` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
+| [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) | Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en DiffViewer | `SPEC-003` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) | Configurar perfil release en Cargo.toml y optimizar asset del logo web | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
@@ -73,21 +71,27 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) | Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) | `SPEC-003` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (4)
+### ✅ Tareas Completadas (6)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) | Extender motor de grafos en domain con hasIncoming y tests | `SPEC-001` | `developer` | ✅ `completed` | `cargo test --offline -p domain` |
 | [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) | Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) | `SPEC-001` | `developer` | ✅ `completed` | `pnpm --dir apps/desktop build` |
 | [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) | Agregar virtual scrolling y scroll horizontal al grafo de commits | `SPEC-001` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
+| [**TASK-004**](tasks/TASK-004-implementar-cqrs-backend-para-merge-cherry-pick-y-reset.md) | Implementar CQRS backend para merge, cherry-pick y reset | `SPEC-002` | `developer` | ✅ `passed` | `cargo test --offline -p infra-git` |
+| [**TASK-005**](tasks/TASK-005-implementar-vertical-slice-completo-de-stash-backend-y-sidebar-.md) | Implementar vertical slice completo de Stash (backend y Sidebar) | `SPEC-002` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) | Documentar cierre de Etapa 1 y control del proyecto (Grafo) | `SPEC-001` | `documenter` | ✅ `passed` | `cargo test --offline -p domain && pnpm --dir apps/desktop build` |
 
 ---
 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
-### 🆕 Cambios Recientes (4)
+### 🆕 Cambios Recientes (5)
+- [**CHANGE-006**](changes/CHANGE-006-implementar-vertical-slice-completo-de-stash-backend-git2-cli-tauri-ipc-sidebar-y-modales-task-005-.md): Implementar vertical slice completo de Stash: backend git2/CLI, Tauri IPC, Sidebar y modales (TASK-005)
+- [**CHANGE-005**](changes/CHANGE-005-implementar-cqrs-backend-tauri-ipc-y-tests-de-integraci-n-para-merge-cherry-pick-y-reset-task-004-.md): Implementar CQRS backend, Tauri IPC y tests de integración para merge, cherry-pick y reset (TASK-004)
 - [**CHANGE-004**](changes/CHANGE-004-documentar-cierre-de-etapa-1-grafo-estilo-gitkraken-y-auditar-trazabilidad-de-spec-001-task-014-.md): Documentar cierre de Etapa 1 (Grafo estilo GitKraken) y auditar trazabilidad de SPEC-001 (TASK-014)
 - [**CHANGE-003**](changes/CHANGE-003-agregar-virtual-scrolling-vertical-y-scroll-horizontal-independiente-al-grafo-de-commits-task-003-.md): Agregar virtual scrolling vertical y scroll horizontal independiente al grafo de commits (TASK-003)
 - [**CHANGE-002**](changes/CHANGE-002-redise-ar-commitgraphview-estilo-gitkraken-con-columna-de-refs-hasincoming-avatares-y-codos-90-task-002-.md): Rediseñar CommitGraphView estilo GitKraken con columna de refs, hasIncoming, avatares y codos 90° (TASK-002)
+
+### 📦 Historial Anterior (1 cambios)
 - [**CHANGE-001**](changes/CHANGE-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests-unitarios-task-001-.md): Extender motor de grafos en domain con hasIncoming y tests unitarios (TASK-001)

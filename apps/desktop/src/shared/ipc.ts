@@ -5,6 +5,7 @@ import type {
   DiffFile,
   RecentRepository,
   RepoSnapshot,
+  ResetMode,
 } from "./types";
 
 export const gitApi = {
@@ -43,6 +44,20 @@ export const gitApi = {
     invoke<CommandOutput>("create_branch", { repoPath, branchName, checkout }),
   checkoutBranch: (repoPath: string, branchName: string) =>
     invoke<CommandOutput>("checkout_branch", { repoPath, branchName }),
+  mergeBranch: (repoPath: string, branchName: string) =>
+    invoke<CommandOutput>("merge_branch", { repoPath, branchName }),
+  cherryPick: (repoPath: string, oid: string) =>
+    invoke<CommandOutput>("cherry_pick", { repoPath, oid }),
+  resetToCommit: (repoPath: string, oid: string, mode: ResetMode) =>
+    invoke<CommandOutput>("reset_to_commit", { repoPath, oid, mode }),
+  stashSave: (repoPath: string, message: string | null, includeUntracked: boolean) =>
+    invoke<CommandOutput>("stash_save", { repoPath, message, includeUntracked }),
+  stashApply: (repoPath: string, index: number) =>
+    invoke<CommandOutput>("stash_apply", { repoPath, index }),
+  stashPop: (repoPath: string, index: number) =>
+    invoke<CommandOutput>("stash_pop", { repoPath, index }),
+  stashDrop: (repoPath: string, index: number) =>
+    invoke<CommandOutput>("stash_drop", { repoPath, index }),
   fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
   pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
   push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),

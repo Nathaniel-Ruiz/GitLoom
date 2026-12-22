@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  Archive,
   ArrowDownToLine,
   ArrowUpFromLine,
   FolderGit2,
@@ -21,6 +22,7 @@ import type {
   FileChange,
   RecentRepository,
   RepoSnapshot,
+  StashEntry,
 } from "./shared/types";
 
 export function App() {
@@ -43,11 +45,18 @@ export function App() {
   // Native <dialog> refs & state
   const branchDialogRef = useRef<HTMLDialogElement>(null);
   const discardDialogRef = useRef<HTMLDialogElement>(null);
+  const stashDialogRef = useRef<HTMLDialogElement>(null);
+  const dropStashDialogRef = useRef<HTMLDialogElement>(null);
   const branchTitleId = useId();
   const discardTitleId = useId();
+  const stashTitleId = useId();
+  const dropStashTitleId = useId();
   const [newBranchName, setNewBranchName] = useState("");
   const [checkoutNewBranch, setCheckoutNewBranch] = useState(true);
   const [discardTarget, setDiscardTarget] = useState<FileChange | null>(null);
+  const [stashMessage, setStashMessage] = useState("");
+  const [stashIncludeUntracked, setStashIncludeUntracked] = useState(true);
+  const [dropStashTarget, setDropStashTarget] = useState<StashEntry | null>(null);
 
   const showError = (err: unknown) => {
     setNotice({ kind: "error", text: String(err) });
@@ -210,6 +219,40 @@ export function App() {
       setSelectedFile(null);
       setDiffFiles([]);
     }
+  };
+
+  const openStashModal = () => {
+    setStashMessage("");
+    setStashIncludeUntracked(true);
+    stashDialogRef.current?.showModal();
+  };
+
+  const handleSaveStash = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot) return;
+    const msg = stashMessage.trim() || null;
+    const ok = await runMutation(
+      () => gitApi.stashSave(snapshot.summary.path, msg, stashIncludeUntracked),
+      "Saved changes to stash"
+    );
+    if (ok) {
+      stashDialogRef.current?.close();
+    }
+  };
+
+  const handleRequestDropStash = (stash: StashEntry) => {
+    setDropStashTarget(stash);
+    dropStashDialogRef.current?.showModal();
+  };
+
+  const handleConfirmDropStash = async () => {
+    if (!snapshot || !dropStashTarget) return;
+    const target = dropStashTarget;
+    dropStashDialogRef.current?.close();
+    await runMutation(
+      () => gitApi.stashDrop(snapshot.summary.path, target.index),
+      `Dropped stash@{${target.index}}`
+    );
   };
 
   const pendingCount = snapshot
@@ -386,6 +429,16 @@ export function App() {
           </button>
           <button
             type="button"
+            disabled={busy || pendingCount === 0}
+            onClick={openStashModal}
+            title="Stash uncommitted changes"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <Archive className="h-3.5 w-3.5 text-amber-400" />
+            Stash
+          </button>
+          <button
+            type="button"
             disabled={busy}
             onClick={() => void refreshRepo()}
             aria-label="Refresh repository"
@@ -415,6 +468,7 @@ export function App() {
         <Sidebar
           repoPath={snapshot.summary.path}
           branches={snapshot.branches}
+          stashes={snapshot.stashes}
           recent={recent}
           busy={busy}
           onCheckout={(name) =>
@@ -424,6 +478,19 @@ export function App() {
             )
           }
           onNewBranch={openBranchModal}
+          onStashApply={(index) =>
+            void runMutation(
+              () => gitApi.stashApply(snapshot.summary.path, index),
+              `Applied stash@{${index}}`
+            )
+          }
+          onStashPop={(index) =>
+            void runMutation(
+              () => gitApi.stashPop(snapshot.summary.path, index),
+              `Popped stash@{${index}}`
+            )
+          }
+          onStashDrop={handleRequestDropStash}
           onOpenRecent={(p) => void openRepo(p)}
         />
 
@@ -590,6 +657,89 @@ export function App() {
               className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
             >
               Discard
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* Native <dialog>: Save Stash */}
+      <dialog ref={stashDialogRef} aria-labelledby={stashTitleId} className="w-full max-w-sm">
+        <form onSubmit={handleSaveStash} className="p-5 space-y-4">
+          <h1 id={stashTitleId} className="text-sm font-semibold text-white">
+            Stash Changes
+          </h1>
+          <div className="space-y-1.5">
+            <label htmlFor="stash-message-input" className="block text-xs text-slate-400">
+              Message (optional)
+            </label>
+            <input
+              id="stash-message-input"
+              type="text"
+              autoFocus
+              value={stashMessage}
+              onChange={(e) => setStashMessage(e.target.value)}
+              placeholder="WIP: work in progress..."
+              className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500/60 focus:outline-none"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={stashIncludeUntracked}
+              onChange={(e) => setStashIncludeUntracked(e.target.checked)}
+              className="rounded border-slate-600"
+            />
+            Include untracked files (-u)
+          </label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => stashDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-40"
+            >
+              Save Stash
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      {/* Native <dialog>: Confirm Drop Stash */}
+      <dialog ref={dropStashDialogRef} aria-labelledby={dropStashTitleId} className="w-full max-w-sm">
+        <div className="p-5 space-y-4">
+          <h1 id={dropStashTitleId} className="text-sm font-semibold text-white">
+            Drop Stash?
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            This will permanently delete{" "}
+            <span className="font-mono-code text-amber-300">
+              stash@{"{"}
+              {dropStashTarget?.index}
+              {"}"}
+            </span>{" "}
+            ({dropStashTarget?.message}).
+          </p>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => dropStashDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmDropStash()}
+              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+            >
+              Drop Stash
             </button>
           </div>
         </div>

@@ -2,7 +2,7 @@
 id: SPEC-003
 title: 'Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado'
 status: approved
-version: 1.0.0
+version: 1.1.0
 author: Architect Brain
 assignedBrain: architect
 dependencies: []
@@ -19,8 +19,9 @@ acceptanceCriteria:
     Atajos de teclado nativos funcionan en toda la app: ⌘R (refrescar), ⌘F
     (enfocar filtro de commits), ⌘B (nueva rama) y Escape para limpiar filtros.
   - >-
-    DiffViewer ofrece toggle entre vista Unificada y Side-by-Side con resaltado
-    de sintaxis ligero para los lenguajes más comunes.
+    DiffViewer ofrece toggle entre vista Unificada y Side-by-Side, resaltado de
+    sintaxis ligero y archivos colapsables (collapse/expand individual, botón
+    Collapse all / Expand all y auto-colapsado de lockfiles o diffs extensos).
 tags:
   - etapa-3
   - event-driven
@@ -37,4 +38,4 @@ Elevar la fluidez diaria de **GitLoom** para que reaccione automáticamente a ca
 - **Layout Redimensionable (`apps/desktop/src/App.tsx`):**
   - Divisores arrastrables con puntero entre Sidebar ↔ Grafo y Grafo ↔ Inspector, respetando anchos mínimos y guardando preferencias.
 - **Diff Avanzado (`apps/desktop/src/features/diff/`):**
-  - Modo *Side-by-Side* alineando líneas `old` y `new` por hunk, más *syntax highlighting* ligero sin penalizar el tiempo de render.
+  - Modo *Side-by-Side* alineando líneas `old` y `new` por hunk, *syntax highlighting* ligero y colapsado por archivo (`Collapse all` / `Expand all` + auto-collapse para lockfiles como `Cargo.lock` / `pnpm-lock.yaml` o diffs muy extensos).

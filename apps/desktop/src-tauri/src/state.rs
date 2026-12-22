@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use application::slices::{
-    branches::BranchesSlice, diff::DiffSlice, graph::GraphSlice, remotes::RemotesSlice,
-    repository::RepositorySlice, staging::StagingSlice,
+    branches::BranchesSlice, commits::CommitsSlice, diff::DiffSlice, graph::GraphSlice,
+    remotes::RemotesSlice, repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
 use application::{ConfigStorePort, GitCommandPort, GitQueryPort};
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
@@ -16,6 +16,8 @@ pub struct AppState {
     pub diff: DiffSlice,
     pub staging: StagingSlice,
     pub branches: BranchesSlice,
+    pub commits: CommitsSlice,
+    pub stash: StashSlice,
     pub remotes: RemotesSlice,
 }
 
@@ -31,6 +33,8 @@ impl AppState {
             diff: DiffSlice::new(queries),
             staging: StagingSlice::new(commands.clone()),
             branches: BranchesSlice::new(commands.clone()),
+            commits: CommitsSlice::new(commands.clone()),
+            stash: StashSlice::new(commands.clone()),
             remotes: RemotesSlice::new(commands),
         }
     }

@@ -2,7 +2,7 @@ use std::path::Path;
 use std::process::Command;
 
 use application::GitCommandPort;
-use domain::{CommandOutput, DomainError, DomainResult};
+use domain::{CommandOutput, DomainError, DomainResult, ResetMode};
 
 #[derive(Debug, Default)]
 pub struct GitCliCommandAdapter;
@@ -87,6 +87,55 @@ impl GitCommandPort for GitCliCommandAdapter {
 
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {
         self.run_git(repo_path, &["switch", branch_name])
+    }
+
+    fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["merge", branch_name])
+    }
+
+    fn cherry_pick(&self, repo_path: &Path, oid: &str) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["cherry-pick", oid])
+    }
+
+    fn reset_to_commit(
+        &self,
+        repo_path: &Path,
+        oid: &str,
+        mode: ResetMode,
+    ) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["reset", mode.as_git_flag(), oid])
+    }
+
+    fn stash_save(
+        &self,
+        repo_path: &Path,
+        message: Option<&str>,
+        include_untracked: bool,
+    ) -> DomainResult<CommandOutput> {
+        let mut args = vec!["stash", "push"];
+        if include_untracked {
+            args.push("-u");
+        }
+        if let Some(msg) = message {
+            args.push("-m");
+            args.push(msg);
+        }
+        self.run_git(repo_path, &args)
+    }
+
+    fn stash_apply(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput> {
+        let target = format!("stash@{{{index}}}");
+        self.run_git(repo_path, &["stash", "apply", &target])
+    }
+
+    fn stash_pop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput> {
+        let target = format!("stash@{{{index}}}");
+        self.run_git(repo_path, &["stash", "pop", &target])
+    }
+
+    fn stash_drop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput> {
+        let target = format!("stash@{{{index}}}");
+        self.run_git(repo_path, &["stash", "drop", &target])
     }
 
     fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput> {

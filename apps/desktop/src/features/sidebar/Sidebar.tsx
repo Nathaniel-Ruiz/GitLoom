@@ -1,33 +1,49 @@
+import { useState } from "react";
 import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
   Check,
+  ChevronDown,
+  ChevronRight,
   Cloud,
   FolderGit2,
   GitBranch,
+  Play,
   Plus,
-  ArrowUp,
-  ArrowDown,
+  Trash2,
+  Upload,
 } from "lucide-react";
-import type { BranchInfo, RecentRepository } from "../../shared/types";
+import type { BranchInfo, RecentRepository, StashEntry } from "../../shared/types";
 
 interface SidebarProps {
   repoPath: string;
   branches: BranchInfo[];
+  stashes: StashEntry[];
   recent: RecentRepository[];
   busy: boolean;
   onCheckout: (branchName: string) => void;
   onNewBranch: () => void;
+  onStashApply: (index: number) => void;
+  onStashPop: (index: number) => void;
+  onStashDrop: (stash: StashEntry) => void;
   onOpenRecent: (path: string) => void;
 }
 
 export function Sidebar({
   repoPath,
   branches,
+  stashes,
   recent,
   busy,
   onCheckout,
   onNewBranch,
+  onStashApply,
+  onStashPop,
+  onStashDrop,
   onOpenRecent,
 }: SidebarProps) {
+  const [stashesOpen, setStashesOpen] = useState(true);
   const localBranches = branches.filter((b) => !b.isRemote);
   const remoteBranches = branches.filter((b) => b.isRemote);
 
@@ -110,6 +126,72 @@ export function Sidebar({
             </ul>
           </section>
         )}
+
+        {/* Stashes (collapsible) */}
+        <section>
+          <button
+            type="button"
+            onClick={() => setStashesOpen((o) => !o)}
+            aria-expanded={stashesOpen}
+            className="mb-1.5 flex w-full items-center gap-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200"
+          >
+            {stashesOpen ? (
+              <ChevronDown className="h-3 w-3 shrink-0" />
+            ) : (
+              <ChevronRight className="h-3 w-3 shrink-0" />
+            )}
+            <span>Stashes ({stashes.length})</span>
+          </button>
+          {stashesOpen &&
+            (stashes.length === 0 ? (
+              <p className="px-2 py-1 text-[11px] text-slate-500">No stashes saved.</p>
+            ) : (
+              <ul className="space-y-0.5">
+                {stashes.map((stash) => (
+                  <li
+                    key={`${stash.index}:${stash.oid}`}
+                    className="group flex items-center gap-1.5 rounded-md px-2 py-1 text-slate-300 hover:bg-slate-800/70"
+                    title={`stash@{${stash.index}}: ${stash.message}`}
+                  >
+                    <Archive className="h-3.5 w-3.5 shrink-0 text-amber-400/80" />
+                    <span className="min-w-0 flex-1 truncate">{stash.message}</span>
+                    <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onStashApply(stash.index)}
+                        title="Apply stash (keep in list)"
+                        aria-label={`Apply stash ${stash.index}`}
+                        className="rounded p-0.5 text-slate-400 hover:bg-sky-500/20 hover:text-sky-300"
+                      >
+                        <Play className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onStashPop(stash.index)}
+                        title="Pop stash (apply and drop)"
+                        aria-label={`Pop stash ${stash.index}`}
+                        className="rounded p-0.5 text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-300"
+                      >
+                        <Upload className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onStashDrop(stash)}
+                        title="Drop stash"
+                        aria-label={`Drop stash ${stash.index}`}
+                        className="rounded p-0.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </section>
 
         {/* Recent Repositories */}
         {recent.length > 1 && (

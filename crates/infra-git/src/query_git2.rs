@@ -4,7 +4,8 @@ use std::path::Path;
 use application::GitQueryPort;
 use domain::{
     BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine, DiffLineKind, DomainError,
-    DomainResult, FileChange, FileChangeStatus, RefKind, RepoSummary, WorkingTreeStatus,
+    DomainResult, FileChange, FileChangeStatus, RefKind, RepoSummary, StashEntry,
+    WorkingTreeStatus,
 };
 use git2::{BranchType, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status, StatusOptions};
 
@@ -350,6 +351,21 @@ impl GitQueryPort for Git2QueryAdapter {
         }
 
         Ok(commits)
+    }
+
+    fn list_stashes(&self, repo_path: &Path) -> DomainResult<Vec<StashEntry>> {
+        let mut repo = Self::open_repo(repo_path)?;
+        let mut entries = Vec::new();
+        repo.stash_foreach(|index, message, oid| {
+            entries.push(StashEntry {
+                index,
+                message: message.to_string(),
+                oid: oid.to_string(),
+            });
+            true
+        })
+        .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        Ok(entries)
     }
 
     fn working_status(&self, repo_path: &Path) -> DomainResult<WorkingTreeStatus> {
