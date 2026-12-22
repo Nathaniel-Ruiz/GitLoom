@@ -19,6 +19,7 @@ impl BranchesSlice {
         repo_path: &Path,
         branch_name: &str,
         checkout: bool,
+        start_point: Option<&str>,
     ) -> DomainResult<CommandOutput> {
         let trimmed = branch_name.trim();
         if trimmed.is_empty() || trimmed.contains(char::is_whitespace) {
@@ -26,7 +27,9 @@ impl BranchesSlice {
                 "Branch name cannot be empty or contain spaces".into(),
             ));
         }
-        self.commands.create_branch(repo_path, trimmed, checkout)
+        let cleaned_start = start_point.map(str::trim).filter(|s| !s.is_empty());
+        self.commands
+            .create_branch(repo_path, trimmed, checkout, cleaned_start)
     }
 
     pub fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {

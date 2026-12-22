@@ -145,11 +145,12 @@ pub fn create_branch(
     repo_path: String,
     branch_name: String,
     checkout: bool,
+    start_point: Option<String>,
 ) -> CmdResult<CommandOutput> {
     let path = PathBuf::from(repo_path);
     state
         .branches
-        .create_branch(&path, &branch_name, checkout)
+        .create_branch(&path, &branch_name, checkout, start_point.as_deref())
         .map_err(map_err)
 }
 

@@ -24,6 +24,7 @@ interface SidebarProps {
   busy: boolean;
   onCheckout: (branchName: string) => void;
   onNewBranch: () => void;
+  onBranchContextMenu?: (branch: BranchInfo, x: number, y: number) => void;
   onStashApply: (index: number) => void;
   onStashPop: (index: number) => void;
   onStashDrop: (stash: StashEntry) => void;
@@ -38,6 +39,7 @@ export function Sidebar({
   busy,
   onCheckout,
   onNewBranch,
+  onBranchContextMenu,
   onStashApply,
   onStashPop,
   onStashDrop,
@@ -70,8 +72,14 @@ export function Sidebar({
               <li key={branch.name}>
                 <button
                   type="button"
-                  disabled={busy || branch.isHead}
-                  onClick={() => onCheckout(branch.name)}
+                  disabled={busy}
+                  onClick={() => {
+                    if (!branch.isHead) onCheckout(branch.name);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    onBranchContextMenu?.(branch, e.clientX, e.clientY);
+                  }}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors ${
                     branch.isHead
                       ? "bg-emerald-500/15 font-medium text-emerald-300"
@@ -114,13 +122,21 @@ export function Sidebar({
             </div>
             <ul className="space-y-0.5">
               {remoteBranches.map((branch) => (
-                <li
-                  key={branch.name}
-                  className="flex items-center gap-2 rounded-md px-2 py-1 text-slate-400"
-                  title={branch.name}
-                >
-                  <Cloud className="h-3.5 w-3.5 shrink-0 text-sky-500/70" />
-                  <span className="truncate">{branch.name}</span>
+                <li key={branch.name}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onCheckout(branch.name)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onBranchContextMenu?.(branch, e.clientX, e.clientY);
+                    }}
+                    title={`Checkout ${branch.name}`}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-200"
+                  >
+                    <Cloud className="h-3.5 w-3.5 shrink-0 text-sky-500/70" />
+                    <span className="truncate">{branch.name}</span>
+                  </button>
                 </li>
               ))}
             </ul>

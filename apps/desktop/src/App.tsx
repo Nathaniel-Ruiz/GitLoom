@@ -3,10 +3,15 @@ import {
   Archive,
   ArrowDownToLine,
   ArrowUpFromLine,
+  Check,
+  Copy,
   FolderGit2,
   FolderOpen,
   GitBranchPlus,
+  GitMerge,
+  GitPullRequestArrow,
   RefreshCw,
+  RotateCcw,
   Search,
   CloudDownload,
   X,
@@ -16,8 +21,11 @@ import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
+import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { gitApi } from "./shared/ipc";
 import type {
+  BranchInfo,
+  CommitSummary,
   DiffFile,
   FileChange,
   RecentRepository,
@@ -47,16 +55,32 @@ export function App() {
   const discardDialogRef = useRef<HTMLDialogElement>(null);
   const stashDialogRef = useRef<HTMLDialogElement>(null);
   const dropStashDialogRef = useRef<HTMLDialogElement>(null);
+  const hardResetDialogRef = useRef<HTMLDialogElement>(null);
+  const stashSwitchDialogRef = useRef<HTMLDialogElement>(null);
   const branchTitleId = useId();
   const discardTitleId = useId();
   const stashTitleId = useId();
   const dropStashTitleId = useId();
+  const hardResetTitleId = useId();
+  const stashSwitchTitleId = useId();
   const [newBranchName, setNewBranchName] = useState("");
   const [checkoutNewBranch, setCheckoutNewBranch] = useState(true);
+  const [branchStartPoint, setBranchStartPoint] = useState<CommitSummary | null>(null);
   const [discardTarget, setDiscardTarget] = useState<FileChange | null>(null);
   const [stashMessage, setStashMessage] = useState("");
   const [stashIncludeUntracked, setStashIncludeUntracked] = useState(true);
   const [dropStashTarget, setDropStashTarget] = useState<StashEntry | null>(null);
+  const [hardResetTarget, setHardResetTarget] = useState<CommitSummary | null>(null);
+  const [stashSwitchTarget, setStashSwitchTarget] = useState<{
+    branchName: string;
+    detail: string;
+  } | null>(null);
+  const [popAfterSwitch, setPopAfterSwitch] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<
+    | { kind: "commit"; commit: CommitSummary; x: number; y: number }
+    | { kind: "branch"; branch: BranchInfo; x: number; y: number }
+    | null
+  >(null);
 
   const showError = (err: unknown) => {
     setNotice({ kind: "error", text: String(err) });
@@ -179,21 +203,103 @@ export function App() {
     }
   };
 
-  const openBranchModal = () => {
+  const openBranchModal = (fromCommit: CommitSummary | null = null) => {
     setNewBranchName("");
     setCheckoutNewBranch(true);
+    setBranchStartPoint(fromCommit);
     branchDialogRef.current?.showModal();
   };
 
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!snapshot || !newBranchName.trim()) return;
+    const startOid = branchStartPoint?.oid ?? null;
     const ok = await runMutation(
-      () => gitApi.createBranch(snapshot.summary.path, newBranchName, checkoutNewBranch),
-      `Created branch "${newBranchName.trim()}"`
+      () =>
+        gitApi.createBranch(
+          snapshot.summary.path,
+          newBranchName,
+          checkoutNewBranch,
+          startOid
+        ),
+      branchStartPoint
+        ? `Created branch "${newBranchName.trim()}" at ${branchStartPoint.shortOid}`
+        : `Created branch "${newBranchName.trim()}"`
     );
     if (ok) {
       branchDialogRef.current?.close();
+    }
+  };
+
+  const handleConfirmHardReset = async () => {
+    if (!snapshot || !hardResetTarget) return;
+    const target = hardResetTarget;
+    hardResetDialogRef.current?.close();
+    await runMutation(
+      () => gitApi.resetToCommit(snapshot.summary.path, target.oid, "hard"),
+      `Hard reset branch to ${target.shortOid}`
+    );
+  };
+
+  const copyToClipboard = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showOk(label);
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const requestCheckoutBranch = async (branchName: string) => {
+    if (!snapshot) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.checkoutBranch(snapshot.summary.path, branchName);
+      showOk(`Switched to "${branchName}"`);
+      await refreshRepo();
+    } catch (err) {
+      const msg = String(err);
+      if (
+        msg.includes("would be overwritten") ||
+        msg.includes("Please commit your changes or stash them")
+      ) {
+        setStashSwitchTarget({ branchName, detail: msg });
+        setPopAfterSwitch(false);
+        stashSwitchDialogRef.current?.showModal();
+      } else {
+        showError(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmStashAndSwitch = async () => {
+    if (!snapshot || !stashSwitchTarget) return;
+    const targetBranch = stashSwitchTarget.branchName;
+    stashSwitchDialogRef.current?.close();
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.stashSave(
+        snapshot.summary.path,
+        `Auto-stash before switching to ${targetBranch}`,
+        true
+      );
+      await gitApi.checkoutBranch(snapshot.summary.path, targetBranch);
+      if (popAfterSwitch) {
+        await gitApi.stashPop(snapshot.summary.path, 0);
+        showOk(`Stashed, switched to "${targetBranch}", and re-applied changes`);
+      } else {
+        showOk(`Stashed changes and switched to "${targetBranch}"`);
+      }
+      await refreshRepo();
+    } catch (err) {
+      showError(err);
+      await refreshRepo();
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -421,7 +527,7 @@ export function App() {
           <button
             type="button"
             disabled={busy}
-            onClick={openBranchModal}
+            onClick={() => openBranchModal(null)}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
           >
             <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />
@@ -471,13 +577,11 @@ export function App() {
           stashes={snapshot.stashes}
           recent={recent}
           busy={busy}
-          onCheckout={(name) =>
-            void runMutation(
-              () => gitApi.checkoutBranch(snapshot.summary.path, name),
-              `Switched to "${name}"`
-            )
+          onCheckout={(name) => void requestCheckoutBranch(name)}
+          onNewBranch={() => openBranchModal(null)}
+          onBranchContextMenu={(branch, x, y) =>
+            setCtxMenu({ kind: "branch", branch, x, y })
           }
-          onNewBranch={openBranchModal}
           onStashApply={(index) =>
             void runMutation(
               () => gitApi.stashApply(snapshot.summary.path, index),
@@ -506,6 +610,9 @@ export function App() {
             setSelectedFile(null);
             setDiffFiles([]);
           }}
+          onCommitContextMenu={(commit, x, y) =>
+            setCtxMenu({ kind: "commit", commit, x, y })
+          }
         />
 
         {/* Right Inspector: Staging or Commit Diff */}
@@ -589,6 +696,15 @@ export function App() {
           <h1 id={branchTitleId} className="text-sm font-semibold text-white">
             Create New Branch
           </h1>
+          {branchStartPoint && (
+            <p className="rounded-md border border-[#253042] bg-[#0d1117] px-2.5 py-1.5 text-[11px] text-slate-400">
+              From commit{" "}
+              <span className="font-mono-code text-emerald-400">
+                {branchStartPoint.shortOid}
+              </span>{" "}
+              — {branchStartPoint.messageSummary}
+            </p>
+          )}
           <div className="space-y-1.5">
             <label htmlFor="branch-name-input" className="block text-xs text-slate-400">
               Branch name
@@ -744,6 +860,239 @@ export function App() {
           </div>
         </div>
       </dialog>
+
+      {/* Native <dialog>: Confirm Hard Reset */}
+      <dialog
+        ref={hardResetDialogRef}
+        aria-labelledby={hardResetTitleId}
+        className="w-full max-w-sm"
+      >
+        <div className="p-5 space-y-4">
+          <h1 id={hardResetTitleId} className="text-sm font-semibold text-white">
+            Hard Reset Current Branch?
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            This will reset{" "}
+            <span className="font-semibold text-emerald-300">
+              {snapshot.summary.currentBranch ?? "HEAD"}
+            </span>{" "}
+            to{" "}
+            <span className="font-mono-code text-rose-300">
+              {hardResetTarget?.shortOid}
+            </span>{" "}
+            and permanently discard all uncommitted working-tree and staged changes.
+          </p>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => hardResetDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmHardReset()}
+              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+            >
+              Hard Reset
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* Native <dialog>: Smart Stash & Switch on Uncommitted Conflict */}
+      <dialog
+        ref={stashSwitchDialogRef}
+        aria-labelledby={stashSwitchTitleId}
+        className="w-full max-w-md"
+      >
+        <div className="p-5 space-y-4">
+          <h1 id={stashSwitchTitleId} className="text-sm font-semibold text-white">
+            Stash Changes &amp; Switch Branch?
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            Your uncommitted changes conflict with{" "}
+            <span className="font-semibold text-emerald-300">
+              {stashSwitchTarget?.branchName}
+            </span>
+            . GitLoom can automatically save your changes to the Stash list and
+            switch branches for you.
+          </p>
+          {stashSwitchTarget?.detail && (
+            <pre className="max-h-28 overflow-auto rounded-lg border border-[#253042] bg-[#0d1117] p-2.5 font-mono-code text-[10px] whitespace-pre-wrap text-rose-300/90">
+              {stashSwitchTarget.detail}
+            </pre>
+          )}
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={popAfterSwitch}
+              onChange={(e) => setPopAfterSwitch(e.target.checked)}
+              className="rounded border-slate-600"
+            />
+            Re-apply (pop) stashed changes on the target branch
+          </label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => stashSwitchDialogRef.current?.close()}
+              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              autoFocus
+              disabled={busy}
+              onClick={() => void handleConfirmStashAndSwitch()}
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              Stash &amp; Switch
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* Context Menu (Commits & Local Branches) */}
+      <ContextMenu
+        open={ctxMenu !== null}
+        x={ctxMenu?.x ?? 0}
+        y={ctxMenu?.y ?? 0}
+        ariaLabel={
+          ctxMenu?.kind === "commit" ? "Commit actions" : "Branch actions"
+        }
+        header={
+          ctxMenu?.kind === "commit"
+            ? `${ctxMenu.commit.shortOid} · ${ctxMenu.commit.messageSummary}`
+            : ctxMenu?.kind === "branch"
+              ? ctxMenu.branch.name
+              : undefined
+        }
+        onClose={() => setCtxMenu(null)}
+        items={
+          ctxMenu?.kind === "commit"
+            ? ([
+                {
+                  id: "branch-here",
+                  label: "Create branch here...",
+                  icon: <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />,
+                  disabled: busy,
+                  onSelect: () => openBranchModal(ctxMenu.commit),
+                },
+                {
+                  id: "cherry-pick",
+                  label: "Cherry-pick commit",
+                  icon: <GitPullRequestArrow className="h-3.5 w-3.5 text-sky-400" />,
+                  disabled: busy,
+                  onSelect: () =>
+                    void runMutation(
+                      () => gitApi.cherryPick(snapshot.summary.path, ctxMenu.commit.oid),
+                      `Cherry-picked ${ctxMenu.commit.shortOid}`
+                    ),
+                },
+                { kind: "separator", id: "sep-reset" },
+                {
+                  id: "reset-soft",
+                  label: "Reset current branch here (Soft)",
+                  icon: <RotateCcw className="h-3.5 w-3.5 text-slate-400" />,
+                  disabled: busy,
+                  onSelect: () =>
+                    void runMutation(
+                      () =>
+                        gitApi.resetToCommit(
+                          snapshot.summary.path,
+                          ctxMenu.commit.oid,
+                          "soft"
+                        ),
+                      `Soft reset to ${ctxMenu.commit.shortOid}`
+                    ),
+                },
+                {
+                  id: "reset-mixed",
+                  label: "Reset current branch here (Mixed)",
+                  icon: <RotateCcw className="h-3.5 w-3.5 text-amber-400" />,
+                  disabled: busy,
+                  onSelect: () =>
+                    void runMutation(
+                      () =>
+                        gitApi.resetToCommit(
+                          snapshot.summary.path,
+                          ctxMenu.commit.oid,
+                          "mixed"
+                        ),
+                      `Mixed reset to ${ctxMenu.commit.shortOid}`
+                    ),
+                },
+                {
+                  id: "reset-hard",
+                  label: "Reset current branch here (Hard)...",
+                  icon: <RotateCcw className="h-3.5 w-3.5 text-rose-400" />,
+                  disabled: busy,
+                  danger: true,
+                  onSelect: () => {
+                    setHardResetTarget(ctxMenu.commit);
+                    hardResetDialogRef.current?.showModal();
+                  },
+                },
+                { kind: "separator", id: "sep-copy" },
+                {
+                  id: "copy-sha",
+                  label: `Copy SHA (${ctxMenu.commit.shortOid})`,
+                  icon: <Copy className="h-3.5 w-3.5 text-slate-400" />,
+                  onSelect: () =>
+                    void copyToClipboard(
+                      ctxMenu.commit.oid,
+                      `Copied SHA ${ctxMenu.commit.shortOid}`
+                    ),
+                },
+              ] satisfies ContextMenuEntry[])
+            : ctxMenu?.kind === "branch"
+              ? ([
+                  {
+                    id: "checkout",
+                    label: `Checkout "${ctxMenu.branch.name}"`,
+                    icon: <Check className="h-3.5 w-3.5 text-emerald-400" />,
+                    disabled: busy || ctxMenu.branch.isHead,
+                    onSelect: () => void requestCheckoutBranch(ctxMenu.branch.name),
+                  },
+                  {
+                    id: "merge",
+                    label: `Merge "${ctxMenu.branch.name}" into ${
+                      snapshot.summary.currentBranch ?? "HEAD"
+                    }`,
+                    icon: <GitMerge className="h-3.5 w-3.5 text-purple-400" />,
+                    disabled:
+                      busy ||
+                      ctxMenu.branch.isHead ||
+                      !snapshot.summary.currentBranch,
+                    onSelect: () =>
+                      void runMutation(
+                        () =>
+                          gitApi.mergeBranch(
+                            snapshot.summary.path,
+                            ctxMenu.branch.name
+                          ),
+                        `Merged "${ctxMenu.branch.name}" into ${snapshot.summary.currentBranch}`
+                      ),
+                  },
+                  { kind: "separator", id: "sep-branch-copy" },
+                  {
+                    id: "copy-branch",
+                    label: "Copy branch name",
+                    icon: <Copy className="h-3.5 w-3.5 text-slate-400" />,
+                    onSelect: () =>
+                      void copyToClipboard(
+                        ctxMenu.branch.name,
+                        `Copied "${ctxMenu.branch.name}"`
+                      ),
+                  },
+                ] satisfies ContextMenuEntry[])
+              : []
+        }
+      />
     </div>
   );
 }

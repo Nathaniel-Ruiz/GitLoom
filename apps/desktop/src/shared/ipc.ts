@@ -40,8 +40,18 @@ export const gitApi = {
     invoke<void>("discard_file", { repoPath, filePath, untracked }),
   createCommit: (repoPath: string, message: string) =>
     invoke<CommandOutput>("create_commit", { repoPath, message }),
-  createBranch: (repoPath: string, branchName: string, checkout: boolean) =>
-    invoke<CommandOutput>("create_branch", { repoPath, branchName, checkout }),
+  createBranch: (
+    repoPath: string,
+    branchName: string,
+    checkout: boolean,
+    startPoint: string | null = null
+  ) =>
+    invoke<CommandOutput>("create_branch", {
+      repoPath,
+      branchName,
+      checkout,
+      startPoint,
+    }),
   checkoutBranch: (repoPath: string, branchName: string) =>
     invoke<CommandOutput>("checkout_branch", { repoPath, branchName }),
   mergeBranch: (repoPath: string, branchName: string) =>

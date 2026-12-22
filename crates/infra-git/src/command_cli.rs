@@ -77,15 +77,37 @@ impl GitCommandPort for GitCliCommandAdapter {
         repo_path: &Path,
         branch_name: &str,
         checkout: bool,
+        start_point: Option<&str>,
     ) -> DomainResult<CommandOutput> {
-        if checkout {
-            self.run_git(repo_path, &["switch", "-c", branch_name])
+        let mut args = if checkout {
+            vec!["switch", "-c", branch_name]
         } else {
-            self.run_git(repo_path, &["branch", branch_name])
+            vec!["branch", branch_name]
+        };
+        if let Some(sp) = start_point {
+            args.push(sp);
         }
+        self.run_git(repo_path, &args)
     }
 
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {
+        let remote_ref = format!("refs/remotes/{branch_name}");
+        if self
+            .run_git(repo_path, &["show-ref", "--verify", "--quiet", &remote_ref])
+            .is_ok()
+        {
+            if let Some((_, local_name)) = branch_name.split_once('/') {
+                let local_ref = format!("refs/heads/{local_name}");
+                if self
+                    .run_git(repo_path, &["show-ref", "--verify", "--quiet", &local_ref])
+                    .is_ok()
+                {
+                    return self.run_git(repo_path, &["switch", local_name]);
+                }
+            }
+            return self.run_git(repo_path, &["switch", "--track", branch_name]);
+        }
+
         self.run_git(repo_path, &["switch", branch_name])
     }
 

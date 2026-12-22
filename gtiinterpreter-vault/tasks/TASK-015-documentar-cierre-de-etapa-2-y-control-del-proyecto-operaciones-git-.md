@@ -9,6 +9,7 @@ dependencies:
   - TASK-005
   - TASK-006
   - TASK-007
+  - TASK-018
 ---
 Consolidar la documentación y control del proyecto al cierre de la **Etapa 2 (SPEC-002)**:
 

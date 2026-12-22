@@ -61,7 +61,7 @@ fn full_cqrs_roundtrip_on_temp_repo() {
     staging_slice.commit(&dir, "feat: initial commit").unwrap();
 
     // Create and switch to a feature branch, modify file, commit.
-    branches_slice.create_branch(&dir, "feature/demo", true).unwrap();
+    branches_slice.create_branch(&dir, "feature/demo", true, None).unwrap();
     fs::write(dir.join("hello.txt"), "hello\nworld\n").unwrap();
     let diff = queries.working_file_diff(&dir, "hello.txt", false).unwrap();
     assert_eq!(diff.additions, 1);
@@ -103,7 +103,7 @@ fn merge_cherry_pick_and_reset_roundtrip_on_temp_repo() {
     let base_oid = repo_slice.snapshot(&dir, 20).unwrap().summary.head_oid.unwrap();
 
     // Create feature branch with two commits
-    branches_slice.create_branch(&dir, "feat/alpha", true).unwrap();
+    branches_slice.create_branch(&dir, "feat/alpha", true, None).unwrap();
     fs::write(dir.join("alpha.txt"), "alpha\n").unwrap();
     staging_slice.stage_all(&dir).unwrap();
     staging_slice.commit(&dir, "feat: alpha").unwrap();

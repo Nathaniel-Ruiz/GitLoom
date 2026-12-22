@@ -9,7 +9,12 @@ import {
   Tag,
 } from "lucide-react";
 import { formatRelativeTime } from "../../shared/ipc";
-import type { CommitGraph, CommitRef, GraphRow } from "../../shared/types";
+import type {
+  CommitGraph,
+  CommitRef,
+  CommitSummary,
+  GraphRow,
+} from "../../shared/types";
 
 const LANE_COLORS = [
   "#22d3ee", // cyan
@@ -327,6 +332,7 @@ interface CommitGraphViewProps {
   searchQuery: string;
   onSelectCommit: (oid: string) => void;
   onSelectWorkingTree: () => void;
+  onCommitContextMenu?: (commit: CommitSummary, x: number, y: number) => void;
 }
 
 export function CommitGraphView({
@@ -337,6 +343,7 @@ export function CommitGraphView({
   searchQuery,
   onSelectCommit,
   onSelectWorkingTree,
+  onCommitContextMenu,
 }: CommitGraphViewProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const hScrollRef = useRef<HTMLDivElement>(null);
@@ -550,6 +557,10 @@ export function CommitGraphView({
                     key={row.commit.oid}
                     type="button"
                     onClick={() => onSelectCommit(row.commit.oid)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onCommitContextMenu?.(row.commit, e.clientX, e.clientY);
+                    }}
                     style={{ height: ROW_HEIGHT, backgroundColor: rowBg }}
                     className={`flex w-full items-center border-b border-[#161d28] text-left text-xs transition-colors ${
                       isSelected

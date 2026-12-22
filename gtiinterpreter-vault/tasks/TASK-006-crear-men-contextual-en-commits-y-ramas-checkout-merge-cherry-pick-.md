@@ -3,7 +3,7 @@ id: TASK-006
 title: 'Crear menú contextual en commits y ramas (Checkout, Merge, Cherry-pick)'
 specId: SPEC-002
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-002

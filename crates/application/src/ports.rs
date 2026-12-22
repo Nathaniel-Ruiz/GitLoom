@@ -35,6 +35,7 @@ pub trait GitCommandPort: Send + Sync {
         repo_path: &Path,
         branch_name: &str,
         checkout: bool,
+        start_point: Option<&str>,
     ) -> DomainResult<CommandOutput>;
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
     fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
