@@ -366,6 +366,49 @@ export function App() {
     : 0;
   const selectedCommit =
     snapshot?.graph.rows.find((r) => r.commit.oid === selectedOid)?.commit ?? null;
+  const headCommit =
+    snapshot?.graph.rows.find((r) => r.commit.oid === snapshot.summary.headOid)
+      ?.commit ??
+    snapshot?.graph.rows[0]?.commit ??
+    null;
+  const headCommitFullMessage = headCommit
+    ? headCommit.messageBody
+      ? `${headCommit.messageSummary}\n\n${headCommit.messageBody}`
+      : headCommit.messageSummary
+    : null;
+
+  const handleHunkMutation = async (rawPatch: string, staged: boolean) => {
+    if (!snapshot || !selectedFile) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      if (staged) {
+        await gitApi.unstageHunk(snapshot.summary.path, rawPatch);
+      } else {
+        await gitApi.stageHunk(snapshot.summary.path, rawPatch);
+      }
+      const nextSnap = await gitApi.getSnapshot(snapshot.summary.path);
+      setSnapshot(nextSnap);
+
+      const list = staged ? nextSnap.status.staged : nextSnap.status.unstaged;
+      const stillPresent = list.some((f) => f.path === selectedFile.path);
+      if (stillPresent) {
+        const updatedDiff = await gitApi.getWorkingFileDiff(
+          nextSnap.summary.path,
+          selectedFile.path,
+          staged
+        );
+        setDiffFiles([updatedDiff]);
+      } else {
+        setSelectedFile(null);
+        setDiffFiles([]);
+      }
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Empty / Welcome State
   if (!snapshot) {
@@ -623,6 +666,7 @@ export function App() {
                 <StagingPanel
                   status={snapshot.status}
                   selectedFile={selectedFile}
+                  lastCommitMessage={headCommitFullMessage}
                   busy={busy}
                   onSelectFile={(f) => void handleSelectWorkingFile(f)}
                   onStage={(p) =>
@@ -638,10 +682,13 @@ export function App() {
                     void runMutation(() => gitApi.unstageAll(snapshot.summary.path))
                   }
                   onRequestDiscard={handleRequestDiscard}
-                  onCommit={(msg) =>
+                  onCommit={(msg, amend) =>
                     runMutation(
-                      () => gitApi.createCommit(snapshot.summary.path, msg),
-                      "Commit created"
+                      () =>
+                        amend
+                          ? gitApi.createCommitAmend(snapshot.summary.path, msg)
+                          : gitApi.createCommit(snapshot.summary.path, msg),
+                      amend ? "Amended last commit" : "Commit created"
                     )
                   }
                 />
@@ -655,6 +702,16 @@ export function App() {
                   }
                   files={diffFiles}
                   loading={diffLoading}
+                  hunkAction={
+                    selectedFile
+                      ? {
+                          mode: selectedFile.staged ? "unstage" : "stage",
+                          busy,
+                          onTrigger: (patch) =>
+                            void handleHunkMutation(patch, selectedFile.staged),
+                        }
+                      : undefined
+                  }
                 />
               </div>
             </div>

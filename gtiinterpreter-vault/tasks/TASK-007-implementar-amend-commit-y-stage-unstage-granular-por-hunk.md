@@ -3,7 +3,7 @@ id: TASK-007
 title: Implementar Amend commit y stage/unstage granular por hunk
 specId: SPEC-002
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline -p infra-git && pnpm --dir apps/desktop build
 dependencies: []
 ---

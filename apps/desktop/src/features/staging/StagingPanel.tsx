@@ -21,6 +21,7 @@ function statusBadge(status: FileChangeStatus): { label: string; className: stri
 interface StagingPanelProps {
   status: WorkingTreeStatus;
   selectedFile: { path: string; staged: boolean } | null;
+  lastCommitMessage: string | null;
   busy: boolean;
   onSelectFile: (file: FileChange) => void;
   onStage: (path: string) => void;
@@ -28,12 +29,13 @@ interface StagingPanelProps {
   onStageAll: () => void;
   onUnstageAll: () => void;
   onRequestDiscard: (file: FileChange) => void;
-  onCommit: (message: string) => Promise<boolean>;
+  onCommit: (message: string, amend: boolean) => Promise<boolean>;
 }
 
 export function StagingPanel({
   status,
   selectedFile,
+  lastCommitMessage,
   busy,
   onSelectFile,
   onStage,
@@ -44,13 +46,28 @@ export function StagingPanel({
   onCommit,
 }: StagingPanelProps) {
   const [message, setMessage] = useState("");
-  const canCommit = status.staged.length > 0 && message.trim().length > 0 && !busy;
+  const [amend, setAmend] = useState(false);
+
+  const canCommit =
+    (amend ? lastCommitMessage !== null : status.staged.length > 0) &&
+    message.trim().length > 0 &&
+    !busy;
+
+  const handleToggleAmend = (checked: boolean) => {
+    setAmend(checked);
+    if (checked && !message.trim() && lastCommitMessage) {
+      setMessage(lastCommitMessage);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canCommit) return;
-    const ok = await onCommit(message);
-    if (ok) setMessage("");
+    const ok = await onCommit(message, amend);
+    if (ok) {
+      setMessage("");
+      setAmend(false);
+    }
   };
 
   const renderRow = (file: FileChange) => {
@@ -158,6 +175,23 @@ export function StagingPanel({
         onSubmit={handleSubmit}
         className="shrink-0 border-t border-[#253042] bg-[#131922] p-3 space-y-2"
       >
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-1.5 text-[11px] text-slate-300 select-none">
+            <input
+              type="checkbox"
+              checked={amend}
+              disabled={busy || lastCommitMessage === null}
+              onChange={(e) => handleToggleAmend(e.target.checked)}
+              className="rounded border-slate-600"
+            />
+            <span>Amend last commit</span>
+          </label>
+          {amend && (
+            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+              Amending HEAD
+            </span>
+          )}
+        </div>
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -174,10 +208,16 @@ export function StagingPanel({
         <button
           type="submit"
           disabled={!canCommit}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+          className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 ${
+            amend
+              ? "bg-amber-600 hover:bg-amber-500"
+              : "bg-emerald-600 hover:bg-emerald-500"
+          }`}
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Commit {status.staged.length > 0 ? `(${status.staged.length} staged)` : ""}
+          {amend
+            ? `Amend Commit${status.staged.length > 0 ? ` (+${status.staged.length} staged)` : ""}`
+            : `Commit ${status.staged.length > 0 ? `(${status.staged.length} staged)` : ""}`}
         </button>
       </form>
     </div>

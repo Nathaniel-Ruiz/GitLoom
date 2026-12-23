@@ -111,6 +111,7 @@ export interface DiffLine {
 
 export interface DiffHunk {
   header: string;
+  rawPatch: string;
   lines: DiffLine[];
 }
 

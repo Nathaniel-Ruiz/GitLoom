@@ -189,3 +189,81 @@ fn stash_save_list_apply_pop_and_drop_roundtrip() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn amend_commit_and_hunk_stage_unstage_roundtrip() {
+    let dir = temp_repo_dir("amend-hunk");
+
+    assert!(Command::new("git").current_dir(&dir).args(["init", "-b", "main"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "user.name", "Test Dev"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "user.email", "test@example.com"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "commit.gpgsign", "false"]).status().unwrap().success());
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config);
+    let staging_slice = StagingSlice::new(commands);
+
+    // Build a 14-line file so edits at top and bottom produce 2 distinct hunks.
+    let initial: String = (1..=14).map(|i| format!("line {i}\n")).collect();
+    fs::write(dir.join("notes.txt"), &initial).unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "feat: initial notes").unwrap();
+
+    // Modify line 1 and line 14 -> 2 unstaged hunks.
+    let modified: String = (1..=14)
+        .map(|i| {
+            if i == 1 {
+                "line 1 edited\n".to_string()
+            } else if i == 14 {
+                "line 14 edited\n".to_string()
+            } else {
+                format!("line {i}\n")
+            }
+        })
+        .collect();
+    fs::write(dir.join("notes.txt"), &modified).unwrap();
+
+    let unstaged_diff = queries.working_file_diff(&dir, "notes.txt", false).unwrap();
+    assert_eq!(unstaged_diff.hunks.len(), 2);
+
+    // Stage only hunk 0 -> file appears in BOTH staged (1 hunk) and unstaged (1 hunk).
+    staging_slice
+        .stage_hunk(&dir, &unstaged_diff.hunks[0].raw_patch)
+        .unwrap();
+    let status_mid = repo_slice.snapshot(&dir, 20).unwrap().status;
+    assert_eq!(status_mid.staged.len(), 1);
+    assert_eq!(status_mid.unstaged.len(), 1);
+
+    let staged_diff = queries.working_file_diff(&dir, "notes.txt", true).unwrap();
+    assert_eq!(staged_diff.hunks.len(), 1);
+
+    // Unstage hunk 0 back -> staged becomes empty again!
+    staging_slice
+        .unstage_hunk(&dir, &staged_diff.hunks[0].raw_patch)
+        .unwrap();
+    let status_after_unstage = repo_slice.snapshot(&dir, 20).unwrap().status;
+    assert_eq!(status_after_unstage.staged.len(), 0);
+    assert_eq!(status_after_unstage.unstaged.len(), 1);
+
+    // Re-stage hunk 0 and amend the initial commit with a new message.
+    staging_slice
+        .stage_hunk(&dir, &unstaged_diff.hunks[0].raw_patch)
+        .unwrap();
+    staging_slice
+        .commit_amend(&dir, "feat: initial notes (amended)")
+        .unwrap();
+
+    let final_snap = repo_slice.snapshot(&dir, 20).unwrap();
+    assert_eq!(final_snap.graph.rows.len(), 1);
+    assert_eq!(
+        final_snap.graph.rows[0].commit.message_summary,
+        "feat: initial notes (amended)"
+    );
+    // Hunk 1 remains unstaged in working tree.
+    assert_eq!(final_snap.status.unstaged.len(), 1);
+
+    let _ = fs::remove_dir_all(&dir);
+}

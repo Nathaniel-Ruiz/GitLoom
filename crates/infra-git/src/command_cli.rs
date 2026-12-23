@@ -1,5 +1,6 @@
+use std::io::Write;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use application::GitCommandPort;
 use domain::{CommandOutput, DomainError, DomainResult, ResetMode};
@@ -18,6 +19,46 @@ impl GitCliCommandAdapter {
             .args(args)
             .output()
             .map_err(|e| DomainError::GitCommand(format!("Failed to execute git: {e}")))?;
+
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+        if output.status.success() {
+            Ok(CommandOutput { stdout, stderr })
+        } else {
+            let detail = if !stderr.is_empty() { stderr } else { stdout };
+            Err(DomainError::GitCommand(detail))
+        }
+    }
+
+    fn run_git_with_stdin(
+        &self,
+        repo_path: &Path,
+        args: &[&str],
+        stdin_data: &str,
+    ) -> DomainResult<CommandOutput> {
+        let mut child = Command::new("git")
+            .current_dir(repo_path)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| DomainError::GitCommand(format!("Failed to spawn git: {e}")))?;
+
+        if let Some(mut stdin) = child.stdin.take() {
+            let mut payload = stdin_data.to_string();
+            if !payload.ends_with('\n') {
+                payload.push('\n');
+            }
+            stdin
+                .write_all(payload.as_bytes())
+                .map_err(|e| DomainError::GitCommand(format!("Failed to write patch to git: {e}")))?;
+        }
+
+        let output = child
+            .wait_with_output()
+            .map_err(|e| DomainError::GitCommand(format!("Failed waiting on git: {e}")))?;
 
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
@@ -70,6 +111,20 @@ impl GitCommandPort for GitCliCommandAdapter {
 
     fn commit(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput> {
         self.run_git(repo_path, &["commit", "-m", message])
+    }
+
+    fn commit_amend(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["commit", "--amend", "-m", message])
+    }
+
+    fn apply_hunk_patch(&self, repo_path: &Path, patch: &str, reverse: bool) -> DomainResult<()> {
+        let mut args = vec!["apply", "--cached", "--unidiff-zero"];
+        if reverse {
+            args.push("--reverse");
+        }
+        args.push("-");
+        self.run_git_with_stdin(repo_path, &args, patch)?;
+        Ok(())
     }
 
     fn create_branch(

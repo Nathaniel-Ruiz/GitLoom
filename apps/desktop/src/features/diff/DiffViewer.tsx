@@ -1,14 +1,27 @@
-import { FileCode2, FileDiff } from "lucide-react";
+import { FileCode2, FileDiff, Minus, Plus } from "lucide-react";
 import type { CommitSummary, DiffFile } from "../../shared/types";
+
+export interface HunkActionConfig {
+  mode: "stage" | "unstage";
+  busy?: boolean;
+  onTrigger: (rawPatch: string) => void;
+}
 
 interface DiffViewerProps {
   title?: string;
   commit?: CommitSummary | null;
   files: DiffFile[];
   loading: boolean;
+  hunkAction?: HunkActionConfig;
 }
 
-export function DiffViewer({ title, commit, files, loading }: DiffViewerProps) {
+export function DiffViewer({
+  title,
+  commit,
+  files,
+  loading,
+  hunkAction,
+}: DiffViewerProps) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#0d1117]">
       {commit && (
@@ -77,8 +90,32 @@ export function DiffViewer({ title, commit, files, loading }: DiffViewerProps) {
                 <div className="overflow-x-auto font-mono-code text-[11px] leading-5">
                   {file.hunks.map((hunk, hIdx) => (
                     <div key={hIdx}>
-                      <div className="bg-sky-500/10 px-3 py-0.5 text-sky-300/90">
-                        {hunk.header}
+                      <div className="flex items-center justify-between gap-2 bg-sky-500/10 px-3 py-1 text-sky-300/90">
+                        <span className="truncate">{hunk.header}</span>
+                        {hunkAction && hunk.rawPatch && (
+                          <button
+                            type="button"
+                            disabled={hunkAction.busy}
+                            onClick={() => hunkAction.onTrigger(hunk.rawPatch)}
+                            className={`inline-flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-sans text-[10px] font-semibold transition-colors disabled:opacity-40 ${
+                              hunkAction.mode === "stage"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                                : "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                            }`}
+                          >
+                            {hunkAction.mode === "stage" ? (
+                              <>
+                                <Plus className="h-2.5 w-2.5" />
+                                Stage hunk
+                              </>
+                            ) : (
+                              <>
+                                <Minus className="h-2.5 w-2.5" />
+                                Unstage hunk
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                       {hunk.lines.map((line, lIdx) => {
                         const rowCls =

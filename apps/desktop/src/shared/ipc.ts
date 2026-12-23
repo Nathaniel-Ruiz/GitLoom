@@ -40,6 +40,12 @@ export const gitApi = {
     invoke<void>("discard_file", { repoPath, filePath, untracked }),
   createCommit: (repoPath: string, message: string) =>
     invoke<CommandOutput>("create_commit", { repoPath, message }),
+  createCommitAmend: (repoPath: string, message: string) =>
+    invoke<CommandOutput>("create_commit_amend", { repoPath, message }),
+  stageHunk: (repoPath: string, patch: string) =>
+    invoke<void>("stage_hunk", { repoPath, patch }),
+  unstageHunk: (repoPath: string, patch: string) =>
+    invoke<void>("unstage_hunk", { repoPath, patch }),
   createBranch: (
     repoPath: string,
     branchName: string,

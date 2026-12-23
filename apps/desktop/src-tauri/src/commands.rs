@@ -140,6 +140,31 @@ pub fn create_commit(
 }
 
 #[tauri::command]
+pub fn create_commit_amend(
+    state: State<'_, AppState>,
+    repo_path: String,
+    message: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .staging
+        .commit_amend(&path, &message)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn stage_hunk(state: State<'_, AppState>, repo_path: String, patch: String) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state.staging.stage_hunk(&path, &patch).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn unstage_hunk(state: State<'_, AppState>, repo_path: String, patch: String) -> CmdResult<()> {
+    let path = PathBuf::from(repo_path);
+    state.staging.unstage_hunk(&path, &patch).map_err(map_err)
+}
+
+#[tauri::command]
 pub fn create_branch(
     state: State<'_, AppState>,
     repo_path: String,

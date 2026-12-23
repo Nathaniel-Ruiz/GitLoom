@@ -119,6 +119,8 @@ pub struct DiffLine {
 #[serde(rename_all = "camelCase")]
 pub struct DiffHunk {
     pub header: String,
+    #[serde(default)]
+    pub raw_patch: String,
     pub lines: Vec<DiffLine>,
 }
 

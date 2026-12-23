@@ -29,7 +29,9 @@ pub trait GitCommandPort: Send + Sync {
     fn stage_all(&self, repo_path: &Path) -> DomainResult<()>;
     fn unstage_all(&self, repo_path: &Path) -> DomainResult<()>;
     fn discard_file(&self, repo_path: &Path, file_path: &str, untracked: bool) -> DomainResult<()>;
+    fn apply_hunk_patch(&self, repo_path: &Path, patch: &str, reverse: bool) -> DomainResult<()>;
     fn commit(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput>;
+    fn commit_amend(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput>;
     fn create_branch(
         &self,
         repo_path: &Path,

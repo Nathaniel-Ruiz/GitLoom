@@ -128,6 +128,8 @@ impl Git2QueryAdapter {
             });
         }
 
+        let mut file_headers: HashMap<usize, String> = HashMap::new();
+
         diff.print(DiffFormat::Patch, |delta, hunk, line| {
             let key = delta
                 .new_file()
@@ -141,14 +143,39 @@ impl Git2QueryAdapter {
             let file = &mut files[file_idx];
 
             let origin = line.origin();
+            if origin == 'F' {
+                let raw_hdr = String::from_utf8_lossy(line.content());
+                file_headers
+                    .entry(file_idx)
+                    .or_default()
+                    .push_str(&raw_hdr);
+                return true;
+            }
+
             if origin == 'H' {
-                let header = String::from_utf8_lossy(line.content())
-                    .trim_end_matches(['\r', '\n'])
-                    .to_string();
+                let raw_hunk_hdr = String::from_utf8_lossy(line.content());
+                let header = raw_hunk_hdr.trim_end_matches(['\r', '\n']).to_string();
+                let mut raw_patch = file_headers.get(&file_idx).cloned().unwrap_or_default();
+                raw_patch.push_str(&raw_hunk_hdr);
+                if !raw_patch.ends_with('\n') {
+                    raw_patch.push('\n');
+                }
                 file.hunks.push(DiffHunk {
                     header,
+                    raw_patch,
                     lines: Vec::new(),
                 });
+                return true;
+            }
+
+            if matches!(origin, '=' | '>' | '<') {
+                if let Some(current_hunk) = file.hunks.last_mut() {
+                    let marker = String::from_utf8_lossy(line.content());
+                    current_hunk.raw_patch.push_str(&marker);
+                    if !current_hunk.raw_patch.ends_with('\n') {
+                        current_hunk.raw_patch.push('\n');
+                    }
+                }
                 return true;
             }
 
@@ -157,15 +184,18 @@ impl Git2QueryAdapter {
             }
 
             if file.hunks.is_empty() {
-                let header = hunk
-                    .map(|h| {
-                        String::from_utf8_lossy(h.header())
-                            .trim_end_matches(['\r', '\n'])
-                            .to_string()
-                    })
-                    .unwrap_or_else(|| "@@".to_string());
+                let raw_hunk_hdr = hunk
+                    .map(|h| String::from_utf8_lossy(h.header()).into_owned())
+                    .unwrap_or_else(|| "@@\n".to_string());
+                let header = raw_hunk_hdr.trim_end_matches(['\r', '\n']).to_string();
+                let mut raw_patch = file_headers.get(&file_idx).cloned().unwrap_or_default();
+                raw_patch.push_str(&raw_hunk_hdr);
+                if !raw_patch.ends_with('\n') {
+                    raw_patch.push('\n');
+                }
                 file.hunks.push(DiffHunk {
                     header,
+                    raw_patch,
                     lines: Vec::new(),
                 });
             }
@@ -182,11 +212,12 @@ impl Git2QueryAdapter {
                 _ => DiffLineKind::Context,
             };
 
-            let content = String::from_utf8_lossy(line.content())
-                .trim_end_matches(['\r', '\n'])
-                .to_string();
+            let raw_content = String::from_utf8_lossy(line.content());
+            let content = raw_content.trim_end_matches(['\r', '\n']).to_string();
 
             if let Some(current_hunk) = file.hunks.last_mut() {
+                current_hunk.raw_patch.push(origin);
+                current_hunk.raw_patch.push_str(&raw_content);
                 current_hunk.lines.push(DiffLine {
                     kind,
                     old_lineno: line.old_lineno(),
