@@ -1,9 +1,11 @@
 ---
 id: TASK-010
-title: 'Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en DiffViewer'
+title: >-
+  Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en
+  DiffViewer
 specId: SPEC-003
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies: []
 ---
