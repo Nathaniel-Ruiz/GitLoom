@@ -1,7 +1,7 @@
 ---
 id: SPEC-003
 title: 'Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado'
-status: approved
+status: completed
 version: 1.1.0
 author: Architect Brain
 assignedBrain: architect

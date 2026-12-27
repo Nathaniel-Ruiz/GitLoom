@@ -44,5 +44,5 @@ Tracked in [`gtiinterpreter-vault/README.md`](gtiinterpreter-vault/README.md):
 
 - [x] **Etapa 1 (`SPEC-001`)** — Commit graph estilo GitKraken (motor `hasIncoming`, columna de refs con línea guía, avatares con iniciales, codos a 90°, virtual scrolling y scroll horizontal independiente). Ver [`etapa-1-grafo.md`](gtiinterpreter-vault/docs/etapa-1-grafo.md).
 - [x] **Etapa 2 (`SPEC-002`)** — Operaciones diarias completas (menú contextual en commits/ramas, checkout remoto y flujo *Stash & Switch*, merge, cherry-pick, reset, stash, amend y staging por hunk). Ver [`etapa-2-operaciones-git.md`](gtiinterpreter-vault/docs/etapa-2-operaciones-git.md).
-- [ ] **Etapa 3 (`SPEC-003`)** — File watcher automático (`notify`), paneles redimensionables, atajos globales y diff side-by-side.
+- [x] **Etapa 3 (`SPEC-003`)** — File watcher automático (`notify` + evento `repo:changed`), paneles redimensionables, atajos globales (`⌘R`, `⌘F`, `⌘B`) y diff colapsable con modo *Side-by-Side* y resaltado de sintaxis. Ver [`etapa-3-ux-watcher-diff.md`](gtiinterpreter-vault/docs/etapa-3-ux-watcher-diff.md).
 - [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado y distribución multiplataforma (macOS, Windows y Linux).

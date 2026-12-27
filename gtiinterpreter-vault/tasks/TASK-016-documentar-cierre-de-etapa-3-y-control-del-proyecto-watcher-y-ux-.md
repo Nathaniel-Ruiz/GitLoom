@@ -3,7 +3,7 @@ id: TASK-016
 title: Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX)
 specId: SPEC-003
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-008
