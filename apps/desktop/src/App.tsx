@@ -22,6 +22,7 @@ import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
+import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
 import type {
   BranchInfo,
@@ -33,11 +34,49 @@ import type {
   StashEntry,
 } from "./shared/types";
 
+const DEFAULT_SIDEBAR_WIDTH = 240;
+const MIN_SIDEBAR_WIDTH = 180;
+const MAX_SIDEBAR_WIDTH = 420;
+
+const DEFAULT_INSPECTOR_WIDTH = 450;
+const MIN_INSPECTOR_WIDTH = 320;
+const MAX_INSPECTOR_WIDTH = 760;
+
+function loadStoredWidth(key: string, fallback: number, min: number, max: number): number {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(parsed)));
+  } catch {
+    return fallback;
+  }
+}
+
 export function App() {
   const [recent, setRecent] = useState<RecentRepository[]>([]);
   const [snapshot, setSnapshot] = useState<RepoSnapshot | null>(null);
   const [manualPath, setManualPath] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [sidebarWidth, setSidebarWidth] = useState(() =>
+    loadStoredWidth(
+      "gitloom.sidebarWidth",
+      DEFAULT_SIDEBAR_WIDTH,
+      MIN_SIDEBAR_WIDTH,
+      MAX_SIDEBAR_WIDTH
+    )
+  );
+  const [inspectorWidth, setInspectorWidth] = useState(() =>
+    loadStoredWidth(
+      "gitloom.inspectorWidth",
+      DEFAULT_INSPECTOR_WIDTH,
+      MIN_INSPECTOR_WIDTH,
+      MAX_INSPECTOR_WIDTH
+    )
+  );
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [workingTreeSelected, setWorkingTreeSelected] = useState(true);
   const [selectedOid, setSelectedOid] = useState<string | null>(null);
@@ -105,6 +144,22 @@ export function App() {
       // Ignore outside Tauri preview
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("gitloom.sidebarWidth", String(sidebarWidth));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("gitloom.inspectorWidth", String(inspectorWidth));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [inspectorWidth]);
 
   useEffect(() => {
     void loadRecent();
@@ -265,12 +320,42 @@ export function App() {
     }
   };
 
-  const openBranchModal = (fromCommit: CommitSummary | null = null) => {
+  const openBranchModal = useCallback((fromCommit: CommitSummary | null = null) => {
     setNewBranchName("");
     setCheckoutNewBranch(true);
     setBranchStartPoint(fromCommit);
     branchDialogRef.current?.showModal();
-  };
+  }, []);
+
+  // Global desktop keyboard shortcuts: ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
+  useEffect(() => {
+    if (!snapshot) return;
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (document.querySelector("dialog[open]")) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "r") {
+        e.preventDefault();
+        if (!busyRef.current) {
+          void refreshRepo();
+        }
+      } else if (key === "f") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (key === "b") {
+        e.preventDefault();
+        if (!busyRef.current) {
+          openBranchModal(null);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [snapshot, refreshRepo, openBranchModal]);
 
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -633,6 +718,7 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => openBranchModal(null)}
+            title="Create new branch (⌘B)"
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
           >
             <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />
@@ -653,7 +739,7 @@ export function App() {
             disabled={busy}
             onClick={() => void refreshRepo()}
             aria-label="Refresh repository"
-            title="Refresh"
+            title="Refresh (⌘R)"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-40"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
@@ -661,13 +747,24 @@ export function App() {
         </div>
 
         {/* Filter */}
-        <div className="relative w-48 shrink-0">
+        <div className="relative w-52 shrink-0">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
           <input
+            ref={searchInputRef}
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter commits..."
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                if (searchQuery) {
+                  setSearchQuery("");
+                } else {
+                  e.currentTarget.blur();
+                }
+              }
+            }}
+            placeholder="Filter commits... (⌘F)"
             aria-label="Filter commits"
             className="w-full rounded-lg border border-[#253042] bg-[#0d1117] py-1.5 pr-2.5 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
           />
@@ -677,6 +774,7 @@ export function App() {
       {/* Main 3-Pane Workspace */}
       <div className="flex min-h-0 flex-1">
         <Sidebar
+          width={sidebarWidth}
           repoPath={snapshot.summary.path}
           branches={snapshot.branches}
           stashes={snapshot.stashes}
@@ -703,6 +801,16 @@ export function App() {
           onOpenRecent={(p) => void openRepo(p)}
         />
 
+        <PaneResizer
+          ariaLabel="Resize sidebar"
+          value={sidebarWidth}
+          min={MIN_SIDEBAR_WIDTH}
+          max={MAX_SIDEBAR_WIDTH}
+          direction={1}
+          onChange={setSidebarWidth}
+          onReset={() => setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
+        />
+
         <CommitGraphView
           graph={snapshot.graph}
           selectedOid={selectedOid}
@@ -720,8 +828,21 @@ export function App() {
           }
         />
 
+        <PaneResizer
+          ariaLabel="Resize inspector panel"
+          value={inspectorWidth}
+          min={MIN_INSPECTOR_WIDTH}
+          max={MAX_INSPECTOR_WIDTH}
+          direction={-1}
+          onChange={setInspectorWidth}
+          onReset={() => setInspectorWidth(DEFAULT_INSPECTOR_WIDTH)}
+        />
+
         {/* Right Inspector: Staging or Commit Diff */}
-        <aside className="flex h-full w-[420px] shrink-0 flex-col border-l border-[#253042] bg-[#10161f] xl:w-[480px]">
+        <aside
+          style={{ width: inspectorWidth }}
+          className="flex h-full shrink-0 flex-col bg-[#10161f]"
+        >
           {workingTreeSelected ? (
             <div className="flex h-full min-h-0 flex-col">
               <div className="h-1/2 min-h-[240px] border-b border-[#253042]">

@@ -3,7 +3,7 @@ id: TASK-009
 title: Hacer paneles redimensionables y agregar atajos de teclado globales
 specId: SPEC-003
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies: []
 ---

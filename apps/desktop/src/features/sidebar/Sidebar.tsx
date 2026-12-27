@@ -17,6 +17,7 @@ import {
 import type { BranchInfo, RecentRepository, StashEntry } from "../../shared/types";
 
 interface SidebarProps {
+  width?: number;
   repoPath: string;
   branches: BranchInfo[];
   stashes: StashEntry[];
@@ -32,6 +33,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  width = 240,
   repoPath,
   branches,
   stashes,
@@ -50,7 +52,10 @@ export function Sidebar({
   const remoteBranches = branches.filter((b) => b.isRemote);
 
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-[#253042] bg-[#10161f] text-xs select-none">
+    <aside
+      style={{ width }}
+      className="flex h-full shrink-0 flex-col bg-[#10161f] text-xs select-none"
+    >
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-5">
         {/* Local Branches */}
         <section>
