@@ -15,6 +15,7 @@ application.workspace = true
 domain.workspace = true
 infra-git.workspace = true
 infra-storage.workspace = true
+notify = "8"
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = [] }

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
   CommandOutput,
@@ -77,6 +78,12 @@ export const gitApi = {
   fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
   pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
   push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),
+
+  // Events
+  onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
+    listen<{ repoPath: string }>("repo:changed", (event) => {
+      handler(event.payload.repoPath);
+    }),
 };
 
 export function formatRelativeTime(unixSeconds: number): string {

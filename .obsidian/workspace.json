@@ -1,0 +1,206 @@
+{
+  "main": {
+    "id": "4885a9473a49337f",
+    "type": "split",
+    "children": [
+      {
+        "id": "2889aa5f1cf5c452",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "844b8b7fbfa5d46e",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "Nueva pestaña"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "6a9983e92b796775",
+    "type": "split",
+    "children": [
+      {
+        "id": "50da33220db64406",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "66850b514e94c712",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de archivos"
+            }
+          },
+          {
+            "id": "07941dcad55d0003",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Buscar"
+            }
+          },
+          {
+            "id": "5ab291d55a5f0715",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "1441b7da5017a383",
+    "type": "split",
+    "children": [
+      {
+        "id": "0a3f7a21e59c3cc2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "8b4df674add0ee43",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "gtiinterpreter-vault/README.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Enlaces entrantes"
+            }
+          },
+          {
+            "id": "5d29a6dbee33dd04",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "gtiinterpreter-vault/README.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Enlaces salientes"
+            }
+          },
+          {
+            "id": "53a9d741e57f60d7",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "39977a1ddaaaffd3",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas las propiedades"
+            }
+          },
+          {
+            "id": "5b1faa6d1a282172",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "gtiinterpreter-vault/README.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Esquema"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir selector rápido": false,
+      "graph:Abrir vista gráfica": false,
+      "canvas:Crear nuevo lienzo": false,
+      "daily-notes:Abrir la nota de hoy": false,
+      "templates:Insertar plantilla": false,
+      "command-palette:Abrir paleta de comandos": false,
+      "bases:Crear nueva base": false
+    }
+  },
+  "active": "844b8b7fbfa5d46e",
+  "lastOpenFiles": [
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop.json",
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop",
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/dep-bin-gitloom-desktop",
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/out/gitloom_desktop",
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/out/rustcW7ri1r/symbols.o",
+    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/out/rustcW7ri1r",
+    "target/debug/incremental/gitloom_desktop-2koyk5j5ps1li/s-hpgmpl4wve-1g9mhiy-dmrqm79i2sc73zelpqun2yz5d/dep-graph.bin",
+    "target/debug/incremental/gitloom_desktop-2koyk5j5ps1li/s-hpgmpl4wve-1g9mhiy-dmrqm79i2sc73zelpqun2yz5d/work-products.bin",
+    "target/debug/incremental/gitloom_desktop-2koyk5j5ps1li/s-hpgmpl4wve-1g9mhiy-dmrqm79i2sc73zelpqun2yz5d/query-cache.bin",
+    "target/debug/incremental/gitloom_desktop-2koyk5j5ps1li/s-hpgmpl4wve-1g9mhiy-dmrqm79i2sc73zelpqun2yz5d/ehp67u4skabwrfwcay1c8lyfp.o",
+    "target/debug/incremental/gitloom_desktop-2koyk5j5ps1li/s-hpgmpl4wve-1g9mhiy-dmrqm79i2sc73zelpqun2yz5d/d9hxvadws7fejk1d0kazdd1fc.o",
+    "gtiinterpreter-vault/changes/CHANGE-011-implementar-file-watcher-event-driven-con-notify-y-auto-refresco-por-evento-tauri-repo-changed-task-008-.md",
+    "gtiinterpreter-vault/README.md",
+    "Sin título.canvas",
+    "AGENTS.md",
+    "README.md"
+  ]
+}

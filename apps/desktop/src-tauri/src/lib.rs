@@ -1,5 +1,6 @@
 mod commands;
 mod state;
+mod watcher;
 
 use tauri::Manager;
 

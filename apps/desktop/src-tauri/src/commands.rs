@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{CommandOutput, CommitGraph, DiffFile, RecentRepository, ResetMode};
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::state::AppState;
 
@@ -21,15 +21,20 @@ pub fn list_recent_repositories(state: State<'_, AppState>) -> CmdResult<Vec<Rec
 
 #[tauri::command]
 pub fn open_repository(
+    app: AppHandle,
     state: State<'_, AppState>,
     repo_path: String,
     limit: Option<usize>,
 ) -> CmdResult<RepoSnapshot> {
     let path = PathBuf::from(repo_path);
-    state
+    let snapshot = state
         .repository
         .open_and_snapshot(&path, limit.unwrap_or(250))
-        .map_err(map_err)
+        .map_err(map_err)?;
+    state
+        .watcher
+        .watch_repository(PathBuf::from(&snapshot.summary.path), app);
+    Ok(snapshot)
 }
 
 #[tauri::command]

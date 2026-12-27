@@ -50,6 +50,13 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
+  const busyRef = useRef(false);
+  busyRef.current = busy;
+  const workingTreeSelectedRef = useRef(workingTreeSelected);
+  workingTreeSelectedRef.current = workingTreeSelected;
+  const selectedFileRef = useRef(selectedFile);
+  selectedFileRef.current = selectedFile;
+
   // Native <dialog> refs & state
   const branchDialogRef = useRef<HTMLDialogElement>(null);
   const discardDialogRef = useRef<HTMLDialogElement>(null);
@@ -102,6 +109,61 @@ export function App() {
   useEffect(() => {
     void loadRecent();
   }, [loadRecent]);
+
+  const activeRepoPath = snapshot?.summary.path ?? null;
+
+  useEffect(() => {
+    if (!activeRepoPath) return;
+    let disposed = false;
+    let unlistenFn: (() => void) | null = null;
+
+    void gitApi
+      .onRepoChanged(async (changedPath) => {
+        if (disposed || changedPath !== activeRepoPath || busyRef.current) {
+          return;
+        }
+        try {
+          const nextSnap = await gitApi.getSnapshot(activeRepoPath);
+          if (disposed) return;
+          setSnapshot(nextSnap);
+
+          const currentFile = selectedFileRef.current;
+          if (workingTreeSelectedRef.current && currentFile) {
+            const pool = currentFile.staged
+              ? nextSnap.status.staged
+              : nextSnap.status.unstaged;
+            if (pool.some((f) => f.path === currentFile.path)) {
+              const updatedDiff = await gitApi.getWorkingFileDiff(
+                activeRepoPath,
+                currentFile.path,
+                currentFile.staged
+              );
+              if (!disposed) setDiffFiles([updatedDiff]);
+            } else {
+              setSelectedFile(null);
+              setDiffFiles([]);
+            }
+          }
+        } catch {
+          // Ignore transient filesystem race while external git/editor finishes writing
+        }
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+
+    return () => {
+      disposed = true;
+      unlistenFn?.();
+    };
+  }, [activeRepoPath]);
 
   const openRepo = useCallback(
     async (path: string) => {

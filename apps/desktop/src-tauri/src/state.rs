@@ -9,6 +9,8 @@ use application::{ConfigStorePort, GitCommandPort, GitQueryPort};
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
 use infra_storage::JsonConfigStore;
 
+use crate::watcher::RepoWatcherManager;
+
 /// Composition Root: wires concrete Hexagonal adapters into application vertical slices.
 pub struct AppState {
     pub repository: RepositorySlice,
@@ -19,6 +21,7 @@ pub struct AppState {
     pub commits: CommitsSlice,
     pub stash: StashSlice,
     pub remotes: RemotesSlice,
+    pub watcher: RepoWatcherManager,
 }
 
 impl AppState {
@@ -36,6 +39,7 @@ impl AppState {
             commits: CommitsSlice::new(commands.clone()),
             stash: StashSlice::new(commands.clone()),
             remotes: RemotesSlice::new(commands),
+            watcher: RepoWatcherManager::new(),
         }
     }
 }

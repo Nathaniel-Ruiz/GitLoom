@@ -3,7 +3,7 @@ id: TASK-008
 title: Implementar File Watcher con notify y auto-refresco por evento Tauri
 specId: SPEC-003
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo check --offline && pnpm --dir apps/desktop build
 dependencies: []
 ---
