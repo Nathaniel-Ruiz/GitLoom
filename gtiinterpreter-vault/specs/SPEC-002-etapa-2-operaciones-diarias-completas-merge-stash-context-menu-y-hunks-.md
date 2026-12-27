@@ -1,7 +1,7 @@
 ---
 id: SPEC-002
 title: 'Etapa 2 — Operaciones Diarias Completas (Merge, Stash, Context Menu y Hunks)'
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

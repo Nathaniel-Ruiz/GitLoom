@@ -3,7 +3,7 @@ id: TASK-015
 title: Documentar cierre de Etapa 2 y control del proyecto (Operaciones Git)
 specId: SPEC-002
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-005
