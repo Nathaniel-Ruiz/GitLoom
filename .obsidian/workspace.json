@@ -186,6 +186,9 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-015-configurar-perfil-profile-release-en-cargo-toml-y-reducir-asset-web-del-logo-en-93-task-011-.md",
+    "apps/desktop/dist/assets/logo-DymmCXOb.png",
+    "apps/desktop/dist/assets/index-C2MF9HGg.js",
     "gtiinterpreter-vault/changes/CHANGE-014-documentar-cierre-de-etapa-3-watcher-paneles-atajos-y-diff-avanzado-y-cerrar-spec-003-task-016-.md",
     "gtiinterpreter-vault/docs/etapa-3-ux-watcher-diff.md",
     "gtiinterpreter-vault/changes/CHANGE-013-agregar-archivos-colapsables-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer-task-010-.md",
@@ -199,7 +202,6 @@
     "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop.json",
     "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop",
     "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/dep-bin-gitloom-desktop",
-    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/out/gitloom_desktop",
     "gtiinterpreter-vault/changes/CHANGE-011-implementar-file-watcher-event-driven-con-notify-y-auto-refresco-por-evento-tauri-repo-changed-task-008-.md",
     "gtiinterpreter-vault/README.md",
     "Sin título.canvas",

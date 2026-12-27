@@ -3,7 +3,7 @@ id: TASK-011
 title: Configurar perfil release en Cargo.toml y optimizar asset del logo web
 specId: SPEC-004
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies: []
 ---
