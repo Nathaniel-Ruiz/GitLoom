@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `18 / 39 tareas` (46%) · **En curso:** `0` · **Pendientes:** `21` · **Specs:** `3 completadas · 6 aprobadas · 0 draft` · **Último cambio:** `CHANGE-018`
+> **Progreso:** `19 / 39 tareas` (49%) · **En curso:** `0` · **Pendientes:** `20` · **Specs:** `4 completadas · 5 aprobadas · 0 draft` · **Último cambio:** `CHANGE-019`
 
 ---
 
@@ -11,11 +11,10 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (21)
+### 📥 Pendiente / Backlog (20)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
-- [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) — Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) (`SPEC-005` · `🧠 documenter`)
 - [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) — Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort (`SPEC-006` · `🧠 developer`)
 - [**TASK-024**](tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md) — Implementar crates/infra-ai con Sidecar llama-server On-Demand y descarga interna (`SPEC-006` · `🧠 developer`)
 - [**TASK-025**](tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md) — Integrar selector interno de modelos (1.5B/0.5B) y botón ✨ AI Commit en StagingPanel (`SPEC-006` · `🧠 developer`)
@@ -34,7 +33,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
 - [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
 
-### ✅ Completadas (18)
+### ✅ Completadas (19)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -53,6 +52,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-019**](tasks/TASK-019-modelar-gitprofile-secretstoreport-keychain-y-profilesslice.md) — Modelar GitProfile, SecretStorePort (Keychain) y ProfilesSlice (`SPEC-005` · `🧠 developer`)
 - [**TASK-020**](tasks/TASK-020-inyectar-identidad-git-ssh-y-git-askpass-ef-mero-en-infra-git-y-tauri-ipc.md) — Inyectar identidad Git, SSH y GIT_ASKPASS efímero en infra-git y Tauri IPC (`SPEC-005` · `🧠 developer`)
 - [**TASK-021**](tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md) — Construir selector de Perfil por repo y ProfilesModal en React (`SPEC-005` · `🧠 developer`)
+- [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) — Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) (`SPEC-005` · `🧠 documenter`)
 
 ---
 
@@ -64,7 +64,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**SPEC-002**](specs/SPEC-002-etapa-2-operaciones-diarias-completas-merge-stash-context-menu-y-hunks-.md) | Etapa 2 — Operaciones Diarias Completas (Merge, Stash, Context Menu y Hunks) | ✅ `completed` | `architect` | — | `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-015`, `TASK-018` |
 | [**SPEC-003**](specs/SPEC-003-etapa-3-file-watcher-autom-tico-layout-redimensionable-y-diff-avanzado.md) | Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado | ✅ `completed` | `architect` | — | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-016` |
 | [**SPEC-004**](specs/SPEC-004-etapa-4-empaquetado-y-distribuci-n-personal-en-macos.md) | Etapa 4 — Empaquetado y Distribución Multiplataforma (macOS, Windows y Linux) | 📋 `approved` | `architect` | `SPEC-001`, `SPEC-002`, `SPEC-003`, `SPEC-005`, `SPEC-006`, `SPEC-007`, `SPEC-008`, `SPEC-009` | `TASK-011`, `TASK-012`, `TASK-013`, `TASK-017` |
-| [**SPEC-005**](specs/SPEC-005-etapa-5-perfiles-multi-cuenta-identidad-local-proveedor-ssh-y-keychain-.md) | Etapa 5 — Perfiles Multi-Cuenta (Identidad Local, Proveedor, SSH y Keychain) | 📋 `approved` | `architect` | — | `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022` |
+| [**SPEC-005**](specs/SPEC-005-etapa-5-perfiles-multi-cuenta-identidad-local-proveedor-ssh-y-keychain-.md) | Etapa 5 — Perfiles Multi-Cuenta (Identidad Local, Proveedor, SSH y Keychain) | ✅ `completed` | `architect` | — | `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022` |
 | [**SPEC-006**](specs/SPEC-006-etapa-6-ia-local-on-demand-sidecar-llama-server-1-5b-0-5b-para-commits-y-merge-conflicts-.md) | Etapa 6 — IA Local On-Demand (Sidecar llama-server 1.5B/0.5B para Commits y Merge Conflicts) | 📋 `approved` | `architect` | — | `TASK-023`, `TASK-024`, `TASK-025`, `TASK-026`, `TASK-027` |
 | [**SPEC-007**](specs/SPEC-007-etapa-7-m-dulo-de-configuraci-n-proveedores-git-y-sistema-de-temas-oscuro-gris-y-claro-.md) | Etapa 7 — Módulo de Configuración (Preferencias Git, Proveedores y 3 Temas: Oscuro, Gris y Claro) | 📋 `approved` | `architect` | — | `TASK-028`, `TASK-029`, `TASK-030`, `TASK-031` |
 | [**SPEC-008**](specs/SPEC-008-etapa-8-plantillas-de-pull-request-feature-fix-hotfix-update-con-asistencia-de-ia-local.md) | Etapa 8 — Plantillas de Pull Request (Feature, Fix, Hotfix, Update) con Asistencia de IA Local | 📋 `approved` | `architect` | — | `TASK-032`, `TASK-033`, `TASK-034`, `TASK-035` |
@@ -89,7 +89,6 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) | Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) | `SPEC-005` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) | Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort | `SPEC-006` | `developer` | 📥 `pending` | `cargo test --offline -p domain -p application` |
 | [**TASK-024**](tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md) | Implementar crates/infra-ai con Sidecar llama-server On-Demand y descarga interna | `SPEC-006` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-025**](tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md) | Integrar selector interno de modelos (1.5B/0.5B) y botón ✨ AI Commit en StagingPanel | `SPEC-006` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
@@ -108,7 +107,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (18)
+### ✅ Tareas Completadas (19)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -130,19 +129,21 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-019**](tasks/TASK-019-modelar-gitprofile-secretstoreport-keychain-y-profilesslice.md) | Modelar GitProfile, SecretStorePort (Keychain) y ProfilesSlice | `SPEC-005` | `developer` | ✅ `passed` | `cargo test --offline -p domain -p application -p infra-storage` |
 | [**TASK-020**](tasks/TASK-020-inyectar-identidad-git-ssh-y-git-askpass-ef-mero-en-infra-git-y-tauri-ipc.md) | Inyectar identidad Git, SSH y GIT_ASKPASS efímero en infra-git y Tauri IPC | `SPEC-005` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-021**](tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md) | Construir selector de Perfil por repo y ProfilesModal en React | `SPEC-005` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
+| [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) | Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) | `SPEC-005` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
 ---
 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-019**](changes/CHANGE-019-documentar-cierre-de-etapa-5-perfiles-multi-cuenta-ssh-y-keychain-y-cerrar-spec-005-task-022-.md): Documentar cierre de Etapa 5 (Perfiles Multi-Cuenta, SSH y Keychain) y cerrar SPEC-005 (TASK-022)
 - [**CHANGE-018**](changes/CHANGE-018-ui-de-perfiles-multi-cuenta-profilesmanagersection-profilesmodal-sobre-dialog-nativo-y-selector-r-pido-por-repo-en-app-tsx-.md): UI de Perfiles Multi-Cuenta (ProfilesManagerSection, ProfilesModal sobre `<dialog>` nativo y selector rápido por repo en App.tsx)
 - [**CHANGE-017**](changes/CHANGE-017-inyectar-identidad-git-git-ssh-command-y-git-askpass-ef-mero-en-infra-git-y-exponer-tauri-ipc-de-perfiles-task-020-.md): Inyectar identidad Git, GIT_SSH_COMMAND y GIT_ASKPASS efímero en infra-git y exponer Tauri IPC de Perfiles (TASK-020)
 - [**CHANGE-016**](changes/CHANGE-016-modelar-gitprofile-secretstoreport-con-keychain-nativo-keyring-y-profilesslice-con-tests-task-019-.md): Modelar GitProfile, SecretStorePort con Keychain nativo (keyring) y ProfilesSlice con tests (TASK-019)
 - [**CHANGE-015**](changes/CHANGE-015-configurar-perfil-profile-release-en-cargo-toml-y-reducir-asset-web-del-logo-en-93-task-011-.md): Configurar perfil [profile.release] en Cargo.toml y reducir asset web del logo en 93% (TASK-011)
-- [**CHANGE-014**](changes/CHANGE-014-documentar-cierre-de-etapa-3-watcher-paneles-atajos-y-diff-avanzado-y-cerrar-spec-003-task-016-.md): Documentar cierre de Etapa 3 (Watcher, Paneles, Atajos y Diff Avanzado) y cerrar SPEC-003 (TASK-016)
 
-### 📦 Historial Anterior (13 cambios)
+### 📦 Historial Anterior (14 cambios)
+- [**CHANGE-014**](changes/CHANGE-014-documentar-cierre-de-etapa-3-watcher-paneles-atajos-y-diff-avanzado-y-cerrar-spec-003-task-016-.md): Documentar cierre de Etapa 3 (Watcher, Paneles, Atajos y Diff Avanzado) y cerrar SPEC-003 (TASK-016)
 - [**CHANGE-013**](changes/CHANGE-013-agregar-archivos-colapsables-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer-task-010-.md): Agregar archivos colapsables, vista Side-by-Side y resaltado de sintaxis ligero en DiffViewer (TASK-010)
 - [**CHANGE-012**](changes/CHANGE-012-hacer-redimensionables-los-3-paneles-con-persistencia-y-agregar-atajos-de-teclado-globales-task-009-.md): Hacer redimensionables los 3 paneles con persistencia y agregar atajos de teclado globales (TASK-009)
 - [**CHANGE-011**](changes/CHANGE-011-implementar-file-watcher-event-driven-con-notify-y-auto-refresco-por-evento-tauri-repo-changed-task-008-.md): Implementar File Watcher Event-Driven con notify y auto-refresco por evento Tauri repo:changed (TASK-008)

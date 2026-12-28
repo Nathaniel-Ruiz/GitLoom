@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-019-documentar-cierre-de-etapa-5-perfiles-multi-cuenta-ssh-y-keychain-y-cerrar-spec-005-task-022-.md",
+    "gtiinterpreter-vault/docs/etapa-5-perfiles.md",
     "gtiinterpreter-vault/changes/CHANGE-018-ui-de-perfiles-multi-cuenta-profilesmanagersection-profilesmodal-sobre-dialog-nativo-y-selector-r-pido-por-repo-en-app-tsx-.md",
     "apps/desktop/dist/assets/index-CVoUYJqd.js",
     "apps/desktop/dist/assets/index-CLlC44CQ.css",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md",
     "gtiinterpreter-vault/tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md",
     "gtiinterpreter-vault/tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md",
-    "gtiinterpreter-vault/tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md",
-    "gtiinterpreter-vault/tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]

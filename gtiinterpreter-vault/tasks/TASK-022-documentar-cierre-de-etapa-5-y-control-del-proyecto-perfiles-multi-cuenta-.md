@@ -3,7 +3,7 @@ id: TASK-022
 title: Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta)
 specId: SPEC-005
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-021

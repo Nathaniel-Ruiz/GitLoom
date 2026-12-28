@@ -1,7 +1,7 @@
 ---
 id: SPEC-005
 title: 'Etapa 5 — Perfiles Multi-Cuenta (Identidad Local, Proveedor, SSH y Keychain)'
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect
