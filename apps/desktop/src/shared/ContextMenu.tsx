@@ -153,10 +153,10 @@ export function ContextMenu({
         left: `${coords.left}px`,
         top: `${coords.top}px`,
       }}
-      className="fixed z-50 min-w-56 rounded-xl border border-[#2a374d] bg-[#131922] p-1.5 text-xs text-slate-200 shadow-2xl"
+      className="fixed z-50 min-w-56 rounded-xl border border-border-strong bg-surface-1 p-1.5 text-xs text-tx-primary shadow-2xl"
     >
       {header && (
-        <div className="mb-1 truncate border-b border-[#222d3f] px-2.5 py-1 font-mono-code text-[10px] text-slate-400">
+        <div className="mb-1 truncate border-b border-border-subtle px-2.5 py-1 font-mono-code text-[10px] text-tx-muted">
           {header}
         </div>
       )}
@@ -166,7 +166,7 @@ export function ContextMenu({
             <div
               key={item.id}
               role="separator"
-              className="my-1 h-px bg-[#222d3f]"
+              className="my-1 h-px bg-border-subtle"
             />
           );
         }
@@ -182,8 +182,8 @@ export function ContextMenu({
             }}
             className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 ${
               item.danger
-                ? "text-rose-300 hover:bg-rose-500/15 focus:bg-rose-500/15"
-                : "text-slate-200 hover:bg-slate-800 focus:bg-slate-800"
+                ? "text-[var(--accent-rose-fg)] hover:bg-[var(--accent-rose-bg)] focus:bg-[var(--accent-rose-bg)]"
+                : "text-tx-primary hover:bg-surface-hover focus:bg-surface-hover"
             }`}
           >
             {item.icon && <span className="shrink-0 opacity-85">{item.icon}</span>}

@@ -66,16 +66,16 @@ export function ProfilesModal({
       className="w-full max-w-3xl overflow-hidden"
     >
       <div className="flex max-h-[88vh] flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-[#253042] bg-[#10161f] px-5 py-3.5">
+        <header className="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-2 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#253042] bg-[#18212f] text-emerald-400">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface-3 text-[var(--accent-emerald-fg)]">
               <UserCog className="h-4 w-4" />
             </span>
             <div>
-              <h1 id={titleId} className="text-sm font-semibold text-white">
+              <h1 id={titleId} className="text-sm font-semibold text-tx-primary">
                 Git Profiles &amp; Multi-Account Auth
               </h1>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-tx-muted">
                 Bind per-repository commit identity, SSH keys, and OS Keychain tokens
               </p>
             </div>
@@ -84,7 +84,7 @@ export function ProfilesModal({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close Git Profiles dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary"
           >
             <X className="h-4 w-4" />
           </button>

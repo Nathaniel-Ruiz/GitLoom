@@ -112,9 +112,9 @@ function LeftRefCell({
         <div className="flex min-w-0 flex-1 items-center gap-1" title={summary.tooltip}>
           <span
             style={{
-              backgroundColor: `color-mix(in srgb, ${color} ${isHeadRow ? "26%" : "18%"}, #0d1117)`,
-              borderColor: `color-mix(in srgb, ${color} ${isHeadRow ? "65%" : "40%"}, transparent)`,
-              color: "#e6edf3",
+              backgroundColor: `color-mix(in oklab, ${color} ${isHeadRow ? "24%" : "16%"}, var(--surface-0))`,
+              borderColor: `color-mix(in oklab, ${color} ${isHeadRow ? "62%" : "42%"}, transparent)`,
+              color: "var(--text-primary)",
             }}
             className="inline-flex max-w-[146px] shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] leading-none font-medium"
           >
@@ -138,10 +138,11 @@ function LeftRefCell({
           {summary.extraCount > 0 && (
             <span
               style={{
-                backgroundColor: `color-mix(in srgb, ${color} 18%, #0d1117)`,
-                borderColor: `color-mix(in srgb, ${color} 40%, transparent)`,
+                backgroundColor: `color-mix(in oklab, ${color} 16%, var(--surface-0))`,
+                borderColor: `color-mix(in oklab, ${color} 42%, transparent)`,
+                color: "var(--text-primary)",
               }}
-              className="shrink-0 rounded border px-1 py-0.5 text-[10px] leading-none font-semibold text-slate-200"
+              className="shrink-0 rounded border px-1 py-0.5 text-[10px] leading-none font-semibold"
             >
               +{summary.extraCount}
             </span>
@@ -295,8 +296,8 @@ function RowGraphSvg({
           />
         )}
 
-        {/* Subtle dark halo so crossing lines stay crisp around the avatar */}
-        <circle cx={cx} cy={midY} r={NODE_RADIUS + 1.5} fill="#0d1117" />
+        {/* Surface-matched halo so crossing lines stay crisp around the avatar */}
+        <circle cx={cx} cy={midY} r={NODE_RADIUS + 1.5} fill="var(--surface-0)" />
 
         {/* Author-initial circular avatar node */}
         <circle
@@ -304,7 +305,7 @@ function RowGraphSvg({
           cy={midY}
           r={NODE_RADIUS}
           fill={nodeColor}
-          stroke={isMerge ? "#e6edf3" : nodeColor}
+          stroke={isMerge ? "var(--text-primary)" : nodeColor}
           strokeWidth={isMerge ? 1.5 : 0}
         />
         <text
@@ -425,11 +426,11 @@ export function CommitGraphView({
 
   return (
     <div
-      className="flex h-full min-w-0 flex-1 flex-col bg-[#0d1117]"
+      className="flex h-full min-w-0 flex-1 flex-col bg-surface-0"
       onWheel={handleHorizontalWheel}
     >
       {/* Column Header */}
-      <div className="flex h-8 shrink-0 items-center border-b border-[#253042] bg-[#131922] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="flex h-8 shrink-0 items-center border-b border-border-subtle bg-surface-1 text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
         <div style={{ width: REFS_COL_WIDTH }} className="shrink-0 px-3">
           Branch / Tag
         </div>
@@ -452,17 +453,17 @@ export function CommitGraphView({
           type="button"
           onClick={onSelectWorkingTree}
           style={{ height: ROW_HEIGHT }}
-          className={`flex w-full items-center border-b border-[#1c2432] text-left text-xs transition-colors ${
+          className={`flex w-full items-center border-b border-row-divider text-left text-xs transition-colors ${
             workingTreeSelected
-              ? "bg-emerald-500/15 text-emerald-100"
-              : "text-slate-300 hover:bg-[#151c27]"
+              ? "bg-[var(--accent-emerald-bg)] font-medium text-tx-primary"
+              : "text-tx-secondary hover:bg-surface-hover"
           }`}
         >
           <div
             style={{ width: REFS_COL_WIDTH }}
             className="flex h-full shrink-0 items-center pl-2.5"
           >
-            <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-amber-fg)]">
               WIP
             </span>
           </div>
@@ -500,7 +501,9 @@ export function CommitGraphView({
                 <div className="flex h-full w-full items-center justify-center">
                   <CircleDot
                     className={`h-4 w-4 ${
-                      pendingCount > 0 ? "text-amber-400" : "text-slate-600"
+                      pendingCount > 0
+                        ? "text-[var(--accent-amber-fg)]"
+                        : "text-tx-dim"
                     }`}
                   />
                 </div>
@@ -518,14 +521,14 @@ export function CommitGraphView({
                 }`
               : "Working Tree — clean"}
           </div>
-          <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-500">
+          <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-tx-dim">
             WIP
           </div>
         </button>
 
         {/* Virtualized Commit Rows */}
         {visibleRows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-xs text-slate-500">
+          <div className="flex flex-col items-center justify-center py-16 text-xs text-tx-dim">
             <GitCommitHorizontal className="mb-2 h-6 w-6 opacity-50" />
             {graph.rows.length === 0
               ? "No commits yet in this repository."
@@ -547,9 +550,9 @@ export function CommitGraphView({
                 const isHeadRow = row.commit.refs.some((r) => r.isHead);
                 const color = laneColor(row.colorIndex);
                 const rowBg = isSelected
-                  ? `color-mix(in srgb, ${color} 20%, #0d1117)`
+                  ? `color-mix(in oklab, ${color} 20%, var(--surface-0))`
                   : isHeadRow
-                    ? `color-mix(in srgb, ${color} 11%, #0d1117)`
+                    ? `color-mix(in oklab, ${color} 11%, var(--surface-0))`
                     : undefined;
 
                 return (
@@ -562,10 +565,10 @@ export function CommitGraphView({
                       onCommitContextMenu?.(row.commit, e.clientX, e.clientY);
                     }}
                     style={{ height: ROW_HEIGHT, backgroundColor: rowBg }}
-                    className={`flex w-full items-center border-b border-[#161d28] text-left text-xs transition-colors ${
+                    className={`flex w-full items-center border-b border-row-divider text-left text-xs transition-colors ${
                       isSelected
-                        ? "text-white"
-                        : "text-slate-300 hover:bg-[#151c27]"
+                        ? "font-medium text-tx-primary"
+                        : "text-tx-secondary hover:bg-surface-hover"
                     }`}
                   >
                     <LeftRefCell
@@ -592,13 +595,13 @@ export function CommitGraphView({
                       className="w-[3px] shrink-0 self-stretch"
                     />
 
-                    <div className="min-w-0 flex-1 truncate px-3 text-slate-100">
+                    <div className="min-w-0 flex-1 truncate px-3 text-tx-primary">
                       {row.commit.messageSummary}
                     </div>
-                    <div className="hidden w-20 shrink-0 px-2 text-right text-[11px] text-slate-500 sm:block">
+                    <div className="hidden w-20 shrink-0 px-2 text-right text-[11px] text-tx-dim sm:block">
                       {formatRelativeTime(row.commit.timestamp)}
                     </div>
-                    <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-slate-400">
+                    <div className="w-16 shrink-0 pr-3 text-right font-mono-code text-[11px] text-tx-muted">
                       {row.commit.shortOid}
                     </div>
                   </button>
@@ -611,7 +614,7 @@ export function CommitGraphView({
 
       {/* Independent horizontal scrollbar synced exclusively to the Graph lane column */}
       {needsHorizontalScroll && (
-        <div className="flex h-3.5 shrink-0 items-center border-t border-[#253042] bg-[#10161f]">
+        <div className="flex h-3.5 shrink-0 items-center border-t border-border-subtle bg-surface-2">
           <div style={{ width: REFS_COL_WIDTH }} className="shrink-0" />
           <div
             ref={hScrollRef}

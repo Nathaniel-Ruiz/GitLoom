@@ -12,6 +12,7 @@ import {
   GitMerge,
   GitPullRequestArrow,
   Link2Off,
+  Palette,
   RefreshCw,
   RotateCcw,
   Search,
@@ -29,6 +30,7 @@ import { StagingPanel } from "./features/staging/StagingPanel";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
+import { THEME_OPTIONS, useTheme } from "./shared/theme";
 import type {
   BranchInfo,
   CommitSummary,
@@ -61,6 +63,7 @@ function loadStoredWidth(key: string, fallback: number, min: number, max: number
 }
 
 export function App() {
+  const { theme, setTheme } = useTheme();
   const [recent, setRecent] = useState<RecentRepository[]>([]);
   const [snapshot, setSnapshot] = useState<RepoSnapshot | null>(null);
   const [manualPath, setManualPath] = useState("");
@@ -135,6 +138,7 @@ export function App() {
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
     | { kind: "profile"; x: number; y: number }
+    | { kind: "theme"; x: number; y: number }
     | null
   >(null);
 
@@ -612,21 +616,45 @@ export function App() {
   // Empty / Welcome State
   if (!snapshot) {
     return (
-      <main className="flex h-full flex-col items-center justify-center bg-[#0d1117] px-6 text-slate-200">
-        <div className="w-full max-w-lg rounded-2xl border border-[#253042] bg-[#131922] p-8 shadow-2xl">
-          <div className="flex items-center gap-3">
-            <img
-              src={logoUrl}
-              alt="GitLoom logo"
-              className="h-12 w-12 rounded-xl border border-[#253042] shadow-md"
-            />
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight text-white">
-                GitLoom
-              </h1>
-              <p className="text-xs text-slate-400">
-                Fast personal Git client · Tauri + Rust Hexagonal Core
-              </p>
+      <main className="flex h-full flex-col items-center justify-center bg-surface-0 px-6 text-tx-primary">
+        <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-surface-1 p-8 shadow-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={logoUrl}
+                alt="GitLoom logo"
+                className="h-12 w-12 rounded-xl border border-border-subtle shadow-md"
+              />
+              <div>
+                <h1 className="text-lg font-semibold tracking-tight text-tx-primary">
+                  GitLoom
+                </h1>
+                <p className="text-xs text-tx-muted">
+                  Fast personal Git client · Tauri + Rust Hexagonal Core
+                </p>
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Visual theme"
+              className="inline-flex overflow-hidden rounded-lg border border-border-subtle bg-surface-0 p-0.5 text-[11px]"
+            >
+              {THEME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={theme === opt.id}
+                  onClick={() => setTheme(opt.id)}
+                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                    theme === opt.id
+                      ? "bg-surface-3 text-tx-primary shadow-xs"
+                      : "text-tx-muted hover:text-tx-primary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -649,16 +677,17 @@ export function App() {
           >
             <input
               type="text"
+              name="repositoryPath"
               value={manualPath}
               onChange={(e) => setManualPath(e.target.value)}
               placeholder="/path/to/your/git/repo"
               aria-label="Repository path"
-              className="min-w-0 flex-1 rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
             />
             <button
               type="submit"
               disabled={busy || !manualPath.trim()}
-              className="rounded-lg border border-[#253042] bg-[#1a2230] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-[#243044] disabled:opacity-40"
+              className="rounded-lg border border-border-subtle bg-surface-3 px-3.5 py-2 text-xs font-medium text-tx-primary hover:bg-surface-hover disabled:opacity-40"
             >
               Open
             </button>
@@ -668,26 +697,26 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => setProfilesModalOpen(true)}
-            className="mt-3 flex w-full items-center justify-between rounded-xl border border-[#253042] bg-[#17202d] px-3.5 py-2.5 text-xs font-medium text-slate-200 transition-colors hover:bg-[#1e2a3b] disabled:opacity-50"
+            className="mt-3 flex w-full items-center justify-between rounded-xl border border-border-subtle bg-surface-2 px-3.5 py-2.5 text-xs font-medium text-tx-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
-              <UserCog className="h-4 w-4 text-sky-400" />
+              <UserCog className="h-4 w-4 text-[var(--accent-sky-fg)]" />
               Manage Git Profiles &amp; Identities
             </span>
-            <span className="rounded-full bg-[#0d1117] px-2 py-0.5 text-[10px] text-slate-400">
+            <span className="rounded-full bg-surface-0 px-2 py-0.5 text-[10px] text-tx-muted">
               {profiles.length} saved
             </span>
           </button>
 
           {notice?.kind === "error" && (
-            <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <p className="mt-4 rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-bg)] px-3 py-2 text-xs text-[var(--accent-rose-fg)]">
               {notice.text}
             </p>
           )}
 
           {recent.length > 0 && (
             <section className="mt-6">
-              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
                 Recent Repositories
               </h2>
               <ul className="space-y-1">
@@ -697,12 +726,12 @@ export function App() {
                       type="button"
                       disabled={busy}
                       onClick={() => void openRepo(repo.path)}
-                      className="flex w-full items-center justify-between rounded-lg border border-transparent px-3 py-2 text-left hover:border-[#253042] hover:bg-[#1a2230]"
+                      className="flex w-full items-center justify-between rounded-lg border border-transparent px-3 py-2 text-left hover:border-border-subtle hover:bg-surface-hover"
                     >
-                      <span className="truncate text-xs font-medium text-slate-200">
+                      <span className="truncate text-xs font-medium text-tx-primary">
                         {repo.name}
                       </span>
-                      <span className="ml-3 truncate font-mono-code text-[11px] text-slate-500">
+                      <span className="ml-3 truncate font-mono-code text-[11px] text-tx-dim">
                         {repo.path}
                       </span>
                     </button>
@@ -730,26 +759,26 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full flex-col bg-[#0d1117]">
+    <div className="flex h-full flex-col bg-surface-0 text-tx-primary">
       {/* Top Toolbar */}
-      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#253042] bg-[#131922] px-3">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-1 px-3">
         <div className="flex min-w-0 items-center gap-2">
           <img
             src={logoUrl}
             alt="GitLoom"
-            className="h-6 w-6 shrink-0 rounded-md border border-[#253042]"
+            className="h-6 w-6 shrink-0 rounded-md border border-border-subtle"
           />
           <button
             type="button"
             onClick={handlePickFolder}
             disabled={busy}
             title={snapshot.summary.path}
-            className="flex items-center gap-2 rounded-lg border border-[#253042] bg-[#1a2230] px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-[#243044]"
+            className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-3 px-2.5 py-1.5 text-xs font-semibold text-tx-primary hover:bg-surface-hover"
           >
-            <FolderGit2 className="h-3.5 w-3.5 text-emerald-400" />
+            <FolderGit2 className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
             <span className="max-w-44 truncate">{snapshot.summary.name}</span>
           </button>
-          <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300">
+          <span className="rounded-md bg-[var(--accent-emerald-bg)] px-2 py-1 text-[11px] font-medium text-[var(--accent-emerald-fg)]">
             {snapshot.summary.currentBranch ?? "detached HEAD"}
           </span>
           <button
@@ -775,8 +804,8 @@ export function App() {
             }}
             className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-40 ${
               activeProfile
-                ? "border-[#2a384e] bg-[#182231] text-slate-100 hover:bg-[#212e42]"
-                : "border-[#253042] bg-[#121822] text-slate-400 hover:bg-[#1a2230] hover:text-slate-200"
+                ? "border-border-strong bg-surface-3 text-tx-primary hover:bg-surface-hover"
+                : "border-border-subtle bg-surface-2 text-tx-muted hover:bg-surface-hover hover:text-tx-primary"
             }`}
           >
             {activeProfile ? (
@@ -785,7 +814,7 @@ export function App() {
                 style={{ backgroundColor: activeProfile.color }}
               />
             ) : (
-              <UserCog className="h-3 w-3 shrink-0 text-slate-400" />
+              <UserCog className="h-3 w-3 shrink-0 text-tx-muted" />
             )}
             <span className="max-w-32 truncate">
               {activeProfile ? activeProfile.name : "Default Identity"}
@@ -800,7 +829,7 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => void runMutation(() => gitApi.fetch(snapshot.summary.path), "Fetched remotes")}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <CloudDownload className="h-3.5 w-3.5" />
             Fetch
@@ -809,12 +838,12 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => void runMutation(() => gitApi.pull(snapshot.summary.path), "Pulled latest changes")}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowDownToLine className="h-3.5 w-3.5" />
             Pull
             {snapshot.summary.behind > 0 && (
-              <span className="rounded bg-amber-500/20 px-1 text-[10px] text-amber-300">
+              <span className="rounded bg-[var(--accent-amber-bg)] px-1 text-[10px] font-semibold text-[var(--accent-amber-fg)]">
                 {snapshot.summary.behind}
               </span>
             )}
@@ -823,25 +852,25 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => void runMutation(() => gitApi.push(snapshot.summary.path), "Pushed commits")}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowUpFromLine className="h-3.5 w-3.5" />
             Push
             {snapshot.summary.ahead > 0 && (
-              <span className="rounded bg-emerald-500/20 px-1 text-[10px] text-emerald-300">
+              <span className="rounded bg-[var(--accent-emerald-bg)] px-1 text-[10px] font-semibold text-[var(--accent-emerald-fg)]">
                 {snapshot.summary.ahead}
               </span>
             )}
           </button>
-          <div className="mx-1 h-4 w-px bg-[#253042]" />
+          <div className="mx-1 h-4 w-px bg-border-subtle" />
           <button
             type="button"
             disabled={busy}
             onClick={() => openBranchModal(null)}
             title="Create new branch (⌘B)"
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
-            <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />
+            <GitBranchPlus className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
             Branch
           </button>
           <button
@@ -849,9 +878,9 @@ export function App() {
             disabled={busy || pendingCount === 0}
             onClick={openStashModal}
             title="Stash uncommitted changes"
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
-            <Archive className="h-3.5 w-3.5 text-amber-400" />
+            <Archive className="h-3.5 w-3.5 text-[var(--accent-amber-fg)]" />
             Stash
           </button>
           <button
@@ -860,36 +889,60 @@ export function App() {
             onClick={() => void refreshRepo()}
             aria-label="Refresh repository"
             title="Refresh (⌘R)"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-40"
+            className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
           </button>
         </div>
 
-        {/* Filter */}
-        <search className="relative w-52 shrink-0">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-          <input
-            ref={searchInputRef}
-            type="search"
-            name="commitFilter"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                if (searchQuery) {
-                  setSearchQuery("");
-                } else {
-                  e.currentTarget.blur();
+        {/* Right: Filter + Quick Theme Switcher */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <search className="relative w-48 shrink-0">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-tx-dim" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              name="commitFilter"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  if (searchQuery) {
+                    setSearchQuery("");
+                  } else {
+                    e.currentTarget.blur();
+                  }
                 }
-              }
+              }}
+              placeholder="Filter commits... (⌘F)"
+              aria-label="Filter commits"
+              className="w-full rounded-lg border border-border-subtle bg-surface-0 py-1.5 pr-2.5 pl-8 text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
+            />
+          </search>
+
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={ctxMenu?.kind === "theme"}
+            aria-label="Select visual theme"
+            title={`Theme: ${THEME_OPTIONS.find((o) => o.id === theme)?.label ?? "Oscuro"}`}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setCtxMenu((prev) =>
+                prev?.kind === "theme"
+                  ? null
+                  : { kind: "theme", x: rect.right - 220, y: rect.bottom + 4 }
+              );
             }}
-            placeholder="Filter commits... (⌘F)"
-            aria-label="Filter commits"
-            className="w-full rounded-lg border border-[#253042] bg-[#0d1117] py-1.5 pr-2.5 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
-          />
-        </search>
+            className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-2 px-2 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover hover:text-tx-primary"
+          >
+            <Palette className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
+            <span className="hidden text-[11px] font-medium xl:inline">
+              {THEME_OPTIONS.find((o) => o.id === theme)?.label}
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* Main 3-Pane Workspace */}
@@ -962,11 +1015,11 @@ export function App() {
         {/* Right Inspector: Staging or Commit Diff */}
         <aside
           style={{ width: inspectorWidth }}
-          className="flex h-full shrink-0 flex-col bg-[#10161f]"
+          className="flex h-full shrink-0 flex-col bg-surface-2"
         >
           {workingTreeSelected ? (
             <div className="flex h-full min-h-0 flex-col">
-              <div className="h-1/2 min-h-[240px] border-b border-[#253042]">
+              <div className="h-1/2 min-h-[240px] border-b border-border-subtle">
                 <StagingPanel
                   status={snapshot.status}
                   selectedFile={selectedFile}
@@ -1035,8 +1088,8 @@ export function App() {
           role="status"
           className={`fixed right-4 bottom-4 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
             notice.kind === "error"
-              ? "border-rose-500/50 bg-[#231217] text-rose-200"
-              : "border-emerald-500/40 bg-[#10241b] text-emerald-200"
+              ? "border-[var(--accent-rose-border)] bg-[var(--notice-err-bg)] text-[var(--notice-err-fg)]"
+              : "border-[var(--accent-emerald-border)] bg-[var(--notice-ok-bg)] text-[var(--notice-ok-fg)]"
           }`}
         >
           <span className="truncate">{notice.text}</span>
@@ -1054,39 +1107,41 @@ export function App() {
       {/* Native <dialog>: Create Branch */}
       <dialog ref={branchDialogRef} aria-labelledby={branchTitleId} className="w-full max-w-sm">
         <form onSubmit={handleCreateBranch} className="p-5 space-y-4">
-          <h1 id={branchTitleId} className="text-sm font-semibold text-white">
+          <h1 id={branchTitleId} className="text-sm font-semibold text-tx-primary">
             Create New Branch
           </h1>
           {branchStartPoint && (
-            <p className="rounded-md border border-[#253042] bg-[#0d1117] px-2.5 py-1.5 text-[11px] text-slate-400">
+            <p className="rounded-md border border-border-subtle bg-surface-0 px-2.5 py-1.5 text-[11px] text-tx-muted">
               From commit{" "}
-              <span className="font-mono-code text-emerald-400">
+              <span className="font-mono-code text-[var(--accent-emerald-fg)]">
                 {branchStartPoint.shortOid}
               </span>{" "}
               — {branchStartPoint.messageSummary}
             </p>
           )}
           <div className="space-y-1.5">
-            <label htmlFor="branch-name-input" className="block text-xs text-slate-400">
+            <label htmlFor="branch-name-input" className="block text-xs text-tx-muted">
               Branch name
             </label>
             <input
               id="branch-name-input"
+              name="branchName"
               type="text"
               autoFocus
               required
               value={newBranchName}
               onChange={(e) => setNewBranchName(e.target.value)}
               placeholder="feature/my-change"
-              className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+              className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-xs text-tx-secondary">
             <input
               type="checkbox"
+              name="checkoutNewBranch"
               checked={checkoutNewBranch}
               onChange={(e) => setCheckoutNewBranch(e.target.checked)}
-              className="rounded border-slate-600"
+              className="rounded border-border-strong"
             />
             Switch to branch immediately
           </label>
@@ -1094,7 +1149,7 @@ export function App() {
             <button
               type="button"
               onClick={() => branchDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1112,19 +1167,22 @@ export function App() {
       {/* Native <dialog>: Confirm Discard */}
       <dialog ref={discardDialogRef} aria-labelledby={discardTitleId} className="w-full max-w-sm">
         <div className="p-5 space-y-4">
-          <h1 id={discardTitleId} className="text-sm font-semibold text-white">
+          <h1 id={discardTitleId} className="text-sm font-semibold text-tx-primary">
             Discard Changes?
           </h1>
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-tx-secondary">
             This will permanently discard unstaged changes in{" "}
-            <span className="font-mono-code text-rose-300">{discardTarget?.path}</span>.
+            <span className="font-mono-code text-[var(--accent-rose-fg)]">
+              {discardTarget?.path}
+            </span>
+            .
           </p>
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
               autoFocus
               onClick={() => discardDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1142,29 +1200,31 @@ export function App() {
       {/* Native <dialog>: Save Stash */}
       <dialog ref={stashDialogRef} aria-labelledby={stashTitleId} className="w-full max-w-sm">
         <form onSubmit={handleSaveStash} className="p-5 space-y-4">
-          <h1 id={stashTitleId} className="text-sm font-semibold text-white">
+          <h1 id={stashTitleId} className="text-sm font-semibold text-tx-primary">
             Stash Changes
           </h1>
           <div className="space-y-1.5">
-            <label htmlFor="stash-message-input" className="block text-xs text-slate-400">
+            <label htmlFor="stash-message-input" className="block text-xs text-tx-muted">
               Message (optional)
             </label>
             <input
               id="stash-message-input"
+              name="stashMessage"
               type="text"
               autoFocus
               value={stashMessage}
               onChange={(e) => setStashMessage(e.target.value)}
               placeholder="WIP: work in progress..."
-              className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 text-xs text-tx-primary placeholder:text-tx-dim focus:border-amber-500/60 focus:outline-none"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-xs text-tx-secondary">
             <input
               type="checkbox"
+              name="includeUntracked"
               checked={stashIncludeUntracked}
               onChange={(e) => setStashIncludeUntracked(e.target.checked)}
-              className="rounded border-slate-600"
+              className="rounded border-border-strong"
             />
             Include untracked files (-u)
           </label>
@@ -1172,7 +1232,7 @@ export function App() {
             <button
               type="button"
               onClick={() => stashDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1190,12 +1250,12 @@ export function App() {
       {/* Native <dialog>: Confirm Drop Stash */}
       <dialog ref={dropStashDialogRef} aria-labelledby={dropStashTitleId} className="w-full max-w-sm">
         <div className="p-5 space-y-4">
-          <h1 id={dropStashTitleId} className="text-sm font-semibold text-white">
+          <h1 id={dropStashTitleId} className="text-sm font-semibold text-tx-primary">
             Drop Stash?
           </h1>
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-tx-secondary">
             This will permanently delete{" "}
-            <span className="font-mono-code text-amber-300">
+            <span className="font-mono-code text-[var(--accent-amber-fg)]">
               stash@{"{"}
               {dropStashTarget?.index}
               {"}"}
@@ -1207,7 +1267,7 @@ export function App() {
               type="button"
               autoFocus
               onClick={() => dropStashDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1229,16 +1289,16 @@ export function App() {
         className="w-full max-w-sm"
       >
         <div className="p-5 space-y-4">
-          <h1 id={hardResetTitleId} className="text-sm font-semibold text-white">
+          <h1 id={hardResetTitleId} className="text-sm font-semibold text-tx-primary">
             Hard Reset Current Branch?
           </h1>
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-tx-secondary">
             This will reset{" "}
-            <span className="font-semibold text-emerald-300">
+            <span className="font-semibold text-[var(--accent-emerald-fg)]">
               {snapshot.summary.currentBranch ?? "HEAD"}
             </span>{" "}
             to{" "}
-            <span className="font-mono-code text-rose-300">
+            <span className="font-mono-code text-[var(--accent-rose-fg)]">
               {hardResetTarget?.shortOid}
             </span>{" "}
             and permanently discard all uncommitted working-tree and staged changes.
@@ -1248,7 +1308,7 @@ export function App() {
               type="button"
               autoFocus
               onClick={() => hardResetDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1270,28 +1330,29 @@ export function App() {
         className="w-full max-w-md"
       >
         <div className="p-5 space-y-4">
-          <h1 id={stashSwitchTitleId} className="text-sm font-semibold text-white">
+          <h1 id={stashSwitchTitleId} className="text-sm font-semibold text-tx-primary">
             Stash Changes &amp; Switch Branch?
           </h1>
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-tx-secondary">
             Your uncommitted changes conflict with{" "}
-            <span className="font-semibold text-emerald-300">
+            <span className="font-semibold text-[var(--accent-emerald-fg)]">
               {stashSwitchTarget?.branchName}
             </span>
             . GitLoom can automatically save your changes to the Stash list and
             switch branches for you.
           </p>
           {stashSwitchTarget?.detail && (
-            <pre className="max-h-28 overflow-auto rounded-lg border border-[#253042] bg-[#0d1117] p-2.5 font-mono-code text-[10px] whitespace-pre-wrap text-rose-300/90">
+            <pre className="max-h-28 overflow-auto rounded-lg border border-border-subtle bg-surface-0 p-2.5 font-mono-code text-[10px] whitespace-pre-wrap text-[var(--accent-rose-fg)]">
               {stashSwitchTarget.detail}
             </pre>
           )}
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-xs text-tx-secondary">
             <input
               type="checkbox"
+              name="popAfterSwitch"
               checked={popAfterSwitch}
               onChange={(e) => setPopAfterSwitch(e.target.checked)}
-              className="rounded border-slate-600"
+              className="rounded border-border-strong"
             />
             Re-apply (pop) stashed changes on the target branch
           </label>
@@ -1299,7 +1360,7 @@ export function App() {
             <button
               type="button"
               onClick={() => stashSwitchDialogRef.current?.close()}
-              className="rounded-lg border border-[#253042] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
             >
               Cancel
             </button>
@@ -1327,7 +1388,9 @@ export function App() {
             ? "Commit actions"
             : ctxMenu?.kind === "branch"
               ? "Branch actions"
-              : "Repository Git profile"
+              : ctxMenu?.kind === "profile"
+                ? "Repository Git profile"
+                : "Visual theme"
         }
         header={
           ctxMenu?.kind === "commit"
@@ -1336,7 +1399,9 @@ export function App() {
               ? ctxMenu.branch.name
               : ctxMenu?.kind === "profile"
                 ? `Identity · ${snapshot.summary.name}`
-                : undefined
+                : ctxMenu?.kind === "theme"
+                  ? "Visual Theme"
+                  : undefined
         }
         onClose={() => setCtxMenu(null)}
         items={
@@ -1493,11 +1558,29 @@ export function App() {
                     {
                       id: "profile-manage",
                       label: "Manage Git Profiles...",
-                      icon: <UserCog className="h-3.5 w-3.5 text-sky-400" />,
+                      icon: <UserCog className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />,
                       onSelect: () => setProfilesModalOpen(true),
                     },
                   ] satisfies ContextMenuEntry[])
-                : []
+                : ctxMenu?.kind === "theme"
+                  ? (THEME_OPTIONS.map((opt) => ({
+                      id: `theme-${opt.id}`,
+                      label: `${opt.label} — ${opt.description}`,
+                      icon:
+                        theme === opt.id ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+                        ) : (
+                          <span
+                            className="inline-block h-3 w-3 rounded-full border"
+                            style={{
+                              backgroundColor: opt.previewBg,
+                              borderColor: opt.previewBorder,
+                            }}
+                          />
+                        ),
+                      onSelect: () => setTheme(opt.id),
+                    })) satisfies ContextMenuEntry[])
+                  : []
         }
       />
 

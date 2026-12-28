@@ -48,15 +48,15 @@ function loadViewMode(): DiffViewMode {
 function tokenClass(kind: TokenKind): string {
   switch (kind) {
     case "keyword":
-      return "text-purple-300";
+      return "text-[var(--syntax-keyword)]";
     case "string":
-      return "text-amber-200";
+      return "text-[var(--syntax-string)]";
     case "comment":
-      return "italic text-slate-500";
+      return "italic text-[var(--syntax-comment)]";
     case "number":
-      return "text-orange-300";
+      return "text-[var(--syntax-number)]";
     case "type":
-      return "text-cyan-300";
+      return "text-[var(--syntax-type)]";
     default:
       return "";
   }
@@ -95,7 +95,7 @@ function HunkHeaderBar({
   hunkAction?: HunkActionConfig;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 bg-sky-500/10 px-3 py-1 text-sky-300/90">
+    <div className="flex items-center justify-between gap-2 bg-[var(--diff-hunk-bg)] px-3 py-1 text-[var(--diff-hunk-fg)]">
       <span className="truncate">{hunk.header}</span>
       {hunkAction && hunk.rawPatch && (
         <button
@@ -104,8 +104,8 @@ function HunkHeaderBar({
           onClick={() => hunkAction.onTrigger(hunk.rawPatch)}
           className={`inline-flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-sans text-[10px] font-semibold transition-colors disabled:opacity-40 ${
             hunkAction.mode === "stage"
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-              : "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+              ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald-fg)] hover:opacity-90"
+              : "border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] text-[var(--accent-amber-fg)] hover:opacity-90"
           }`}
         >
           {hunkAction.mode === "stage" ? (
@@ -136,8 +136,8 @@ function SplitSideCell({
 }) {
   if (!line) {
     return (
-      <div className="flex w-1/2 min-w-0 bg-[#0b0f15]/70 select-none">
-        <span className="w-9 shrink-0 pr-1.5 text-right text-slate-700" />
+      <div className="flex w-1/2 min-w-0 bg-[var(--diff-empty-bg)] select-none">
+        <span className="w-9 shrink-0 pr-1.5 text-right text-tx-dim" />
         <span className="w-4 shrink-0" />
         <span className="flex-1" />
       </div>
@@ -148,15 +148,15 @@ function SplitSideCell({
   const isAdd = line.kind === "addition";
   const isDel = line.kind === "deletion";
   const bgCls = isAdd
-    ? "bg-emerald-500/12 text-emerald-100"
+    ? "bg-[var(--diff-add-bg)] text-[var(--diff-add-fg)]"
     : isDel
-      ? "bg-rose-500/12 text-rose-100"
-      : "text-slate-300";
+      ? "bg-[var(--diff-del-bg)] text-[var(--diff-del-fg)]"
+      : "text-tx-secondary";
   const prefix = isAdd ? "+" : isDel ? "-" : " ";
 
   return (
     <div className={`flex w-1/2 min-w-0 overflow-x-auto whitespace-pre ${bgCls}`}>
-      <span className="w-9 shrink-0 select-none pr-1.5 text-right text-slate-600">
+      <span className="w-9 shrink-0 select-none pr-1.5 text-right text-tx-dim">
         {lineno ?? ""}
       </span>
       <span className="w-4 shrink-0 select-none text-center opacity-70">{prefix}</span>
@@ -238,16 +238,16 @@ export function DiffViewer({
           aria-expanded={allExpanded}
           onClick={handleToggleAll}
           title={allExpanded ? "Collapse all files" : "Expand all files"}
-          className="inline-flex items-center gap-1 rounded-md border border-[#253042] bg-[#10161f] px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
+          className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface-2 px-2 py-1 text-[11px] font-medium text-tx-secondary hover:bg-surface-hover"
         >
           {allExpanded ? (
             <>
-              <ChevronsDownUp className="h-3 w-3 text-slate-400" />
+              <ChevronsDownUp className="h-3 w-3 text-tx-muted" />
               Collapse all
             </>
           ) : (
             <>
-              <ChevronsUpDown className="h-3 w-3 text-slate-400" />
+              <ChevronsUpDown className="h-3 w-3 text-tx-muted" />
               Expand all
             </>
           )}
@@ -257,7 +257,7 @@ export function DiffViewer({
       <div
         role="group"
         aria-label="Diff layout mode"
-        className="inline-flex overflow-hidden rounded-md border border-[#253042] bg-[#0d1117] text-[11px]"
+        className="inline-flex overflow-hidden rounded-md border border-border-subtle bg-surface-0 text-[11px]"
       >
         <button
           type="button"
@@ -265,8 +265,8 @@ export function DiffViewer({
           onClick={() => setViewMode("unified")}
           className={`inline-flex items-center gap-1 px-2 py-1 transition-colors ${
             viewMode === "unified"
-              ? "bg-sky-500/20 font-medium text-sky-200"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-[var(--accent-sky-bg)] font-medium text-[var(--accent-sky-fg)]"
+              : "text-tx-muted hover:text-tx-primary"
           }`}
         >
           <Rows3 className="h-3 w-3" />
@@ -276,10 +276,10 @@ export function DiffViewer({
           type="button"
           aria-pressed={viewMode === "split"}
           onClick={() => setViewMode("split")}
-          className={`inline-flex items-center gap-1 border-l border-[#253042] px-2 py-1 transition-colors ${
+          className={`inline-flex items-center gap-1 border-l border-border-subtle px-2 py-1 transition-colors ${
             viewMode === "split"
-              ? "bg-sky-500/20 font-medium text-sky-200"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-[var(--accent-sky-bg)] font-medium text-[var(--accent-sky-fg)]"
+              : "text-tx-muted hover:text-tx-primary"
           }`}
         >
           <Columns2 className="h-3 w-3" />
@@ -290,33 +290,33 @@ export function DiffViewer({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0d1117]">
+    <div className="flex h-full min-h-0 flex-col bg-surface-0">
       {commit && (
-        <header className="shrink-0 border-b border-[#253042] bg-[#131922] px-4 py-3">
+        <header className="shrink-0 border-b border-border-subtle bg-surface-1 px-4 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <h2 className="truncate text-sm font-semibold text-slate-100">
+                <h2 className="truncate text-sm font-semibold text-tx-primary">
                   {commit.messageSummary}
                 </h2>
-                <span className="shrink-0 font-mono-code text-[11px] text-emerald-400">
+                <span className="shrink-0 font-mono-code text-[11px] text-[var(--accent-emerald-fg)]">
                   {commit.shortOid}
                 </span>
               </div>
               {commit.messageBody && (
-                <p className="mt-1 whitespace-pre-wrap text-xs text-slate-300">
+                <p className="mt-1 whitespace-pre-wrap text-xs text-tx-secondary">
                   {commit.messageBody}
                 </p>
               )}
             </div>
             {files.length > 0 && renderControls()}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-tx-muted">
             <span>{commit.authorName}</span>
             <span>{commit.authorEmail}</span>
             <span>{new Date(commit.timestamp * 1000).toLocaleString()}</span>
             {files.length > 0 && (
-              <span className="text-slate-500">
+              <span className="text-tx-dim">
                 · {files.length} {files.length === 1 ? "file" : "files"}
               </span>
             )}
@@ -325,9 +325,9 @@ export function DiffViewer({
       )}
 
       {!commit && (title || files.length > 0) && (
-        <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[#253042] bg-[#131922] px-3 text-xs font-medium text-slate-300">
+        <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-1 px-3 text-xs font-medium text-tx-secondary">
           <div className="flex min-w-0 items-center gap-2">
-            <FileDiff className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+            <FileDiff className="h-3.5 w-3.5 shrink-0 text-[var(--accent-sky-fg)]" />
             <span className="truncate">{title ?? "Diff"}</span>
           </div>
           {files.length > 0 && renderControls()}
@@ -336,9 +336,9 @@ export function DiffViewer({
 
       <div className="flex-1 overflow-auto p-3 space-y-3">
         {loading ? (
-          <p className="py-10 text-center text-xs text-slate-500">Loading diff...</p>
+          <p className="py-10 text-center text-xs text-tx-dim">Loading diff...</p>
         ) : files.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-xs text-slate-500">
+          <div className="flex flex-col items-center justify-center py-12 text-xs text-tx-dim">
             <FileCode2 className="mb-2 h-6 w-6 opacity-40" />
             Select a commit or file to inspect its diff.
           </div>
@@ -352,38 +352,42 @@ export function DiffViewer({
                 key={file.path}
                 open={!isCollapsed}
                 onToggle={(e) => toggleFile(file.path, e.currentTarget.open)}
-                className="overflow-hidden rounded-lg border border-[#253042] bg-[#10161f]"
+                className="overflow-hidden rounded-lg border border-border-subtle bg-surface-0"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-[#161e2b] px-3 py-1.5 text-xs select-none hover:bg-[#1b2535] [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-surface-1 px-3 py-1.5 text-xs select-none hover:bg-surface-hover [&::-webkit-details-marker]:hidden">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <ChevronRight
-                      className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150 ${
+                      className={`h-3.5 w-3.5 shrink-0 text-tx-muted transition-transform duration-150 ${
                         !isCollapsed ? "rotate-90" : ""
                       }`}
                     />
-                    <span className="truncate font-mono-code text-slate-200">
+                    <span className="truncate font-mono-code text-tx-primary">
                       {file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
                     </span>
                     {isCollapsed && autoReason && (
-                      <span className="shrink-0 rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-400">
+                      <span className="shrink-0 rounded border border-border-subtle bg-surface-3 px-1.5 py-0.5 text-[10px] text-tx-muted">
                         auto-collapsed ({autoReason})
                       </span>
                     )}
                   </span>
                   <span className="ml-2 flex shrink-0 items-center gap-2 font-mono-code text-[11px]">
-                    <span className="text-emerald-400">+{file.additions}</span>
-                    <span className="text-rose-400">-{file.deletions}</span>
+                    <span className="text-[var(--accent-emerald-fg)]">
+                      +{file.additions}
+                    </span>
+                    <span className="text-[var(--accent-rose-fg)]">
+                      -{file.deletions}
+                    </span>
                   </span>
                 </summary>
 
                 {!isCollapsed && (
-                  <div className="border-t border-[#253042]">
+                  <div className="border-t border-border-subtle">
                     {file.isBinary ? (
-                      <p className="px-3 py-4 text-xs italic text-slate-500">
+                      <p className="px-3 py-4 text-xs italic text-tx-dim">
                         Binary file changed.
                       </p>
                     ) : file.hunks.length === 0 ? (
-                      <p className="px-3 py-4 text-xs italic text-slate-500">
+                      <p className="px-3 py-4 text-xs italic text-tx-dim">
                         No textual diff available.
                       </p>
                     ) : viewMode === "unified" ? (
@@ -394,10 +398,10 @@ export function DiffViewer({
                             {hunk.lines.map((line, lIdx) => {
                               const rowCls =
                                 line.kind === "addition"
-                                  ? "bg-emerald-500/12 text-emerald-100"
+                                  ? "bg-[var(--diff-add-bg)] text-[var(--diff-add-fg)]"
                                   : line.kind === "deletion"
-                                    ? "bg-rose-500/12 text-rose-100"
-                                    : "text-slate-300";
+                                    ? "bg-[var(--diff-del-bg)] text-[var(--diff-del-fg)]"
+                                    : "text-tx-secondary";
                               const prefix =
                                 line.kind === "addition"
                                   ? "+"
@@ -406,10 +410,10 @@ export function DiffViewer({
                                     : " ";
                               return (
                                 <div key={lIdx} className={`flex whitespace-pre ${rowCls}`}>
-                                  <span className="w-10 shrink-0 select-none pr-2 text-right text-slate-600">
+                                  <span className="w-10 shrink-0 select-none pr-2 text-right text-tx-dim">
                                     {line.oldLineno ?? ""}
                                   </span>
-                                  <span className="w-10 shrink-0 select-none pr-2 text-right text-slate-600">
+                                  <span className="w-10 shrink-0 select-none pr-2 text-right text-tx-dim">
                                     {line.newLineno ?? ""}
                                   </span>
                                   <span className="w-4 shrink-0 select-none text-center opacity-70">
@@ -437,7 +441,7 @@ export function DiffViewer({
                               {paired.map((pair, pIdx) => (
                                 <div
                                   key={pIdx}
-                                  className="flex divide-x divide-[#1c2432]"
+                                  className="flex divide-x divide-row-divider"
                                 >
                                   <SplitSideCell
                                     line={pair.left}

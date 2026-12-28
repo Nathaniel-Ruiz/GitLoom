@@ -193,6 +193,10 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-020-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css-carga-sin-fouc-y-migraci-n-de-toda-la-ui-task-028-.md",
+    "apps/desktop/dist/assets/index-Bxujm-MU.js",
+    "apps/desktop/dist/assets/index-By0TekNj.css",
+    "apps/desktop/src/shared/theme.ts",
     "gtiinterpreter-vault/changes/CHANGE-019-documentar-cierre-de-etapa-5-perfiles-multi-cuenta-ssh-y-keychain-y-cerrar-spec-005-task-022-.md",
     "gtiinterpreter-vault/docs/etapa-5-perfiles.md",
     "gtiinterpreter-vault/changes/CHANGE-018-ui-de-perfiles-multi-cuenta-profilesmanagersection-profilesmodal-sobre-dialog-nativo-y-selector-r-pido-por-repo-en-app-tsx-.md",
@@ -204,9 +208,6 @@
     "gtiinterpreter-vault/changes/CHANGE-017-inyectar-identidad-git-git-ssh-command-y-git-askpass-ef-mero-en-infra-git-y-exponer-tauri-ipc-de-perfiles-task-020-.md",
     "apps/desktop/dist/assets/index-DtSLkr1V.js",
     "target/debug/build/infra-storage/47a25c0d6e6f5baa/out/infra_storage-47a25c0d6e6f5baa.f2wmo1mb6eom91yl3okucmtc8.0n3qmug.rcgu.o",
-    "target/debug/build/infra-storage/47a25c0d6e6f5baa/out/infra_storage-47a25c0d6e6f5baa.a1inhpglyc2rl8avybyi9t24r.0n3qmug.rcgu.o",
-    "target/debug/build/infra-storage/47a25c0d6e6f5baa/out/infra_storage-47a25c0d6e6f5baa.1y8ynbxekrzk6zt485rywojey.0n3qmug.rcgu.o",
-    "target/debug/build/infra-storage/47a25c0d6e6f5baa/out/infra_storage-47a25c0d6e6f5baa.1tfm4rohws2vnhx75obvn4at0.0n3qmug.rcgu.o",
     "gtiinterpreter-vault/changes/CHANGE-016-modelar-gitprofile-secretstoreport-con-keychain-nativo-keyring-y-profilesslice-con-tests-task-019-.md",
     "README.md",
     "gtiinterpreter-vault/tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md",
@@ -228,7 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-026-construir-conflictresolverview-con-acciones-r-pidas-y-suggest-ai-merge.md",
     "gtiinterpreter-vault/tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md",
     "gtiinterpreter-vault/tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md",
-    "gtiinterpreter-vault/tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]

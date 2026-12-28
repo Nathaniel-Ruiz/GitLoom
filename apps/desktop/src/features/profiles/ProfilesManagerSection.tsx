@@ -439,17 +439,17 @@ export function ProfilesManagerSection({
     activeRepoProfile?.id === draft.id;
 
   return (
-    <div className="grid min-h-[470px] grid-cols-1 md:grid-cols-[250px_1fr]">
+    <div className="grid min-h-[470px] grid-cols-1 bg-surface-1 md:grid-cols-[250px_1fr]">
       {/* Left Rail: Saved Profiles + Active Repo Quick Bind */}
-      <div className="flex flex-col border-b border-[#253042] bg-[#0f141d] p-3.5 md:border-r md:border-b-0">
+      <div className="flex flex-col border-b border-border-subtle bg-surface-2 p-3.5 md:border-r md:border-b-0">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
             Profiles ({profiles.length})
           </span>
           <button
             type="button"
             onClick={startNewProfile}
-            className="flex items-center gap-1 rounded-lg bg-emerald-600/20 px-2 py-1 text-[11px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-600/30"
+            className="flex items-center gap-1 rounded-lg bg-[var(--accent-emerald-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-emerald-fg)] transition-colors hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             New
@@ -457,9 +457,9 @@ export function ProfilesManagerSection({
         </div>
 
         {activeRepoPath && (
-          <div className="mb-3 rounded-xl border border-[#253042] bg-[#141c27] p-2.5">
+          <div className="mb-3 rounded-xl border border-border-subtle bg-surface-1 p-2.5">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              <span className="truncate text-[10px] font-medium uppercase tracking-wider text-tx-muted">
                 Repo: {activeRepoName ?? "Current"}
               </span>
               {activeRepoProfile && (
@@ -468,7 +468,7 @@ export function ProfilesManagerSection({
                   disabled={busy || saving}
                   onClick={() => void onAssignRepoProfile(null)}
                   title="Revert repository to default Git config"
-                  className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40"
+                  className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
                 >
                   <Link2Off className="h-3 w-3" />
                   Unbind
@@ -482,16 +482,16 @@ export function ProfilesManagerSection({
                   style={{ backgroundColor: activeRepoProfile.color }}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-100">
+                  <p className="truncate text-xs font-semibold text-tx-primary">
                     {activeRepoProfile.name}
                   </p>
-                  <p className="truncate font-mono-code text-[10px] text-slate-400">
+                  <p className="truncate font-mono-code text-[10px] text-tx-muted">
                     {activeRepoProfile.gitEmail}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-tx-muted">
                 Using default global/local Git config
               </p>
             )}
@@ -499,10 +499,10 @@ export function ProfilesManagerSection({
         )}
 
         {profiles.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#253042] px-3 py-6 text-center">
-            <UserCheck className="mb-2 h-6 w-6 text-slate-500" />
-            <p className="text-xs font-medium text-slate-300">No profiles saved yet</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border-subtle px-3 py-6 text-center">
+            <UserCheck className="mb-2 h-6 w-6 text-tx-dim" />
+            <p className="text-xs font-medium text-tx-secondary">No profiles saved yet</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-tx-dim">
               Create separate Work, Personal, or Client identities with dedicated SSH keys or Keychain tokens.
             </p>
           </div>
@@ -518,8 +518,8 @@ export function ProfilesManagerSection({
                     onClick={() => selectProfileForEdit(profile)}
                     className={`w-full rounded-xl border p-2.5 text-left transition-colors ${
                       isSelected
-                        ? "border-emerald-500/50 bg-[#1a2433]"
-                        : "border-[#202a3a] bg-[#131922] hover:border-[#2d3b52] hover:bg-[#17202d]"
+                        ? "border-[var(--accent-emerald-border)] bg-surface-3"
+                        : "border-border-subtle bg-surface-1 hover:border-border-strong hover:bg-surface-hover"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -528,24 +528,24 @@ export function ProfilesManagerSection({
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: profile.color }}
                         />
-                        <span className="truncate text-xs font-semibold text-slate-100">
+                        <span className="truncate text-xs font-semibold text-tx-primary">
                           {profile.name}
                         </span>
                       </span>
                       {isBound && (
-                        <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                        <span className="shrink-0 rounded-full bg-[var(--accent-emerald-bg)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--accent-emerald-fg)]">
                           Active
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate font-mono-code text-[10px] text-slate-400">
+                    <p className="mt-1 truncate font-mono-code text-[10px] text-tx-muted">
                       {profile.gitName} &lt;{profile.gitEmail}&gt;
                     </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
-                      <span className="rounded bg-[#0d1117] px-1.5 py-0.5">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-tx-muted">
+                      <span className="rounded bg-surface-0 px-1.5 py-0.5">
                         {formatProviderLabel(profile.provider, profile.providerHost)}
                       </span>
-                      <span className="rounded bg-[#0d1117] px-1.5 py-0.5 text-sky-300">
+                      <span className="rounded bg-surface-0 px-1.5 py-0.5 text-[var(--accent-sky-fg)]">
                         {formatAuthBadge(profile.authMode)}
                       </span>
                     </div>
@@ -565,12 +565,12 @@ export function ProfilesManagerSection({
         className="flex flex-col justify-between space-y-4 p-5"
       >
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#253042] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
             <div>
-              <h2 id={formHeadingId} className="text-sm font-semibold text-white">
+              <h2 id={formHeadingId} className="text-sm font-semibold text-tx-primary">
                 {isEditingExisting ? `Edit "${draft.name || "Profile"}"` : "Create New Profile"}
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-tx-muted">
                 Commits and remote operations on bound repos automatically use this identity.
               </p>
             </div>
@@ -584,18 +584,18 @@ export function ProfilesManagerSection({
                 }
                 className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40 ${
                   isSelectedBoundToRepo
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                    : "border-[#2a384e] bg-[#1a2230] text-slate-200 hover:bg-[#243044]"
+                    ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald-fg)] hover:opacity-90"
+                    : "border-border-strong bg-surface-3 text-tx-primary hover:bg-surface-hover"
                 }`}
               >
                 {isSelectedBoundToRepo ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
                     Bound to {activeRepoName}
                   </>
                 ) : (
                   <>
-                    <Link2 className="h-3.5 w-3.5 text-sky-400" />
+                    <Link2 className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
                     Use in {activeRepoName}
                   </>
                 )}
@@ -606,7 +606,7 @@ export function ProfilesManagerSection({
           {formBannerError && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+              className="rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-bg)] px-3 py-2 text-xs text-[var(--accent-rose-fg)]"
             >
               {formBannerError}
             </div>
@@ -617,9 +617,12 @@ export function ProfilesManagerSection({
             <div className="space-y-1">
               <label
                 htmlFor={`${baseId}-profile-name`}
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-tx-secondary"
               >
-                Profile label <span aria-hidden="true" className="text-rose-400">*</span>
+                Profile label{" "}
+                <span aria-hidden="true" className="text-[var(--accent-rose-fg)]">
+                  *
+                </span>
               </label>
               <input
                 ref={nameInputRef}
@@ -636,17 +639,17 @@ export function ProfilesManagerSection({
                 }}
                 onBlur={() => handleFieldBlur("name")}
                 placeholder="Work GitLab / Personal GitHub"
-                className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
               />
               {errors.name && (
-                <p id={`${baseId}-name-err`} className="text-[11px] text-rose-300">
+                <p id={`${baseId}-name-err`} className="text-[11px] text-[var(--accent-rose-fg)]">
                   {errors.name}
                 </p>
               )}
             </div>
 
             <fieldset className="space-y-1">
-              <legend className="block text-xs font-medium text-slate-300">
+              <legend className="block text-xs font-medium text-tx-secondary">
                 Badge color
               </legend>
               <div className="flex items-center gap-1.5 pt-1">
@@ -659,7 +662,9 @@ export function ProfilesManagerSection({
                       htmlFor={swatchId}
                       title={swatch.label}
                       className={`relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-transform ${
-                        checked ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-[#131922]" : "opacity-80 hover:opacity-100"
+                        checked
+                          ? "scale-110 ring-2 ring-tx-primary ring-offset-2 ring-offset-surface-1"
+                          : "opacity-80 hover:opacity-100"
                       }`}
                       style={{ backgroundColor: swatch.hex }}
                     >
@@ -686,7 +691,7 @@ export function ProfilesManagerSection({
           {/* Git Provider (2-5 exclusive options -> radio buttons) + Optional Host */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.35fr_1fr]">
             <fieldset className="space-y-1.5">
-              <legend className="block text-xs font-medium text-slate-300">
+              <legend className="block text-xs font-medium text-tx-secondary">
                 Git provider
               </legend>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -708,8 +713,8 @@ export function ProfilesManagerSection({
                         htmlFor={radioId}
                         className={`flex w-full cursor-pointer items-center justify-center rounded-lg border px-2 py-1.5 text-center text-[11px] font-medium transition-colors ${
                           selected
-                            ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200"
-                            : "border-[#253042] bg-[#0d1117] text-slate-300 hover:bg-[#17202d]"
+                            ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald-fg)]"
+                            : "border-border-subtle bg-surface-0 text-tx-secondary hover:bg-surface-hover"
                         }`}
                       >
                         {opt.value === "custom" ? "Custom" : opt.label}
@@ -723,9 +728,9 @@ export function ProfilesManagerSection({
             <div className="space-y-1.5">
               <label
                 htmlFor={`${baseId}-provider-host`}
-                className="flex items-center gap-1 text-xs font-medium text-slate-300"
+                className="flex items-center gap-1 text-xs font-medium text-tx-secondary"
               >
-                <Globe className="h-3 w-3 text-slate-400" />
+                <Globe className="h-3 w-3 text-tx-muted" />
                 Host (optional)
               </label>
               <input
@@ -740,7 +745,7 @@ export function ProfilesManagerSection({
                 autoCapitalize="none"
                 spellCheck={false}
                 placeholder={providerMeta.defaultHost}
-                className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-2.5 py-1.5 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-2.5 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
           </div>
@@ -750,10 +755,12 @@ export function ProfilesManagerSection({
             <div className="space-y-1">
               <label
                 htmlFor={`${baseId}-git-name`}
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-tx-secondary"
               >
                 Author name (<code className="font-mono-code text-[11px]">user.name</code>){" "}
-                <span aria-hidden="true" className="text-rose-400">*</span>
+                <span aria-hidden="true" className="text-[var(--accent-rose-fg)]">
+                  *
+                </span>
               </label>
               <input
                 ref={gitNameInputRef}
@@ -771,10 +778,13 @@ export function ProfilesManagerSection({
                 }}
                 onBlur={() => handleFieldBlur("gitName")}
                 placeholder="Jane Doe"
-                className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
               />
               {errors.gitName && (
-                <p id={`${baseId}-gitname-err`} className="text-[11px] text-rose-300">
+                <p
+                  id={`${baseId}-gitname-err`}
+                  className="text-[11px] text-[var(--accent-rose-fg)]"
+                >
                   {errors.gitName}
                 </p>
               )}
@@ -783,10 +793,12 @@ export function ProfilesManagerSection({
             <div className="space-y-1">
               <label
                 htmlFor={`${baseId}-git-email`}
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-tx-secondary"
               >
                 Author email (<code className="font-mono-code text-[11px]">user.email</code>){" "}
-                <span aria-hidden="true" className="text-rose-400">*</span>
+                <span aria-hidden="true" className="text-[var(--accent-rose-fg)]">
+                  *
+                </span>
               </label>
               <input
                 ref={gitEmailInputRef}
@@ -807,10 +819,13 @@ export function ProfilesManagerSection({
                 }}
                 onBlur={() => handleFieldBlur("gitEmail")}
                 placeholder="jane@company.com"
-                className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-2 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
               />
               {errors.gitEmail && (
-                <p id={`${baseId}-gitemail-err`} className="text-[11px] text-rose-300">
+                <p
+                  id={`${baseId}-gitemail-err`}
+                  className="text-[11px] text-[var(--accent-rose-fg)]"
+                >
                   {errors.gitEmail}
                 </p>
               )}
@@ -818,8 +833,8 @@ export function ProfilesManagerSection({
           </div>
 
           {/* Authentication Mode (3 radio options) */}
-          <fieldset className="space-y-2 rounded-xl border border-[#253042] bg-[#0f141d] p-3">
-            <legend className="px-1 text-xs font-medium text-slate-300">
+          <fieldset className="space-y-2 rounded-xl border border-border-subtle bg-surface-2 p-3">
+            <legend className="px-1 text-xs font-medium text-tx-secondary">
               Remote authentication
             </legend>
 
@@ -869,16 +884,16 @@ export function ProfilesManagerSection({
                       htmlFor={modeId}
                       className={`flex w-full cursor-pointer items-start gap-2 rounded-lg border p-2 text-left transition-colors ${
                         selected
-                          ? "border-sky-500/60 bg-sky-500/10 text-sky-100"
-                          : "border-[#222d3e] bg-[#131922] text-slate-300 hover:bg-[#192230]"
+                          ? "border-[var(--accent-sky-border)] bg-[var(--accent-sky-bg)] text-tx-primary"
+                          : "border-border-subtle bg-surface-1 text-tx-secondary hover:bg-surface-hover"
                       }`}
                     >
-                      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
+                      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-sky-fg)]" />
                       <span className="min-w-0">
                         <span className="block text-[11px] font-semibold">
                           {mode.label}
                         </span>
-                        <span className="block truncate text-[10px] text-slate-400">
+                        <span className="block truncate text-[10px] text-tx-muted">
                           {mode.hint}
                         </span>
                       </span>
@@ -889,7 +904,7 @@ export function ProfilesManagerSection({
             </div>
 
             {draft.authKind === "system" && (
-              <p className="pt-1 text-[11px] text-slate-400">
+              <p className="pt-1 text-[11px] text-tx-muted">
                 GitLoom will inject <code className="font-mono-code">user.name</code> and{" "}
                 <code className="font-mono-code">user.email</code> on commits while relying on your system SSH agent or credential helper for fetch/pull/push.
               </p>
@@ -899,10 +914,12 @@ export function ProfilesManagerSection({
               <div className="space-y-1 pt-1">
                 <label
                   htmlFor={`${baseId}-ssh-path`}
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-tx-secondary"
                 >
                   Private SSH key path{" "}
-                  <span aria-hidden="true" className="text-rose-400">*</span>
+                  <span aria-hidden="true" className="text-[var(--accent-rose-fg)]">
+                    *
+                  </span>
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -924,22 +941,25 @@ export function ProfilesManagerSection({
                     }}
                     onBlur={() => handleFieldBlur("sshKeyPath")}
                     placeholder="/Users/you/.ssh/id_ed25519_work"
-                    className="min-w-0 flex-1 rounded-lg border border-[#253042] bg-[#0d1117] px-3 py-1.5 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-0 px-3 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => void handlePickSshKey()}
-                    className="shrink-0 rounded-lg border border-[#2a384e] bg-[#1a2230] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#243044]"
+                    className="shrink-0 rounded-lg border border-border-strong bg-surface-3 px-3 py-1.5 text-xs font-medium text-tx-primary hover:bg-surface-hover"
                   >
                     Browse...
                   </button>
                 </div>
                 {errors.sshKeyPath ? (
-                  <p id={`${baseId}-ssh-err`} className="text-[11px] text-rose-300">
+                  <p
+                    id={`${baseId}-ssh-err`}
+                    className="text-[11px] text-[var(--accent-rose-fg)]"
+                  >
                     {errors.sshKeyPath}
                   </p>
                 ) : (
-                  <p id={`${baseId}-ssh-help`} className="text-[10px] text-slate-400">
+                  <p id={`${baseId}-ssh-help`} className="text-[10px] text-tx-muted">
                     Runs fetch/pull/push with{" "}
                     <code className="font-mono-code">
                       GIT_SSH_COMMAND=&quot;ssh -i ... -o IdentitiesOnly=yes&quot;
@@ -955,10 +975,12 @@ export function ProfilesManagerSection({
                 <div className="space-y-1">
                   <label
                     htmlFor={`${baseId}-https-user`}
-                    className="block text-xs font-medium text-slate-300"
+                    className="block text-xs font-medium text-tx-secondary"
                   >
                     HTTPS username{" "}
-                    <span aria-hidden="true" className="text-rose-400">*</span>
+                    <span aria-hidden="true" className="text-[var(--accent-rose-fg)]">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={usernameInputRef}
@@ -983,12 +1005,12 @@ export function ProfilesManagerSection({
                     }}
                     onBlur={() => handleFieldBlur("httpsUsername")}
                     placeholder={providerMeta.defaultUsername}
-                    className="w-full rounded-lg border border-[#253042] bg-[#0d1117] px-2.5 py-1.5 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+                    className="w-full rounded-lg border border-border-subtle bg-surface-0 px-2.5 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
                   />
                   {errors.httpsUsername && (
                     <p
                       id={`${baseId}-httpsuser-err`}
-                      className="text-[11px] text-rose-300"
+                      className="text-[11px] text-[var(--accent-rose-fg)]"
                     >
                       {errors.httpsUsername}
                     </p>
@@ -999,15 +1021,20 @@ export function ProfilesManagerSection({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor={`${baseId}-https-token`}
-                      className="block text-xs font-medium text-slate-300"
+                      className="block text-xs font-medium text-tx-secondary"
                     >
                       App Token / PAT{" "}
                       {!hasStoredToken && (
-                        <span aria-hidden="true" className="text-rose-400">*</span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[var(--accent-rose-fg)]"
+                        >
+                          *
+                        </span>
                       )}
                     </label>
                     {hasStoredToken && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-emerald-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-emerald-fg)]">
                         <ShieldCheck className="h-3 w-3" />
                         Saved in OS Keychain ✓
                       </span>
@@ -1043,14 +1070,14 @@ export function ProfilesManagerSection({
                           ? "Leave blank to keep existing Keychain token"
                           : "ghp_... / glpat-..."
                       }
-                      className="w-full rounded-lg border border-[#253042] bg-[#0d1117] py-1.5 pr-9 pl-3 font-mono-code text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+                      className="w-full rounded-lg border border-border-subtle bg-surface-0 py-1.5 pr-9 pl-3 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
                     />
                     <button
                       type="button"
                       aria-pressed={showToken}
                       aria-label={showToken ? "Hide token" : "Show token"}
                       onClick={() => setShowToken((v) => !v)}
-                      className="absolute right-2 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      className="absolute right-2 rounded p-1 text-tx-muted hover:bg-surface-hover hover:text-tx-primary"
                     >
                       {showToken ? (
                         <EyeOff className="h-3.5 w-3.5" />
@@ -1060,11 +1087,14 @@ export function ProfilesManagerSection({
                     </button>
                   </div>
                   {errors.httpsToken ? (
-                    <p id={`${baseId}-token-err`} className="text-[11px] text-rose-300">
+                    <p
+                      id={`${baseId}-token-err`}
+                      className="text-[11px] text-[var(--accent-rose-fg)]"
+                    >
                       {errors.httpsToken}
                     </p>
                   ) : (
-                    <p id={`${baseId}-token-help`} className="text-[10px] text-slate-400">
+                    <p id={`${baseId}-token-help`} className="text-[10px] text-tx-muted">
                       Never saved in plain text; stored natively in macOS Keychain / OS Credential Store.
                     </p>
                   )}
@@ -1081,14 +1111,14 @@ export function ProfilesManagerSection({
                 type="checkbox"
                 checked={bindOnSave}
                 onChange={(e) => setBindOnSave(e.target.checked)}
-                className="rounded border-slate-600"
+                className="rounded border-border-strong"
               />
               <label
                 htmlFor={`${baseId}-bind-on-save`}
-                className="text-xs text-slate-300"
+                className="text-xs text-tx-secondary"
               >
                 Assign this profile to{" "}
-                <span className="font-semibold text-emerald-300">
+                <span className="font-semibold text-[var(--accent-emerald-fg)]">
                   {activeRepoName}
                 </span>{" "}
                 immediately
@@ -1098,7 +1128,7 @@ export function ProfilesManagerSection({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#253042] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
           <div>
             {isEditingExisting && draft.id && (
               <>
@@ -1118,7 +1148,7 @@ export function ProfilesManagerSection({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="rounded-lg border border-[#253042] px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                      className="rounded-lg border border-border-subtle px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
                     >
                       Keep
                     </button>
@@ -1128,7 +1158,7 @@ export function ProfilesManagerSection({
                     type="button"
                     disabled={saving || busy}
                     onClick={() => setConfirmDeleteId(draft.id)}
-                    className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
+                    className="flex items-center gap-1.5 rounded-lg border border-[var(--accent-rose-border)] bg-[var(--accent-rose-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-rose-fg)] hover:opacity-90 disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete Profile

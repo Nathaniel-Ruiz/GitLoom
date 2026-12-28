@@ -6,15 +6,31 @@ function statusBadge(status: FileChangeStatus): { label: string; className: stri
   switch (status) {
     case "added":
     case "untracked":
-      return { label: "A", className: "text-emerald-400 bg-emerald-500/15" };
+      return {
+        label: "A",
+        className:
+          "bg-[var(--accent-emerald-bg)] text-[var(--accent-emerald-fg)]",
+      };
     case "deleted":
-      return { label: "D", className: "text-rose-400 bg-rose-500/15" };
+      return {
+        label: "D",
+        className: "bg-[var(--accent-rose-bg)] text-[var(--accent-rose-fg)]",
+      };
     case "renamed":
-      return { label: "R", className: "text-sky-400 bg-sky-500/15" };
+      return {
+        label: "R",
+        className: "bg-[var(--accent-sky-bg)] text-[var(--accent-sky-fg)]",
+      };
     case "conflicted":
-      return { label: "!", className: "text-amber-300 bg-amber-500/20" };
+      return {
+        label: "!",
+        className: "bg-[var(--accent-amber-bg)] text-[var(--accent-amber-fg)]",
+      };
     default:
-      return { label: "M", className: "text-amber-400 bg-amber-500/15" };
+      return {
+        label: "M",
+        className: "bg-[var(--accent-amber-bg)] text-[var(--accent-amber-fg)]",
+      };
   }
 }
 
@@ -78,7 +94,9 @@ export function StagingPanel({
       <div
         key={`${file.staged ? "s" : "u"}:${file.path}`}
         className={`group flex items-center gap-1.5 rounded px-2 py-1 text-xs ${
-          active ? "bg-sky-500/15 text-white" : "text-slate-300 hover:bg-slate-800/70"
+          active
+            ? "bg-[var(--accent-sky-bg)] font-medium text-tx-primary"
+            : "text-tx-secondary hover:bg-surface-hover"
         }`}
       >
         <span
@@ -102,7 +120,7 @@ export function StagingPanel({
               onClick={() => onRequestDiscard(file)}
               title="Discard changes"
               aria-label={`Discard ${file.path}`}
-              className="rounded p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+              className="rounded p-1 text-tx-muted hover:bg-[var(--accent-rose-bg)] hover:text-[var(--accent-rose-fg)]"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
@@ -113,7 +131,7 @@ export function StagingPanel({
             onClick={() => (file.staged ? onUnstage(file.path) : onStage(file.path))}
             title={file.staged ? "Unstage file" : "Stage file"}
             aria-label={file.staged ? `Unstage ${file.path}` : `Stage ${file.path}`}
-            className="rounded p-1 text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-300"
+            className="rounded p-1 text-tx-muted hover:bg-[var(--accent-emerald-bg)] hover:text-[var(--accent-emerald-fg)]"
           >
             {file.staged ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
           </button>
@@ -123,25 +141,25 @@ export function StagingPanel({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#10161f]">
+    <div className="flex h-full flex-col bg-surface-2">
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {/* Unstaged */}
         <section>
-          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
             <span>Unstaged ({status.unstaged.length})</span>
             {status.unstaged.length > 0 && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={onStageAll}
-                className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-emerald-400 hover:bg-emerald-500/15"
+                className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--accent-emerald-fg)] hover:bg-[var(--accent-emerald-bg)]"
               >
                 Stage all
               </button>
             )}
           </div>
           {status.unstaged.length === 0 ? (
-            <p className="px-2 py-2 text-xs text-slate-500">No unstaged files.</p>
+            <p className="px-2 py-2 text-xs text-tx-dim">No unstaged files.</p>
           ) : (
             <div className="space-y-0.5">{status.unstaged.map(renderRow)}</div>
           )}
@@ -149,21 +167,21 @@ export function StagingPanel({
 
         {/* Staged */}
         <section>
-          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
             <span>Staged ({status.staged.length})</span>
             {status.staged.length > 0 && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={onUnstageAll}
-                className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-amber-300 hover:bg-amber-500/15"
+                className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--accent-amber-fg)] hover:bg-[var(--accent-amber-bg)]"
               >
                 Unstage all
               </button>
             )}
           </div>
           {status.staged.length === 0 ? (
-            <p className="px-2 py-2 text-xs text-slate-500">Nothing staged yet.</p>
+            <p className="px-2 py-2 text-xs text-tx-dim">Nothing staged yet.</p>
           ) : (
             <div className="space-y-0.5">{status.staged.map(renderRow)}</div>
           )}
@@ -173,26 +191,28 @@ export function StagingPanel({
       {/* Commit Composer */}
       <form
         onSubmit={handleSubmit}
-        className="shrink-0 border-t border-[#253042] bg-[#131922] p-3 space-y-2"
+        className="shrink-0 border-t border-border-subtle bg-surface-1 p-3 space-y-2"
       >
         <div className="flex items-center justify-between">
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-300 select-none">
+          <label className="flex items-center gap-1.5 text-[11px] text-tx-secondary select-none">
             <input
               type="checkbox"
+              name="amendCommit"
               checked={amend}
               disabled={busy || lastCommitMessage === null}
               onChange={(e) => handleToggleAmend(e.target.checked)}
-              className="rounded border-slate-600"
+              className="rounded border-border-strong"
             />
             <span>Amend last commit</span>
           </label>
           {amend && (
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+            <span className="rounded bg-[var(--accent-amber-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-amber-fg)]">
               Amending HEAD
             </span>
           )}
         </div>
         <textarea
+          name="commitMessage"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={(e) => {
@@ -203,12 +223,12 @@ export function StagingPanel({
           rows={3}
           placeholder="Commit message (⌘ + Enter to commit)..."
           aria-label="Commit message"
-          className="w-full resize-none rounded-lg border border-[#253042] bg-[#0d1117] px-2.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
+          className="w-full resize-none rounded-lg border border-border-subtle bg-surface-0 px-2.5 py-2 text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
         />
         <button
           type="submit"
           disabled={!canCommit}
-          className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 ${
+          className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:bg-surface-3 disabled:text-tx-dim ${
             amend
               ? "bg-amber-600 hover:bg-amber-500"
               : "bg-emerald-600 hover:bg-emerald-500"

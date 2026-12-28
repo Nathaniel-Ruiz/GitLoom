@@ -1,17 +1,192 @@
 @import "tailwindcss";
 
-:root {
+/* ── GitLoom 3-Theme Semantic Design Tokens (SPEC-007) ────────────────────── */
+
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
   --surface-0: #0d1117;
   --surface-1: #131922;
-  --surface-2: #1a2230;
+  --surface-2: #10161f;
+  --surface-3: #1a2230;
+  --surface-hover: #1e2838;
+  --surface-active: #253247;
   --border-subtle: #253042;
+  --border-strong: #34445e;
+  --row-divider: #171f2c;
+
+  --text-primary: #e6edf3;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b9bb4;
+  --text-dim: #64748b;
+
   --accent: #22c55e;
   --scrollbar-thumb: #3b4a62;
   --scrollbar-track: transparent;
+  --backdrop-bg: rgb(3 7 18 / 0.68);
+
+  --accent-emerald-fg: #34d399;
+  --accent-emerald-bg: rgb(16 185 129 / 0.16);
+  --accent-emerald-border: rgb(16 185 129 / 0.42);
+
+  --accent-amber-fg: #fbbf24;
+  --accent-amber-bg: rgb(245 158 11 / 0.16);
+  --accent-amber-border: rgb(245 158 11 / 0.42);
+
+  --accent-sky-fg: #38bdf8;
+  --accent-sky-bg: rgb(14 165 233 / 0.16);
+  --accent-sky-border: rgb(14 165 233 / 0.42);
+
+  --accent-rose-fg: #fb7185;
+  --accent-rose-bg: rgb(244 63 94 / 0.15);
+  --accent-rose-border: rgb(244 63 94 / 0.42);
+
+  --diff-add-bg: rgb(16 185 129 / 0.14);
+  --diff-add-fg: #d1fae5;
+  --diff-del-bg: rgb(244 63 94 / 0.14);
+  --diff-del-fg: #ffe4e6;
+  --diff-empty-bg: rgb(11 15 21 / 0.7);
+  --diff-hunk-bg: rgb(14 165 233 / 0.12);
+  --diff-hunk-fg: #7dd3fc;
+
+  --syntax-keyword: #d8b4fe;
+  --syntax-string: #fde68a;
+  --syntax-comment: #6e7f97;
+  --syntax-number: #fdba74;
+  --syntax-type: #67e8f9;
+
+  --notice-ok-bg: #10241b;
+  --notice-ok-fg: #a7f3d0;
+  --notice-err-bg: #231217;
+  --notice-err-fg: #fecdd3;
+}
+
+:root[data-theme="gray"] {
+  color-scheme: dark;
+  --surface-0: #1c2128;
+  --surface-1: #22272e;
+  --surface-2: #1f242c;
+  --surface-3: #2d333b;
+  --surface-hover: #323942;
+  --surface-active: #3b434e;
+  --border-subtle: #373e47;
+  --border-strong: #48515c;
+  --row-divider: #282e37;
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #c2ccd6;
+  --text-muted: #909dab;
+  --text-dim: #73808f;
+
+  --accent: #22c55e;
+  --scrollbar-thumb: #4f5966;
+  --scrollbar-track: transparent;
+  --backdrop-bg: rgb(12 16 21 / 0.62);
+
+  --diff-empty-bg: rgb(22 27 34 / 0.6);
+  --syntax-comment: #8593a2;
+  --notice-ok-bg: #172b22;
+  --notice-err-bg: #2d1920;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface-0: #ffffff;
+  --surface-1: #f3f5f8;
+  --surface-2: #f8fafc;
+  --surface-3: #eaeef4;
+  --surface-hover: #e2e8f0;
+  --surface-active: #d5dfec;
+  --border-subtle: #d0d7de;
+  --border-strong: #aeb7c2;
+  --row-divider: #e8edf2;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #57606a;
+  --text-dim: #6e7781;
+
+  --accent: #16a34a;
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-track: transparent;
+  --backdrop-bg: rgb(15 23 42 / 0.35);
+
+  --accent-emerald-fg: #047857;
+  --accent-emerald-bg: rgb(16 185 129 / 0.14);
+  --accent-emerald-border: rgb(5 150 105 / 0.38);
+
+  --accent-amber-fg: #b45309;
+  --accent-amber-bg: rgb(245 158 11 / 0.15);
+  --accent-amber-border: rgb(217 119 6 / 0.38);
+
+  --accent-sky-fg: #0369a1;
+  --accent-sky-bg: rgb(2 132 199 / 0.13);
+  --accent-sky-border: rgb(2 132 199 / 0.36);
+
+  --accent-rose-fg: #be123c;
+  --accent-rose-bg: rgb(225 29 72 / 0.12);
+  --accent-rose-border: rgb(225 29 72 / 0.35);
+
+  --diff-add-bg: #dafbe1;
+  --diff-add-fg: #064e3b;
+  --diff-del-bg: #ffebe9;
+  --diff-del-fg: #881337;
+  --diff-empty-bg: #f1f5f9;
+  --diff-hunk-bg: #ddf4ff;
+  --diff-hunk-fg: #0550ae;
+
+  --syntax-keyword: #7e22ce;
+  --syntax-string: #9a3412;
+  --syntax-comment: #64748b;
+  --syntax-number: #c2410c;
+  --syntax-type: #0e7490;
+
+  --notice-ok-bg: #ecfdf5;
+  --notice-ok-fg: #065f46;
+  --notice-err-bg: #fff1f2;
+  --notice-err-fg: #9f1239;
+}
+
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-row-divider: var(--row-divider);
+  --color-tx-primary: var(--text-primary);
+  --color-tx-secondary: var(--text-secondary);
+  --color-tx-muted: var(--text-muted);
+  --color-tx-dim: var(--text-dim);
+}
+
+:root {
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 html,
@@ -20,6 +195,7 @@ body,
   height: 100%;
   margin: 0;
   background-color: var(--surface-0);
+  color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
 }
 
@@ -35,12 +211,12 @@ dialog:modal {
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   background-color: var(--surface-1);
-  color: #e6edf3;
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+  color: var(--text-primary);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
 }
 
 dialog::backdrop {
-  background-color: rgb(3 7 18 / 0.68);
+  background-color: var(--backdrop-bg);
   backdrop-filter: blur(2px);
   overflow: hidden;
   overscroll-behavior: contain;

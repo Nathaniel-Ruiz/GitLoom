@@ -81,8 +81,8 @@ export function PaneResizer({
         aria-hidden="true"
         className={`h-full w-px transition-colors ${
           dragging
-            ? "w-0.5 bg-emerald-400"
-            : "bg-[#253042] group-hover:w-0.5 group-hover:bg-sky-400/80 group-focus-visible:w-0.5 group-focus-visible:bg-emerald-400"
+            ? "w-0.5 bg-emerald-500"
+            : "bg-border-subtle group-hover:w-0.5 group-hover:bg-sky-500/80 group-focus-visible:w-0.5 group-focus-visible:bg-emerald-500"
         }`}
       />
     </div>
