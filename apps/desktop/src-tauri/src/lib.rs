@@ -47,6 +47,12 @@ pub fn run() {
             commands::git_fetch,
             commands::git_pull,
             commands::git_push,
+            commands::list_profiles,
+            commands::save_profile,
+            commands::delete_profile,
+            commands::has_profile_token,
+            commands::get_repo_profile,
+            commands::assign_repo_profile,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

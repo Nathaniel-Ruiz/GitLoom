@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   CommandOutput,
   DiffFile,
+  GitProfile,
   RecentRepository,
   RepoSnapshot,
   ResetMode,
@@ -78,6 +79,27 @@ export const gitApi = {
   fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
   pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
   push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),
+
+  // Profiles & Multi-Account Identity
+  pickSshKeyFile: async (): Promise<string | null> => {
+    const selected = await open({
+      directory: false,
+      multiple: false,
+      title: "Select Private SSH Key",
+    });
+    return typeof selected === "string" ? selected : null;
+  },
+  listProfiles: () => invoke<GitProfile[]>("list_profiles"),
+  saveProfile: (profile: GitProfile, token: string | null = null) =>
+    invoke<GitProfile[]>("save_profile", { profile, token }),
+  deleteProfile: (profileId: string) =>
+    invoke<GitProfile[]>("delete_profile", { profileId }),
+  hasProfileToken: (profileId: string) =>
+    invoke<boolean>("has_profile_token", { profileId }),
+  getRepoProfile: (repoPath: string) =>
+    invoke<GitProfile | null>("get_repo_profile", { repoPath }),
+  assignRepoProfile: (repoPath: string, profileId: string | null) =>
+    invoke<GitProfile | null>("assign_repo_profile", { repoPath, profileId }),
 
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>

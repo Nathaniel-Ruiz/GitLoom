@@ -5,7 +5,7 @@ use domain::{
     DomainError, DomainResult, GitExecutionAuth, GitProfile, ProfileAuthMode,
 };
 
-use crate::ports::{ConfigStorePort, SecretStorePort};
+use crate::ports::{AuthResolverPort, ConfigStorePort, GitCommandPort, SecretStorePort};
 
 pub struct ProfilesSlice {
     config: Arc<dyn ConfigStorePort>,
@@ -154,6 +154,25 @@ impl ProfilesSlice {
             ssh_key_path,
             https_credentials,
         }))
+    }
+
+    pub fn assign_repo_profile_and_sync(
+        &self,
+        repo_path: &Path,
+        profile_id: Option<&str>,
+        commands: &dyn GitCommandPort,
+    ) -> DomainResult<Option<GitProfile>> {
+        let assigned = self.assign_repo_profile(repo_path, profile_id)?;
+        if let Some(ref profile) = assigned {
+            commands.apply_local_identity(repo_path, &profile.git_name, &profile.git_email)?;
+        }
+        Ok(assigned)
+    }
+}
+
+impl AuthResolverPort for ProfilesSlice {
+    fn resolve_auth(&self, repo_path: &Path) -> DomainResult<Option<GitExecutionAuth>> {
+        self.resolve_execution_auth(repo_path)
     }
 }
 

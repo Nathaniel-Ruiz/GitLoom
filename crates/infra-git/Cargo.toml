@@ -7,3 +7,6 @@ edition.workspace = true
 application.workspace = true
 domain.workspace = true
 git2.workspace = true
+
+[dev-dependencies]
+infra-storage.workspace = true

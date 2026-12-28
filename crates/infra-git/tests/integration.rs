@@ -4,11 +4,16 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::slices::{
-    branches::BranchesSlice, commits::CommitsSlice, repository::RepositorySlice,
-    staging::StagingSlice, stash::StashSlice,
+    branches::BranchesSlice, commits::CommitsSlice, profiles::ProfilesSlice,
+    repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
-use application::{ConfigStorePort, GitCommandPort, GitQueryPort};
-use domain::{DomainResult, GitProfile, RecentRepository, ResetMode};
+use application::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
+use domain::{
+    DomainResult, GitProfile, GitProvider, ProfileAuthMode, RecentRepository, ResetMode,
+};
+use infra_storage::JsonConfigStore;
+use std::collections::HashMap;
+use std::sync::Mutex;
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
 use std::sync::Arc;
 
@@ -283,6 +288,78 @@ fn amend_commit_and_hunk_stage_unstage_roundtrip() {
     );
     // Hunk 1 remains unstaged in working tree.
     assert_eq!(final_snap.status.unstaged.len(), 1);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[derive(Default)]
+struct InMemorySecrets(Mutex<HashMap<String, String>>);
+impl SecretStorePort for InMemorySecrets {
+    fn set_token(&self, profile_id: &str, token: &str) -> DomainResult<()> {
+        self.0
+            .lock()
+            .unwrap()
+            .insert(profile_id.to_string(), token.to_string());
+        Ok(())
+    }
+    fn get_token(&self, profile_id: &str) -> DomainResult<Option<String>> {
+        Ok(self.0.lock().unwrap().get(profile_id).cloned())
+    }
+    fn delete_token(&self, profile_id: &str) -> DomainResult<()> {
+        self.0.lock().unwrap().remove(profile_id);
+        Ok(())
+    }
+}
+
+#[test]
+fn profile_identity_injection_signs_commits_with_assigned_profile() {
+    let dir = temp_repo_dir("profile-identity");
+    let cfg_file = dir.join("test-config.json");
+
+    assert!(Command::new("git").current_dir(&dir).args(["init", "-b", "main"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "user.name", "Fallback User"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "user.email", "fallback@local"]).status().unwrap().success());
+    assert!(Command::new("git").current_dir(&dir).args(["config", "commit.gpgsign", "false"]).status().unwrap().success());
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(cfg_file));
+    let secrets: Arc<dyn SecretStorePort> = Arc::new(InMemorySecrets::default());
+    let profiles = Arc::new(ProfilesSlice::new(config.clone(), secrets));
+    let commands: Arc<dyn GitCommandPort> =
+        Arc::new(GitCliCommandAdapter::with_auth_resolver(profiles.clone()));
+
+    let repo_slice = RepositorySlice::new(queries, config);
+    let staging_slice = StagingSlice::new(commands.clone());
+
+    profiles
+        .save_profile(
+            GitProfile {
+                id: "work".into(),
+                name: "Work".into(),
+                color: "#38bdf8".into(),
+                provider: GitProvider::GitLab,
+                provider_host: Some("gitlab.corp.dev".into()),
+                git_name: "Work Engineer".into(),
+                git_email: "eng@corp.dev".into(),
+                auth_mode: ProfileAuthMode::HttpsToken {
+                    username: "oauth2".into(),
+                },
+            },
+            Some("glpat-ephemeral-token"),
+        )
+        .unwrap();
+
+    profiles
+        .assign_repo_profile_and_sync(&dir, Some("work"), &*commands)
+        .unwrap();
+
+    fs::write(dir.join("service.rs"), "pub fn run() {}\n").unwrap();
+    staging_slice.stage_file(&dir, "service.rs").unwrap();
+    staging_slice.commit(&dir, "feat: add work service").unwrap();
+
+    let snap = repo_slice.snapshot(&dir, 10).unwrap();
+    assert_eq!(snap.graph.rows[0].commit.author_name, "Work Engineer");
+    assert_eq!(snap.graph.rows[0].commit.author_email, "eng@corp.dev");
 
     let _ = fs::remove_dir_all(&dir);
 }

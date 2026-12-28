@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
-use domain::{CommandOutput, CommitGraph, DiffFile, RecentRepository, ResetMode};
+use domain::{
+    CommandOutput, CommitGraph, DiffFile, GitProfile, RecentRepository, ResetMode,
+};
 use tauri::{AppHandle, State};
 
 use crate::state::AppState;
@@ -294,4 +296,64 @@ pub fn git_pull(state: State<'_, AppState>, repo_path: String) -> CmdResult<Comm
 pub fn git_push(state: State<'_, AppState>, repo_path: String) -> CmdResult<CommandOutput> {
     let path = PathBuf::from(repo_path);
     state.remotes.push(&path).map_err(map_err)
+}
+
+// ── Profiles & Multi-Account Identity (SPEC-005) ────────────────────────────
+
+#[tauri::command]
+pub fn list_profiles(state: State<'_, AppState>) -> CmdResult<Vec<GitProfile>> {
+    state.profiles.list_profiles().map_err(map_err)
+}
+
+#[tauri::command]
+pub fn save_profile(
+    state: State<'_, AppState>,
+    profile: GitProfile,
+    token: Option<String>,
+) -> CmdResult<Vec<GitProfile>> {
+    state
+        .profiles
+        .save_profile(profile, token.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_profile(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> CmdResult<Vec<GitProfile>> {
+    state.profiles.delete_profile(&profile_id).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn has_profile_token(state: State<'_, AppState>, profile_id: String) -> CmdResult<bool> {
+    state
+        .profiles
+        .has_stored_token(&profile_id)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_repo_profile(
+    state: State<'_, AppState>,
+    repo_path: String,
+) -> CmdResult<Option<GitProfile>> {
+    let path = PathBuf::from(repo_path);
+    state
+        .profiles
+        .active_profile_for_repo(&path)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn assign_repo_profile(
+    state: State<'_, AppState>,
+    repo_path: String,
+    profile_id: Option<String>,
+) -> CmdResult<Option<GitProfile>> {
+    let path = PathBuf::from(repo_path);
+    state
+        .profiles
+        .assign_repo_profile_and_sync(&path, profile_id.as_deref(), &*state.raw_commands)
+        .map_err(map_err)
 }

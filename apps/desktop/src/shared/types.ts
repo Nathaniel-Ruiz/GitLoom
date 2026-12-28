@@ -131,3 +131,21 @@ export interface CommandOutput {
   stdout: string;
   stderr: string;
 }
+
+export type GitProvider = "gitHub" | "gitLab" | "bitbucket" | "custom";
+
+export type ProfileAuthMode =
+  | { kind: "system" }
+  | { kind: "sshKey"; keyPath: string }
+  | { kind: "httpsToken"; username: string };
+
+export interface GitProfile {
+  id: string;
+  name: string;
+  color: string;
+  provider: GitProvider;
+  providerHost: string | null;
+  gitName: string;
+  gitEmail: string;
+  authMode: ProfileAuthMode;
+}

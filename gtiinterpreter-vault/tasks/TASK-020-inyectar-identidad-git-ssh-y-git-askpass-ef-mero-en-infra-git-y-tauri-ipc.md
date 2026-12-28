@@ -3,7 +3,7 @@ id: TASK-020
 title: 'Inyectar identidad Git, SSH y GIT_ASKPASS efímero en infra-git y Tauri IPC'
 specId: SPEC-005
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-019

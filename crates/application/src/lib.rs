@@ -1,4 +1,6 @@
 pub mod ports;
 pub mod slices;
 
-pub use ports::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
+pub use ports::{
+    AuthResolverPort, ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort,
+};

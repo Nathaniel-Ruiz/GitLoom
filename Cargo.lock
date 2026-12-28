@@ -1469,6 +1469,7 @@ dependencies = [
  "application",
  "domain",
  "git2",
+ "infra-storage",
 ]
 
 [[package]]

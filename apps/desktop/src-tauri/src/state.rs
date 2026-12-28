@@ -3,11 +3,12 @@ use std::sync::Arc;
 
 use application::slices::{
     branches::BranchesSlice, commits::CommitsSlice, diff::DiffSlice, graph::GraphSlice,
-    remotes::RemotesSlice, repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
+    profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
+    staging::StagingSlice, stash::StashSlice,
 };
-use application::{ConfigStorePort, GitCommandPort, GitQueryPort};
+use application::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
-use infra_storage::JsonConfigStore;
+use infra_storage::{JsonConfigStore, KeyringSecretStore};
 
 use crate::watcher::RepoWatcherManager;
 
@@ -21,14 +22,19 @@ pub struct AppState {
     pub commits: CommitsSlice,
     pub stash: StashSlice,
     pub remotes: RemotesSlice,
+    pub profiles: Arc<ProfilesSlice>,
+    pub raw_commands: Arc<dyn GitCommandPort>,
     pub watcher: RepoWatcherManager,
 }
 
 impl AppState {
     pub fn new(config_file: PathBuf) -> Self {
         let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
-        let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
         let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(config_file));
+        let secrets: Arc<dyn SecretStorePort> = Arc::new(KeyringSecretStore::default());
+        let profiles = Arc::new(ProfilesSlice::new(config.clone(), secrets));
+        let commands: Arc<dyn GitCommandPort> =
+            Arc::new(GitCliCommandAdapter::with_auth_resolver(profiles.clone()));
 
         Self {
             repository: RepositorySlice::new(queries.clone(), config),
@@ -38,7 +44,9 @@ impl AppState {
             branches: BranchesSlice::new(commands.clone()),
             commits: CommitsSlice::new(commands.clone()),
             stash: StashSlice::new(commands.clone()),
-            remotes: RemotesSlice::new(commands),
+            remotes: RemotesSlice::new(commands.clone()),
+            profiles,
+            raw_commands: commands,
             watcher: RepoWatcherManager::new(),
         }
     }

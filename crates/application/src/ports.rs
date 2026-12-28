@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use domain::{
-    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitProfile, RecentRepository,
-    RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitExecutionAuth, GitProfile,
+    RecentRepository, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -60,6 +60,17 @@ pub trait GitCommandPort: Send + Sync {
     fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
     fn pull(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
     fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
+    fn apply_local_identity(
+        &self,
+        repo_path: &Path,
+        git_name: &str,
+        git_email: &str,
+    ) -> DomainResult<()>;
+}
+
+/// Resolves the active profile execution context (identity + SSH/HTTPS auth) for a repository.
+pub trait AuthResolverPort: Send + Sync {
+    fn resolve_auth(&self, repo_path: &Path) -> DomainResult<Option<GitExecutionAuth>>;
 }
 
 /// Persistence port for user-level preferences, profiles (metadata only), and recently opened repositories.
