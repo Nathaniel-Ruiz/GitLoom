@@ -8,6 +8,11 @@ testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-012
   - TASK-013
+  - TASK-022
+  - TASK-027
+  - TASK-030
+  - TASK-035
+  - TASK-039
 ---
 Consolidar la documentación final y control integral de **GitLoom** al cierre de la **Etapa 4 (SPEC-004)**:
 

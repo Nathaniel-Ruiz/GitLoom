@@ -7,6 +7,12 @@ status: pending
 testCommand: pnpm --dir apps/desktop tauri build
 dependencies:
   - TASK-011
+  - TASK-013
+  - TASK-022
+  - TASK-027
+  - TASK-030
+  - TASK-035
+  - TASK-039
 ---
 Generar y validar el paquete final de escritorio en macOS:
 

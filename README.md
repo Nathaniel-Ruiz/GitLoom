@@ -45,4 +45,14 @@ Tracked in [`gtiinterpreter-vault/README.md`](gtiinterpreter-vault/README.md):
 - [x] **Etapa 1 (`SPEC-001`)** — Commit graph estilo GitKraken (motor `hasIncoming`, columna de refs con línea guía, avatares con iniciales, codos a 90°, virtual scrolling y scroll horizontal independiente). Ver [`etapa-1-grafo.md`](gtiinterpreter-vault/docs/etapa-1-grafo.md).
 - [x] **Etapa 2 (`SPEC-002`)** — Operaciones diarias completas (menú contextual en commits/ramas, checkout remoto y flujo *Stash & Switch*, merge, cherry-pick, reset, stash, amend y staging por hunk). Ver [`etapa-2-operaciones-git.md`](gtiinterpreter-vault/docs/etapa-2-operaciones-git.md).
 - [x] **Etapa 3 (`SPEC-003`)** — File watcher automático (`notify` + evento `repo:changed`), paneles redimensionables, atajos globales (`⌘R`, `⌘F`, `⌘B`) y diff colapsable con modo *Side-by-Side* y resaltado de sintaxis. Ver [`etapa-3-ux-watcher-diff.md`](gtiinterpreter-vault/docs/etapa-3-ux-watcher-diff.md).
-- [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado y distribución multiplataforma (macOS, Windows y Linux).
+- [ ] **Etapa 5 (`SPEC-005`)** — Perfiles Multi-Cuenta (identidad local `user.name`/`email`, proveedor, llave SSH y App Token en Keychain por repositorio).
+- [ ] **Etapa 7 (`SPEC-007`)** — Módulo Central de Configuración (`⚙️` / `⌘,`): **Git & Flujo** (rama principal, preferencia `rebase` vs `merge`, auto-upstream, auto-stash, prune), **Proveedores Git** (incluyendo self-hosted) y **Sistema de 3 Temas** (**Oscuro**, **Gris** y **Claro**).
+- [ ] **Etapa 6 (`SPEC-006`)** — IA Local On-Demand (Sidecar `llama-server` con auto-apagado por inactividad, selector interno `1.5B` Recomendado / `0.5B` Ultraligero, `✨ AI Commit` y resolución asistida de Merge Conflicts).
+- [ ] **Etapa 8 (`SPEC-008`)** — Plantillas de Pull Request (**Feature**, **Fix**, **Hotfix**, **Update/Refactor**, custom y autodetección del repo) con redacción asistida por IA Local.
+- [ ] **Etapa 9 (`SPEC-009`)** — Productividad Pro: **`↶ Undo` seguro vía Git Reflog**, **Command Palette (`⌘K`)** y **Estadísticas / Heatmap + Limpieza de ramas ya mergeadas**.
+- [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado final y distribución multiplataforma (macOS `.app`/`.dmg`, Windows `.msi`/`.exe` y Linux `.AppImage`/`.deb`).
+
+## V2 Ideas (Future Roadmap)
+
+> Nota para **GitLoom V2**:
+> - **Git Worktrees visuales en 1 clic:** permitir abrir y gestionar múltiples ramas del mismo repositorio en carpetas hermanas simultáneas (`git worktree add/list/remove`), ideal para atender hotfixes o correr agentes en paralelo sin hacer stash ni interrumpir compilaciones activas.

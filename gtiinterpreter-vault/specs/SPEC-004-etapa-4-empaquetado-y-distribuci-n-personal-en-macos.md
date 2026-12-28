@@ -5,7 +5,15 @@ status: approved
 version: 1.1.0
 author: Architect Brain
 assignedBrain: architect
-dependencies: []
+dependencies:
+  - SPEC-001
+  - SPEC-002
+  - SPEC-003
+  - SPEC-005
+  - SPEC-006
+  - SPEC-007
+  - SPEC-008
+  - SPEC-009
 acceptanceCriteria:
   - >-
     Cargo.toml incluye perfil [profile.release] optimizado para binario compacto
