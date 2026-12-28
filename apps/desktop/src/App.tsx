@@ -4,21 +4,26 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
+  ChevronDown,
   Copy,
   FolderGit2,
   FolderOpen,
   GitBranchPlus,
   GitMerge,
   GitPullRequestArrow,
+  Link2Off,
   RefreshCw,
   RotateCcw,
   Search,
   CloudDownload,
+  UserCog,
   X,
 } from "lucide-react";
 import logoUrl from "./assets/logo.png";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
+import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
+import { ProfilesModal } from "./features/profiles/ProfilesModal";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
@@ -29,6 +34,7 @@ import type {
   CommitSummary,
   DiffFile,
   FileChange,
+  GitProfile,
   RecentRepository,
   RepoSnapshot,
   StashEntry,
@@ -122,9 +128,13 @@ export function App() {
     detail: string;
   } | null>(null);
   const [popAfterSwitch, setPopAfterSwitch] = useState(false);
+  const [profiles, setProfiles] = useState<GitProfile[]>([]);
+  const [activeProfile, setActiveProfile] = useState<GitProfile | null>(null);
+  const [profilesModalOpen, setProfilesModalOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
+    | { kind: "profile"; x: number; y: number }
     | null
   >(null);
 
@@ -140,6 +150,15 @@ export function App() {
     try {
       const list = await gitApi.listRecent();
       setRecent(list);
+    } catch {
+      // Ignore outside Tauri preview
+    }
+  }, []);
+
+  const loadProfiles = useCallback(async () => {
+    try {
+      const list = await gitApi.listProfiles();
+      setProfiles(list);
     } catch {
       // Ignore outside Tauri preview
     }
@@ -163,7 +182,8 @@ export function App() {
 
   useEffect(() => {
     void loadRecent();
-  }, [loadRecent]);
+    void loadProfiles();
+  }, [loadRecent, loadProfiles]);
 
   const activeRepoPath = snapshot?.summary.path ?? null;
 
@@ -236,14 +256,46 @@ export function App() {
         setSelectedOid(firstOid);
         setSelectedFile(null);
         setDiffFiles([]);
-        await loadRecent();
+        const [assignedProfile] = await Promise.all([
+          gitApi.getRepoProfile(snap.summary.path).catch(() => null),
+          loadRecent(),
+          loadProfiles(),
+        ]);
+        setActiveProfile(assignedProfile);
       } catch (err) {
         showError(err);
       } finally {
         setBusy(false);
       }
     },
-    [loadRecent]
+    [loadRecent, loadProfiles]
+  );
+
+  const handleAssignRepoProfile = useCallback(
+    async (profileId: string | null) => {
+      if (!snapshot) return;
+      setBusy(true);
+      setNotice(null);
+      try {
+        const assigned = await gitApi.assignRepoProfile(
+          snapshot.summary.path,
+          profileId
+        );
+        setActiveProfile(assigned);
+        if (assigned) {
+          showOk(
+            `Assigned profile "${assigned.name}" (${assigned.gitEmail}) to ${snapshot.summary.name}`
+          );
+        } else {
+          showOk(`Reverted ${snapshot.summary.name} to default Git config`);
+        }
+      } catch (err) {
+        showError(err);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [snapshot]
   );
 
   const refreshRepo = useCallback(async () => {
@@ -612,6 +664,21 @@ export function App() {
             </button>
           </form>
 
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setProfilesModalOpen(true)}
+            className="mt-3 flex w-full items-center justify-between rounded-xl border border-[#253042] bg-[#17202d] px-3.5 py-2.5 text-xs font-medium text-slate-200 transition-colors hover:bg-[#1e2a3b] disabled:opacity-50"
+          >
+            <span className="flex items-center gap-2">
+              <UserCog className="h-4 w-4 text-sky-400" />
+              Manage Git Profiles &amp; Identities
+            </span>
+            <span className="rounded-full bg-[#0d1117] px-2 py-0.5 text-[10px] text-slate-400">
+              {profiles.length} saved
+            </span>
+          </button>
+
           {notice?.kind === "error" && (
             <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
               {notice.text}
@@ -645,6 +712,19 @@ export function App() {
             </section>
           )}
         </div>
+
+        <ProfilesModal
+          open={profilesModalOpen}
+          profiles={profiles}
+          activeRepoPath={null}
+          activeRepoName={null}
+          activeRepoProfile={null}
+          busy={busy}
+          onClose={() => setProfilesModalOpen(false)}
+          onProfilesChanged={(nextProfiles) => setProfiles(nextProfiles)}
+          onAssignRepoProfile={async () => {}}
+          onNotify={(kind, text) => setNotice({ kind, text })}
+        />
       </main>
     );
   }
@@ -672,6 +752,46 @@ export function App() {
           <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300">
             {snapshot.summary.currentBranch ?? "detached HEAD"}
           </span>
+          <button
+            type="button"
+            disabled={busy}
+            aria-haspopup="menu"
+            aria-expanded={ctxMenu?.kind === "profile"}
+            title={
+              activeProfile
+                ? `Active profile: ${activeProfile.name} — ${activeProfile.gitName} <${activeProfile.gitEmail}> (${formatProviderLabel(
+                    activeProfile.provider,
+                    activeProfile.providerHost
+                  )})`
+                : "Using default Git config — click to bind a Git profile"
+            }
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setCtxMenu((prev) =>
+                prev?.kind === "profile"
+                  ? null
+                  : { kind: "profile", x: rect.left, y: rect.bottom + 4 }
+              );
+            }}
+            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-40 ${
+              activeProfile
+                ? "border-[#2a384e] bg-[#182231] text-slate-100 hover:bg-[#212e42]"
+                : "border-[#253042] bg-[#121822] text-slate-400 hover:bg-[#1a2230] hover:text-slate-200"
+            }`}
+          >
+            {activeProfile ? (
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: activeProfile.color }}
+              />
+            ) : (
+              <UserCog className="h-3 w-3 shrink-0 text-slate-400" />
+            )}
+            <span className="max-w-32 truncate">
+              {activeProfile ? activeProfile.name : "Default Identity"}
+            </span>
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-70" />
+          </button>
         </div>
 
         {/* Center Actions */}
@@ -747,11 +867,12 @@ export function App() {
         </div>
 
         {/* Filter */}
-        <div className="relative w-52 shrink-0">
+        <search className="relative w-52 shrink-0">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
           <input
             ref={searchInputRef}
             type="search"
+            name="commitFilter"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -768,7 +889,7 @@ export function App() {
             aria-label="Filter commits"
             className="w-full rounded-lg border border-[#253042] bg-[#0d1117] py-1.5 pr-2.5 pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
           />
-        </div>
+        </search>
       </header>
 
       {/* Main 3-Pane Workspace */}
@@ -1196,20 +1317,26 @@ export function App() {
         </div>
       </dialog>
 
-      {/* Context Menu (Commits & Local Branches) */}
+      {/* Context Menu (Commits, Branches & Repo Profile Switcher) */}
       <ContextMenu
         open={ctxMenu !== null}
         x={ctxMenu?.x ?? 0}
         y={ctxMenu?.y ?? 0}
         ariaLabel={
-          ctxMenu?.kind === "commit" ? "Commit actions" : "Branch actions"
+          ctxMenu?.kind === "commit"
+            ? "Commit actions"
+            : ctxMenu?.kind === "branch"
+              ? "Branch actions"
+              : "Repository Git profile"
         }
         header={
           ctxMenu?.kind === "commit"
             ? `${ctxMenu.commit.shortOid} · ${ctxMenu.commit.messageSummary}`
             : ctxMenu?.kind === "branch"
               ? ctxMenu.branch.name
-              : undefined
+              : ctxMenu?.kind === "profile"
+                ? `Identity · ${snapshot.summary.name}`
+                : undefined
         }
         onClose={() => setCtxMenu(null)}
         items={
@@ -1330,8 +1457,64 @@ export function App() {
                       ),
                   },
                 ] satisfies ContextMenuEntry[])
-              : []
+              : ctxMenu?.kind === "profile"
+                ? ([
+                    ...profiles.map((p) => {
+                      const isCurrent = activeProfile?.id === p.id;
+                      return {
+                        id: `profile-${p.id}`,
+                        label: `${p.name} (${p.gitEmail})`,
+                        icon: isCurrent ? (
+                          <Check
+                            className="h-3.5 w-3.5"
+                            style={{ color: p.color }}
+                          />
+                        ) : (
+                          <span
+                            className="inline-block h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: p.color }}
+                          />
+                        ),
+                        disabled: busy || isCurrent,
+                        onSelect: () => void handleAssignRepoProfile(p.id),
+                      };
+                    }),
+                    ...(profiles.length > 0
+                      ? [{ kind: "separator" as const, id: "sep-profile-list" }]
+                      : []),
+                    {
+                      id: "profile-unbind",
+                      label: "Use Default Git Config (Unbind)",
+                      icon: <Link2Off className="h-3.5 w-3.5 text-slate-400" />,
+                      disabled: busy || !activeProfile,
+                      onSelect: () => void handleAssignRepoProfile(null),
+                    },
+                    { kind: "separator", id: "sep-profile-manage" },
+                    {
+                      id: "profile-manage",
+                      label: "Manage Git Profiles...",
+                      icon: <UserCog className="h-3.5 w-3.5 text-sky-400" />,
+                      onSelect: () => setProfilesModalOpen(true),
+                    },
+                  ] satisfies ContextMenuEntry[])
+                : []
         }
+      />
+
+      <ProfilesModal
+        open={profilesModalOpen}
+        profiles={profiles}
+        activeRepoPath={snapshot.summary.path}
+        activeRepoName={snapshot.summary.name}
+        activeRepoProfile={activeProfile}
+        busy={busy}
+        onClose={() => setProfilesModalOpen(false)}
+        onProfilesChanged={(nextProfiles, nextActiveProfile) => {
+          setProfiles(nextProfiles);
+          setActiveProfile(nextActiveProfile);
+        }}
+        onAssignRepoProfile={handleAssignRepoProfile}
+        onNotify={(kind, text) => setNotice({ kind, text })}
       />
     </div>
   );

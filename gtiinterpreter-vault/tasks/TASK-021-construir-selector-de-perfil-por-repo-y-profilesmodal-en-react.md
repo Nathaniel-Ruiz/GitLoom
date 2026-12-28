@@ -3,7 +3,7 @@ id: TASK-021
 title: Construir selector de Perfil por repo y ProfilesModal en React
 specId: SPEC-005
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-020
