@@ -3,7 +3,7 @@ id: TASK-019
 title: 'Modelar GitProfile, SecretStorePort (Keychain) y ProfilesSlice'
 specId: SPEC-005
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline -p domain -p application -p infra-storage
 dependencies: []
 ---

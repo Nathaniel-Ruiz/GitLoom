@@ -6,5 +6,6 @@ edition.workspace = true
 [dependencies]
 application.workspace = true
 domain.workspace = true
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 serde.workspace = true
 serde_json.workspace = true

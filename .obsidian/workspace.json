@@ -11,10 +11,17 @@
             "id": "844b8b7fbfa5d46e",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "gtiinterpreter-vault/README.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
               "icon": "lucide-file",
-              "title": "Nueva pestaña"
+              "title": "README"
             }
           }
         ]
@@ -186,6 +193,19 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/fingerprint/bin-gitloom-desktop.json",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/fingerprint/bin-gitloom-desktop",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/fingerprint/dep-bin-gitloom-desktop",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.1pd5ukekhhyf1lrylwbvd5bxv.0kish1i.rcgu.o",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.b078zcd1h2odqacbxrkkb78kc.0kish1i.rcgu.o",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.8bc4740z8nlrmwv2dhtjqez4x.0kish1i.rcgu.o",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.3jpayk04yzljlfgisv1fsjopz.0kish1i.rcgu.o",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.b0bcraxot9zexxdjtlz1zew9y.0kish1i.rcgu.o",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/fingerprint/output-bin-gitloom-desktop",
+    "target/debug/build/gitloom-desktop/a37c2e0b85b5754d/out/gitloom_desktop.d",
+    "gtiinterpreter-vault/changes/CHANGE-016-modelar-gitprofile-secretstoreport-con-keychain-nativo-keyring-y-profilesslice-con-tests-task-019-.md",
+    "README.md",
     "gtiinterpreter-vault/tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md",
     "gtiinterpreter-vault/tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md",
     "gtiinterpreter-vault/tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md",
@@ -209,20 +229,7 @@
     "gtiinterpreter-vault/tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md",
     "gtiinterpreter-vault/tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md",
     "gtiinterpreter-vault/tasks/TASK-020-inyectar-identidad-git-ssh-y-git-askpass-ef-mero-en-infra-git-y-tauri-ipc.md",
-    "gtiinterpreter-vault/tasks/TASK-019-modelar-gitprofile-secretstoreport-keychain-y-profilesslice.md",
-    "gtiinterpreter-vault/specs/SPEC-006-etapa-6-ia-local-on-demand-sidecar-llama-server-1-5b-0-5b-para-commits-y-merge-conflicts-.md",
-    "gtiinterpreter-vault/specs/SPEC-005-etapa-5-perfiles-multi-cuenta-identidad-local-proveedor-ssh-y-keychain-.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
-    "apps/desktop/dist/assets/index-C2MF9HGg.js",
-    "apps/desktop/dist/assets/index-DO2I-cL8.js",
-    "apps/desktop/dist/assets/index-C5Cvf58X.css",
-    "apps/desktop/src/features/diff/diffUtils.ts",
-    "apps/desktop/dist/assets/index-BAk5e5Sk.js",
-    "apps/desktop/dist/assets/index-CnOIH5Ik.css",
-    "apps/desktop/src/shared/PaneResizer.tsx",
-    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop.json",
-    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/bin-gitloom-desktop",
-    "target/debug/build/gitloom-desktop/7626b1f7acd22c62/fingerprint/dep-bin-gitloom-desktop",
     "Sin título.canvas"
   ]
 }

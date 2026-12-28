@@ -160,3 +160,70 @@ pub struct CommandOutput {
     pub stdout: String,
     pub stderr: String,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum GitProvider {
+    GitHub,
+    GitLab,
+    Bitbucket,
+    Custom,
+}
+
+impl GitProvider {
+    pub fn default_host(self) -> &'static str {
+        match self {
+            GitProvider::GitHub => "github.com",
+            GitProvider::GitLab => "gitlab.com",
+            GitProvider::Bitbucket => "bitbucket.org",
+            GitProvider::Custom => "",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ProfileAuthMode {
+    System,
+    #[serde(rename_all = "camelCase")]
+    SshKey {
+        key_path: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    HttpsToken {
+        username: String,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitProfile {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub provider: GitProvider,
+    pub provider_host: Option<String>,
+    pub git_name: String,
+    pub git_email: String,
+    pub auth_mode: ProfileAuthMode,
+}
+
+impl GitProfile {
+    pub fn effective_host(&self) -> &str {
+        self.provider_host
+            .as_deref()
+            .map(str::trim)
+            .filter(|h| !h.is_empty())
+            .unwrap_or_else(|| self.provider.default_host())
+    }
+}
+
+/// Ephemeral runtime credentials resolved from `GitProfile` + `SecretStorePort`
+/// for executing Git commands without persisting secrets in plain text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitExecutionAuth {
+    pub git_name: String,
+    pub git_email: String,
+    pub ssh_key_path: Option<String>,
+    pub https_credentials: Option<(String, String)>,
+}

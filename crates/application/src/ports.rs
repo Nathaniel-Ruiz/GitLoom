@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use domain::{
-    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, RecentRepository,
+    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitProfile, RecentRepository,
     RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
@@ -62,8 +62,20 @@ pub trait GitCommandPort: Send + Sync {
     fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
 }
 
-/// Persistence port for user-level preferences and recently opened repositories.
+/// Persistence port for user-level preferences, profiles (metadata only), and recently opened repositories.
 pub trait ConfigStorePort: Send + Sync {
     fn load_recent(&self) -> DomainResult<Vec<RecentRepository>>;
     fn record_recent(&self, path: &Path, name: &str) -> DomainResult<Vec<RecentRepository>>;
+    fn list_profiles(&self) -> DomainResult<Vec<GitProfile>>;
+    fn save_profile(&self, profile: GitProfile) -> DomainResult<Vec<GitProfile>>;
+    fn delete_profile(&self, profile_id: &str) -> DomainResult<Vec<GitProfile>>;
+    fn get_repo_profile(&self, repo_path: &Path) -> DomainResult<Option<String>>;
+    fn set_repo_profile(&self, repo_path: &Path, profile_id: Option<&str>) -> DomainResult<()>;
+}
+
+/// Secure OS-native credential vault port (e.g. macOS Keychain, Windows Credential Manager, Linux Secret Service).
+pub trait SecretStorePort: Send + Sync {
+    fn set_token(&self, profile_id: &str, token: &str) -> DomainResult<()>;
+    fn get_token(&self, profile_id: &str) -> DomainResult<Option<String>>;
+    fn delete_token(&self, profile_id: &str) -> DomainResult<()>;
 }

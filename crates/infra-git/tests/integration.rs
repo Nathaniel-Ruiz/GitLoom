@@ -8,7 +8,7 @@ use application::slices::{
     staging::StagingSlice, stash::StashSlice,
 };
 use application::{ConfigStorePort, GitCommandPort, GitQueryPort};
-use domain::{DomainResult, RecentRepository, ResetMode};
+use domain::{DomainResult, GitProfile, RecentRepository, ResetMode};
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
 use std::sync::Arc;
 
@@ -19,6 +19,25 @@ impl ConfigStorePort for NoopConfig {
     }
     fn record_recent(&self, _path: &std::path::Path, _name: &str) -> DomainResult<Vec<RecentRepository>> {
         Ok(vec![])
+    }
+    fn list_profiles(&self) -> DomainResult<Vec<GitProfile>> {
+        Ok(vec![])
+    }
+    fn save_profile(&self, _profile: GitProfile) -> DomainResult<Vec<GitProfile>> {
+        Ok(vec![])
+    }
+    fn delete_profile(&self, _profile_id: &str) -> DomainResult<Vec<GitProfile>> {
+        Ok(vec![])
+    }
+    fn get_repo_profile(&self, _repo_path: &std::path::Path) -> DomainResult<Option<String>> {
+        Ok(None)
+    }
+    fn set_repo_profile(
+        &self,
+        _repo_path: &std::path::Path,
+        _profile_id: Option<&str>,
+    ) -> DomainResult<()> {
+        Ok(())
     }
 }
 
