@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use domain::{
-    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitExecutionAuth,
-    GitPreferences, GitProfile, MergeStrategy, PullStrategy, RecentRepository, RemoteInfo,
-    RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    BranchInfo, CommandOutput, CommitSummary, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
+    DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy, PullStrategy,
+    RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -100,6 +100,7 @@ pub trait GitCommandPort: Send + Sync {
         auto_stash: bool,
     ) -> DomainResult<CommandOutput>;
     fn push(&self, repo_path: &Path, auto_set_upstream: bool) -> DomainResult<CommandOutput>;
+    fn push_to_remote(&self, repo_path: &Path, remote_name: &str) -> DomainResult<CommandOutput>;
     fn apply_local_identity(
         &self,
         repo_path: &Path,
@@ -135,4 +136,14 @@ pub trait SecretStorePort: Send + Sync {
     fn set_token(&self, profile_id: &str, token: &str) -> DomainResult<()>;
     fn get_token(&self, profile_id: &str) -> DomainResult<Option<String>>;
     fn delete_token(&self, profile_id: &str) -> DomainResult<()>;
+}
+
+/// Outbound port for provisioning remote repositories via provider REST APIs (GitHub, GitLab, Bitbucket).
+pub trait RemoteHostingPort: Send + Sync {
+    fn create_repository(
+        &self,
+        profile: &GitProfile,
+        token: &str,
+        request: &CreateRemoteRepoRequest,
+    ) -> DomainResult<CreatedRemoteRepo>;
 }

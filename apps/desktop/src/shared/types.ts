@@ -30,6 +30,25 @@ export interface RemoteInfo {
   pushUrl: string;
 }
 
+export type RemoteTransport = "ssh" | "https";
+
+export interface CreateRemoteRepoRequest {
+  profileId: string;
+  name: string;
+  description: string | null;
+  private: boolean;
+  transport: RemoteTransport;
+}
+
+export interface CreatedRemoteRepo {
+  remoteName: string;
+  webUrl: string;
+  sshUrl: string;
+  httpsUrl: string;
+  selectedRemoteUrl: string;
+  pushed: boolean;
+}
+
 export type RefKind = "localBranch" | "remoteBranch" | "tag";
 
 export interface CommitRef {

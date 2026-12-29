@@ -63,7 +63,9 @@ impl ProfilesSlice {
                         "SSH key path cannot be empty for SSH authentication".into(),
                     ));
                 }
-                let _ = self.secrets.delete_token(&profile.id);
+                if let Some(tok) = raw_token.map(str::trim).filter(|t| !t.is_empty()) {
+                    self.secrets.set_token(&profile.id, tok)?;
+                }
             }
             ProfileAuthMode::HttpsToken { username } => {
                 *username = username.trim().to_string();

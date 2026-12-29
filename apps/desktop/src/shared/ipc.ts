@@ -3,6 +3,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
   CommandOutput,
+  CreateRemoteRepoRequest,
+  CreatedRemoteRepo,
   DiffFile,
   GitPreferences,
   GitProfile,
@@ -123,6 +125,28 @@ export const gitApi = {
     invoke<CommandOutput>("set_remote_url", { repoPath, name, url }),
   removeRemote: (repoPath: string, name: string) =>
     invoke<CommandOutput>("remove_remote", { repoPath, name }),
+  publishExistingRemote: (
+    repoPath: string,
+    remoteName: string,
+    remoteUrl: string,
+    profileId: string | null = null
+  ) =>
+    invoke<CreatedRemoteRepo>("publish_existing_remote", {
+      repoPath,
+      remoteName,
+      remoteUrl,
+      profileId,
+    }),
+  createAndPublishRemote: (
+    repoPath: string,
+    request: CreateRemoteRepoRequest,
+    apiToken: string | null = null
+  ) =>
+    invoke<CreatedRemoteRepo>("create_and_publish_remote", {
+      repoPath,
+      request,
+      apiToken,
+    }),
   fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
   pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
   push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),

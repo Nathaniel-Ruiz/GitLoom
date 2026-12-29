@@ -5,7 +5,7 @@ title: >-
   (GitHub/GitLab/Bitbucket) y flujo Publish Repository
 specId: SPEC-010
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-040

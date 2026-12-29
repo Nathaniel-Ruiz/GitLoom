@@ -8,10 +8,13 @@ use application::slices::{
     profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
     staging::StagingSlice, stash::StashSlice,
 };
-use application::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
+use application::{
+    ConfigStorePort, GitCommandPort, GitQueryPort, RemoteHostingPort, SecretStorePort,
+};
 use domain::{
-    DomainResult, GitPreferences, GitProfile, GitProvider, MergeStrategy, ProfileAuthMode,
-    PullStrategy, RecentRepository, ResetMode,
+    CreateRemoteRepoRequest, CreatedRemoteRepo, DomainResult, GitPreferences, GitProfile,
+    GitProvider, MergeStrategy, ProfileAuthMode, PullStrategy, RecentRepository, RemoteTransport,
+    ResetMode,
 };
 use infra_storage::JsonConfigStore;
 use std::collections::HashMap;
@@ -616,4 +619,220 @@ fn remotes_crud_gitignore_untrack_and_history_purge_roundtrip() {
     assert!(dir.join("app.rs").exists());
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+struct LocalBareHostingMock {
+    bare_root: PathBuf,
+}
+
+impl RemoteHostingPort for LocalBareHostingMock {
+    fn create_repository(
+        &self,
+        _profile: &GitProfile,
+        token: &str,
+        request: &CreateRemoteRepoRequest,
+    ) -> DomainResult<CreatedRemoteRepo> {
+        assert_eq!(token, "ghp_keychain_secret");
+        let bare_repo = self.bare_root.join(format!("{}.git", request.name));
+        fs::create_dir_all(&bare_repo).unwrap();
+        assert!(
+            Command::new("git")
+                .current_dir(&bare_repo)
+                .args(["init", "--bare"])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let url = bare_repo.to_string_lossy().to_string();
+        Ok(CreatedRemoteRepo {
+            remote_name: "origin".into(),
+            web_url: format!("https://github.com/personal/{}", request.name),
+            ssh_url: url.clone(),
+            https_url: url.clone(),
+            selected_remote_url: url,
+            pushed: false,
+        })
+    }
+}
+
+#[test]
+fn publish_repository_supports_both_client_manual_url_and_personal_api_provisioning() {
+    let base = temp_repo_dir("dual-publish");
+    let client_local = base.join("client-local");
+    let client_bare = base.join("client-remote.git");
+    let personal_local = base.join("personal-local");
+    let hosting_bares = base.join("hosted");
+    let cfg_file = base.join("publish-config.json");
+
+    fs::create_dir_all(&client_bare).unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&client_bare)
+            .args(["init", "--bare"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(cfg_file));
+    let secrets: Arc<dyn SecretStorePort> = Arc::new(InMemorySecrets::default());
+    let profiles = Arc::new(ProfilesSlice::new(config.clone(), secrets.clone()));
+    let commands: Arc<dyn GitCommandPort> =
+        Arc::new(GitCliCommandAdapter::with_auth_resolver(profiles.clone()));
+    let hosting: Arc<dyn RemoteHostingPort> = Arc::new(LocalBareHostingMock {
+        bare_root: hosting_bares,
+    });
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let remotes_slice = RemotesSlice::full(
+        queries,
+        commands.clone(),
+        config,
+        profiles.clone(),
+        secrets,
+        hosting,
+    );
+
+    // Save two profiles: one Client profile and one Personal GitHub profile with Keychain token
+    profiles
+        .save_profile(
+            GitProfile {
+                id: "client-acme".into(),
+                name: "Client Acme".into(),
+                color: "#f59e0b".into(),
+                provider: GitProvider::Custom,
+                provider_host: Some("git.acme.client".into()),
+                git_name: "Consultant Dev".into(),
+                git_email: "consultant@acme.client".into(),
+                auth_mode: ProfileAuthMode::System,
+            },
+            None,
+        )
+        .unwrap();
+
+    profiles
+        .save_profile(
+            GitProfile {
+                id: "personal-gh".into(),
+                name: "Personal GitHub".into(),
+                color: "#22c55e".into(),
+                provider: GitProvider::GitHub,
+                provider_host: None,
+                git_name: "Nathaniel Personal".into(),
+                git_email: "nathaniel@personal.dev".into(),
+                auth_mode: ProfileAuthMode::HttpsToken {
+                    username: "x-access-token".into(),
+                },
+            },
+            Some("ghp_keychain_secret"),
+        )
+        .unwrap();
+
+    // Case A (Client): Work locally first with no remote, then connect client URL & push in 1 step
+    repo_slice
+        .init_and_open(&client_local, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&client_local)
+            .args(["config", "user.name", "Local Draft"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&client_local)
+            .args(["config", "user.email", "draft@local"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&client_local)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    fs::write(client_local.join("deliverable.txt"), "v1\n").unwrap();
+    staging_slice.stage_all(&client_local).unwrap();
+    staging_slice
+        .commit(&client_local, "feat: initial client work")
+        .unwrap();
+
+    let client_published = remotes_slice
+        .publish_to_existing_url(
+            &client_local,
+            "origin",
+            &client_bare.to_string_lossy(),
+            Some("client-acme"),
+        )
+        .unwrap();
+    assert!(client_published.pushed);
+    assert_eq!(
+        profiles
+            .active_profile_for_repo(&client_local)
+            .unwrap()
+            .unwrap()
+            .id,
+        "client-acme"
+    );
+    let client_snap = repo_slice.snapshot(&client_local, 20).unwrap();
+    assert_eq!(client_snap.remotes[0].name, "origin");
+    assert_eq!(
+        client_snap.branches[0].upstream.as_deref(),
+        Some("origin/main")
+    );
+
+    // Case B (Personal): Init local repo, commit, then 1-click API create + origin bind + push
+    repo_slice
+        .init_and_open(&personal_local, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&personal_local)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    profiles
+        .assign_repo_profile_and_sync(&personal_local, Some("personal-gh"), &*commands)
+        .unwrap();
+    fs::write(personal_local.join("lib.rs"), "pub fn hello() {}\n").unwrap();
+    staging_slice.stage_all(&personal_local).unwrap();
+    staging_slice
+        .commit(&personal_local, "feat: start personal crate")
+        .unwrap();
+
+    let personal_published = remotes_slice
+        .create_and_publish_repo(
+            &personal_local,
+            CreateRemoteRepoRequest {
+                profile_id: "personal-gh".into(),
+                name: "awesome-rust-tool".into(),
+                description: Some("Built with GitLoom".into()),
+                private: true,
+                transport: RemoteTransport::Ssh,
+            },
+            None,
+        )
+        .unwrap();
+    assert!(personal_published.pushed);
+    assert_eq!(
+        personal_published.web_url,
+        "https://github.com/personal/awesome-rust-tool"
+    );
+    let personal_snap = repo_slice.snapshot(&personal_local, 20).unwrap();
+    assert_eq!(personal_snap.remotes[0].name, "origin");
+    assert_eq!(
+        personal_snap.branches[0].upstream.as_deref(),
+        Some("origin/main")
+    );
+
+    let _ = fs::remove_dir_all(&base);
 }

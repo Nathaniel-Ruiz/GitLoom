@@ -637,6 +637,10 @@ impl GitCommandPort for GitCliCommandAdapter {
         self.run_git_remote(repo_path, &["push"])
     }
 
+    fn push_to_remote(&self, repo_path: &Path, remote_name: &str) -> DomainResult<CommandOutput> {
+        self.run_git_remote(repo_path, &["push", "--set-upstream", remote_name, "HEAD"])
+    }
+
     fn apply_local_identity(
         &self,
         repo_path: &Path,

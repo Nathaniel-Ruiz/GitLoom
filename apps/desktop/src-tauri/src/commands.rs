@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    CommandOutput, CommitGraph, DiffFile, GitPreferences, GitProfile, RecentRepository, ResetMode,
+    CommandOutput, CommitGraph, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
+    GitPreferences, GitProfile, RecentRepository, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -378,6 +379,35 @@ pub fn remove_remote(
 ) -> CmdResult<CommandOutput> {
     let path = PathBuf::from(repo_path);
     state.remotes.remove_remote(&path, &name).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn publish_existing_remote(
+    state: State<'_, AppState>,
+    repo_path: String,
+    remote_name: String,
+    remote_url: String,
+    profile_id: Option<String>,
+) -> CmdResult<CreatedRemoteRepo> {
+    let path = PathBuf::from(repo_path);
+    state
+        .remotes
+        .publish_to_existing_url(&path, &remote_name, &remote_url, profile_id.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn create_and_publish_remote(
+    state: State<'_, AppState>,
+    repo_path: String,
+    request: CreateRemoteRepoRequest,
+    api_token: Option<String>,
+) -> CmdResult<CreatedRemoteRepo> {
+    let path = PathBuf::from(repo_path);
+    state
+        .remotes
+        .create_and_publish_repo(&path, request, api_token.as_deref())
+        .map_err(map_err)
 }
 
 #[tauri::command]

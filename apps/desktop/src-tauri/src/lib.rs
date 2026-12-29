@@ -51,6 +51,8 @@ pub fn run() {
             commands::add_remote,
             commands::set_remote_url,
             commands::remove_remote,
+            commands::publish_existing_remote,
+            commands::create_and_publish_remote,
             commands::git_fetch,
             commands::git_pull,
             commands::git_push,

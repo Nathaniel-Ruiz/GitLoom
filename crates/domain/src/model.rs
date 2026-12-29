@@ -40,6 +40,36 @@ pub struct RemoteInfo {
     pub push_url: String,
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RemoteTransport {
+    #[default]
+    Ssh,
+    Https,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateRemoteRepoRequest {
+    pub profile_id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub private: bool,
+    #[serde(default)]
+    pub transport: RemoteTransport,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedRemoteRepo {
+    pub remote_name: String,
+    pub web_url: String,
+    pub ssh_url: String,
+    pub https_url: String,
+    pub selected_remote_url: String,
+    pub pushed: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CommitRef {
