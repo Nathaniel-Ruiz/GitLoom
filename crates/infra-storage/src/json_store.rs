@@ -5,7 +5,9 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::ConfigStorePort;
-use domain::{DomainError, DomainResult, GitPreferences, GitProfile, RecentRepository};
+use domain::{
+    AiModelTier, DomainError, DomainResult, GitPreferences, GitProfile, RecentRepository,
+};
 use serde::{Deserialize, Serialize};
 
 const MAX_RECENT: usize = 12;
@@ -20,6 +22,8 @@ struct StoredConfig {
     repo_profiles: HashMap<String, String>,
     #[serde(default)]
     preferences: GitPreferences,
+    #[serde(default)]
+    preferred_ai_tier: AiModelTier,
 }
 
 pub struct JsonConfigStore {
@@ -156,6 +160,20 @@ impl ConfigStorePort for JsonConfigStore {
         self.write_unlocked(&config)?;
         Ok(preferences)
     }
+
+    fn load_preferred_ai_tier(&self) -> DomainResult<AiModelTier> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let config = self.read_unlocked()?;
+        Ok(config.preferred_ai_tier)
+    }
+
+    fn save_preferred_ai_tier(&self, tier: AiModelTier) -> DomainResult<AiModelTier> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = self.read_unlocked().unwrap_or_default();
+        config.preferred_ai_tier = tier;
+        self.write_unlocked(&config)?;
+        Ok(tier)
+    }
 }
 
 #[cfg(test)]
@@ -179,6 +197,14 @@ mod tests {
         assert_eq!(
             store.load_preferences().unwrap().default_branch_name,
             "main"
+        );
+        assert_eq!(store.load_preferred_ai_tier().unwrap(), AiModelTier::Light);
+        store
+            .save_preferred_ai_tier(AiModelTier::Ultralight)
+            .unwrap();
+        assert_eq!(
+            store.load_preferred_ai_tier().unwrap(),
+            AiModelTier::Ultralight
         );
 
         let profile = GitProfile {
