@@ -5,7 +5,7 @@ title: >-
   AiAssistantPort
 specId: SPEC-006
 assignedBrain: developer
-status: passed
+status: pending
 testCommand: cargo test --offline -p domain -p application
 dependencies: []
 ---

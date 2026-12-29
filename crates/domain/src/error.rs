@@ -18,7 +18,4 @@ pub enum DomainError {
 
     #[error("Storage error: {0}")]
     Storage(String),
-
-    #[error("AI engine error: {0}")]
-    AiError(String),
 }

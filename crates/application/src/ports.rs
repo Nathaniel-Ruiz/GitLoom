@@ -1,8 +1,7 @@
 use std::path::Path;
 
 use domain::{
-    AiModelTier, AiRuntimeStatus, BranchInfo, CommandOutput, CommitSummary, ConflictBlock,
-    ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
+    BranchInfo, CommandOutput, CommitSummary, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
     DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy, PullStrategy,
     RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
@@ -130,12 +129,6 @@ pub trait ConfigStorePort: Send + Sync {
     fn save_preferences(&self, preferences: GitPreferences) -> DomainResult<GitPreferences> {
         Ok(preferences)
     }
-    fn load_preferred_ai_tier(&self) -> DomainResult<AiModelTier> {
-        Ok(AiModelTier::default())
-    }
-    fn save_preferred_ai_tier(&self, tier: AiModelTier) -> DomainResult<AiModelTier> {
-        Ok(tier)
-    }
 }
 
 /// Secure OS-native credential vault port (e.g. macOS Keychain, Windows Credential Manager, Linux Secret Service).
@@ -153,33 +146,4 @@ pub trait RemoteHostingPort: Send + Sync {
         token: &str,
         request: &CreateRemoteRepoRequest,
     ) -> DomainResult<CreatedRemoteRepo>;
-}
-
-/// Outbound port for reading and writing working-tree files inside a repository safely.
-pub trait RepoFilePort: Send + Sync {
-    fn read_repo_file(&self, repo_path: &Path, relative_path: &str) -> DomainResult<String>;
-    fn write_repo_file(
-        &self,
-        repo_path: &Path,
-        relative_path: &str,
-        content: &str,
-    ) -> DomainResult<()>;
-}
-
-/// Outbound port for the 100% local on-demand `llama-server` AI sidecar speaking OpenAI Chat Completions.
-pub trait AiAssistantPort: Send + Sync {
-    fn status(&self) -> DomainResult<AiRuntimeStatus>;
-    fn set_preferred_tier(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
-    fn download_model(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
-    fn stop_engine(&self) -> DomainResult<AiRuntimeStatus>;
-    fn generate_commit_message(
-        &self,
-        staged_diff_excerpt: &str,
-        branch_name: Option<&str>,
-    ) -> DomainResult<String>;
-    fn suggest_conflict_resolution(
-        &self,
-        file_path: &str,
-        block: &ConflictBlock,
-    ) -> DomainResult<ConflictResolutionSuggestion>;
 }
