@@ -1,5 +1,7 @@
+pub mod ai;
 pub mod branches;
 pub mod commits;
+pub mod conflicts;
 pub mod diff;
 pub mod graph;
 pub mod preferences;
