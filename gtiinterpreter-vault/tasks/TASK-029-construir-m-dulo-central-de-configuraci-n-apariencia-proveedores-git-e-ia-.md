@@ -5,7 +5,7 @@ title: >-
   Proveedores Git e IA)
 specId: SPEC-007
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-020

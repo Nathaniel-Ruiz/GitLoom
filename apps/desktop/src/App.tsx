@@ -8,7 +8,9 @@ import {
   Copy,
   FolderGit2,
   FolderOpen,
+  FolderPlus,
   GitBranchPlus,
+  GitCompareArrows,
   GitMerge,
   GitPullRequestArrow,
   Link2Off,
@@ -16,6 +18,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Settings,
   CloudDownload,
   UserCog,
   X,
@@ -24,7 +27,10 @@ import logoUrl from "./assets/logo.png";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
-import { ProfilesModal } from "./features/profiles/ProfilesModal";
+import {
+  SettingsModal,
+  type SettingsTabId,
+} from "./features/settings/SettingsModal";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
@@ -36,11 +42,21 @@ import type {
   CommitSummary,
   DiffFile,
   FileChange,
+  GitPreferences,
   GitProfile,
   RecentRepository,
   RepoSnapshot,
   StashEntry,
 } from "./shared/types";
+
+const DEFAULT_GIT_PREFERENCES: GitPreferences = {
+  defaultBranchName: "main",
+  pullStrategy: "merge",
+  mergeStrategy: "default",
+  autoPruneOnFetch: true,
+  autoSetUpstreamOnPush: true,
+  autoStash: true,
+};
 
 const DEFAULT_SIDEBAR_WIDTH = 240;
 const MIN_SIDEBAR_WIDTH = 180;
@@ -112,12 +128,14 @@ export function App() {
   const dropStashDialogRef = useRef<HTMLDialogElement>(null);
   const hardResetDialogRef = useRef<HTMLDialogElement>(null);
   const stashSwitchDialogRef = useRef<HTMLDialogElement>(null);
+  const initRepoDialogRef = useRef<HTMLDialogElement>(null);
   const branchTitleId = useId();
   const discardTitleId = useId();
   const stashTitleId = useId();
   const dropStashTitleId = useId();
   const hardResetTitleId = useId();
   const stashSwitchTitleId = useId();
+  const initRepoTitleId = useId();
   const [newBranchName, setNewBranchName] = useState("");
   const [checkoutNewBranch, setCheckoutNewBranch] = useState(true);
   const [branchStartPoint, setBranchStartPoint] = useState<CommitSummary | null>(null);
@@ -133,7 +151,14 @@ export function App() {
   const [popAfterSwitch, setPopAfterSwitch] = useState(false);
   const [profiles, setProfiles] = useState<GitProfile[]>([]);
   const [activeProfile, setActiveProfile] = useState<GitProfile | null>(null);
-  const [profilesModalOpen, setProfilesModalOpen] = useState(false);
+  const [gitPreferences, setGitPreferences] = useState<GitPreferences>(
+    DEFAULT_GIT_PREFERENCES
+  );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>("appearance");
+  const [initFolderPath, setInitFolderPath] = useState("");
+  const [initBranchName, setInitBranchName] = useState("main");
+  const [initProfileId, setInitProfileId] = useState("");
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -168,6 +193,20 @@ export function App() {
     }
   }, []);
 
+  const loadPreferences = useCallback(async () => {
+    try {
+      const prefs = await gitApi.getGitPreferences();
+      setGitPreferences(prefs);
+    } catch {
+      // Ignore outside Tauri preview
+    }
+  }, []);
+
+  const openSettings = useCallback((tab: SettingsTabId = "appearance") => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  }, []);
+
   useEffect(() => {
     try {
       window.localStorage.setItem("gitloom.sidebarWidth", String(sidebarWidth));
@@ -187,7 +226,8 @@ export function App() {
   useEffect(() => {
     void loadRecent();
     void loadProfiles();
-  }, [loadRecent, loadProfiles]);
+    void loadPreferences();
+  }, [loadRecent, loadProfiles, loadPreferences]);
 
   const activeRepoPath = snapshot?.summary.path ?? null;
 
@@ -326,6 +366,57 @@ export function App() {
     }
   };
 
+  const openInitRepoModal = () => {
+    setInitFolderPath("");
+    setInitBranchName(gitPreferences.defaultBranchName || "main");
+    setInitProfileId("");
+    initRepoDialogRef.current?.showModal();
+  };
+
+  const handlePickInitFolder = async () => {
+    try {
+      const picked = await gitApi.pickInitFolder();
+      if (picked) {
+        setInitFolderPath(picked);
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleInitRepository = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetPath = initFolderPath.trim();
+    const branch = initBranchName.trim() || gitPreferences.defaultBranchName || "main";
+    if (!targetPath) return;
+
+    setBusy(true);
+    setNotice(null);
+    try {
+      const snap = await gitApi.initRepository(targetPath, branch);
+      let assignedProfile: GitProfile | null = null;
+      if (initProfileId) {
+        assignedProfile = await gitApi.assignRepoProfile(
+          snap.summary.path,
+          initProfileId
+        );
+      }
+      initRepoDialogRef.current?.close();
+      setSnapshot(snap);
+      setActiveProfile(assignedProfile);
+      setWorkingTreeSelected(true);
+      setSelectedOid(null);
+      setSelectedFile(null);
+      setDiffFiles([]);
+      await Promise.all([loadRecent(), loadProfiles()]);
+      showOk(`Initialized repository "${snap.summary.name}" on branch "${branch}"`);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSelectCommit = async (oid: string) => {
     if (!snapshot) return;
     setWorkingTreeSelected(false);
@@ -383,13 +474,19 @@ export function App() {
     branchDialogRef.current?.showModal();
   }, []);
 
-  // Global desktop keyboard shortcuts: ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
+  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
   useEffect(() => {
-    if (!snapshot) return;
-
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
       if (document.querySelector("dialog[open]")) return;
+
+      if (e.key === ",") {
+        e.preventDefault();
+        openSettings("appearance");
+        return;
+      }
+
+      if (!snapshot) return;
 
       const key = e.key.toLowerCase();
       if (key === "r") {
@@ -411,7 +508,7 @@ export function App() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [snapshot, refreshRepo, openBranchModal]);
+  }, [snapshot, refreshRepo, openBranchModal, openSettings]);
 
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -635,38 +732,61 @@ export function App() {
               </div>
             </div>
 
-            <div
-              role="group"
-              aria-label="Visual theme"
-              className="inline-flex overflow-hidden rounded-lg border border-border-subtle bg-surface-0 p-0.5 text-[11px]"
-            >
-              {THEME_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={theme === opt.id}
-                  onClick={() => setTheme(opt.id)}
-                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
-                    theme === opt.id
-                      ? "bg-surface-3 text-tx-primary shadow-xs"
-                      : "text-tx-muted hover:text-tx-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Visual theme"
+                className="inline-flex overflow-hidden rounded-lg border border-border-subtle bg-surface-0 p-0.5 text-[11px]"
+              >
+                {THEME_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={theme === opt.id}
+                    onClick={() => setTheme(opt.id)}
+                    className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                      theme === opt.id
+                        ? "bg-surface-3 text-tx-primary shadow-xs"
+                        : "text-tx-muted hover:text-tx-primary"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => openSettings("appearance")}
+                aria-label="Open Settings"
+                title="Settings (⌘,)"
+                className="rounded-lg border border-border-subtle bg-surface-0 p-1.5 text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handlePickFolder}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
-          >
-            <FolderOpen className="h-4 w-4" />
-            Open Local Repository
-          </button>
+          <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handlePickFolder}
+              className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Open Local Repository
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={openInitRepoModal}
+              className="flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-3 px-4 py-3 text-xs font-semibold text-tx-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
+            >
+              <FolderPlus className="h-4 w-4 text-[var(--accent-emerald-fg)]" />
+              Init New Repository
+            </button>
+          </div>
 
           <form
             onSubmit={(e) => {
@@ -696,15 +816,15 @@ export function App() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => setProfilesModalOpen(true)}
+            onClick={() => openSettings("providers")}
             className="mt-3 flex w-full items-center justify-between rounded-xl border border-border-subtle bg-surface-2 px-3.5 py-2.5 text-xs font-medium text-tx-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <UserCog className="h-4 w-4 text-[var(--accent-sky-fg)]" />
-              Manage Git Profiles &amp; Identities
+              Git Providers, Profiles &amp; Workflow Settings
             </span>
             <span className="rounded-full bg-surface-0 px-2 py-0.5 text-[10px] text-tx-muted">
-              {profiles.length} saved
+              {profiles.length} profiles · {gitPreferences.defaultBranchName}
             </span>
           </button>
 
@@ -742,14 +862,124 @@ export function App() {
           )}
         </div>
 
-        <ProfilesModal
-          open={profilesModalOpen}
+        {/* Native <dialog>: Init New Repository */}
+        <dialog
+          ref={initRepoDialogRef}
+          aria-labelledby={initRepoTitleId}
+          className="w-full max-w-md"
+        >
+          <form onSubmit={(e) => void handleInitRepository(e)} className="space-y-4 p-5">
+            <h1 id={initRepoTitleId} className="text-sm font-semibold text-tx-primary">
+              Initialize New Git Repository
+            </h1>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="init-repo-folder"
+                className="block text-xs font-medium text-tx-secondary"
+              >
+                Target folder
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="init-repo-folder"
+                  name="initFolderPath"
+                  type="text"
+                  required
+                  autoFocus
+                  value={initFolderPath}
+                  onChange={(e) => setInitFolderPath(e.target.value)}
+                  placeholder="/Users/you/Projects/new-project"
+                  className="min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-0 px-3 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handlePickInitFolder()}
+                  className="shrink-0 rounded-lg border border-border-strong bg-surface-3 px-3 py-1.5 text-xs font-medium text-tx-primary hover:bg-surface-hover"
+                >
+                  Browse...
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="init-repo-branch"
+                  className="block text-xs font-medium text-tx-secondary"
+                >
+                  Initial branch (<code className="font-mono-code">git init -b</code>)
+                </label>
+                <input
+                  id="init-repo-branch"
+                  name="initBranchName"
+                  type="text"
+                  required
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={initBranchName}
+                  onChange={(e) => setInitBranchName(e.target.value)}
+                  placeholder={gitPreferences.defaultBranchName}
+                  className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="init-repo-profile"
+                  className="block text-xs font-medium text-tx-secondary"
+                >
+                  Bind Git profile (optional)
+                </label>
+                <select
+                  id="init-repo-profile"
+                  name="initProfileId"
+                  value={initProfileId}
+                  onChange={(e) => setInitProfileId(e.target.value)}
+                  className="w-full rounded-lg border border-border-subtle bg-surface-0 px-2.5 py-1.5 text-xs text-tx-primary focus:border-emerald-500/60 focus:outline-none"
+                >
+                  <option value="">Default Git Config</option>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.gitEmail})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => initRepoDialogRef.current?.close()}
+                className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busy || !initFolderPath.trim()}
+                className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                Initialize Repository
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <SettingsModal
+          open={settingsOpen}
+          initialTab={settingsTab}
+          theme={theme}
+          onChangeTheme={setTheme}
+          preferences={gitPreferences}
+          onPreferencesSaved={setGitPreferences}
           profiles={profiles}
           activeRepoPath={null}
           activeRepoName={null}
           activeRepoProfile={null}
           busy={busy}
-          onClose={() => setProfilesModalOpen(false)}
+          onClose={() => setSettingsOpen(false)}
           onProfilesChanged={(nextProfiles) => setProfiles(nextProfiles)}
           onAssignRepoProfile={async () => {}}
           onNotify={(kind, text) => setNotice({ kind, text })}
@@ -941,6 +1171,16 @@ export function App() {
             <span className="hidden text-[11px] font-medium xl:inline">
               {THEME_OPTIONS.find((o) => o.id === theme)?.label}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openSettings("appearance")}
+            aria-label="Open Settings"
+            title="Settings (⌘,)"
+            className="rounded-lg border border-border-subtle bg-surface-2 p-1.5 text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
+          >
+            <Settings className="h-3.5 w-3.5" />
           </button>
         </div>
       </header>
@@ -1510,6 +1750,26 @@ export function App() {
                         `Merged "${ctxMenu.branch.name}" into ${snapshot.summary.currentBranch}`
                       ),
                   },
+                  {
+                    id: "rebase",
+                    label: `Rebase ${
+                      snapshot.summary.currentBranch ?? "HEAD"
+                    } onto "${ctxMenu.branch.name}"`,
+                    icon: <GitCompareArrows className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />,
+                    disabled:
+                      busy ||
+                      ctxMenu.branch.isHead ||
+                      !snapshot.summary.currentBranch,
+                    onSelect: () =>
+                      void runMutation(
+                        () =>
+                          gitApi.rebaseBranch(
+                            snapshot.summary.path,
+                            ctxMenu.branch.name
+                          ),
+                        `Rebased ${snapshot.summary.currentBranch} onto "${ctxMenu.branch.name}"`
+                      ),
+                  },
                   { kind: "separator", id: "sep-branch-copy" },
                   {
                     id: "copy-branch",
@@ -1557,41 +1817,55 @@ export function App() {
                     { kind: "separator", id: "sep-profile-manage" },
                     {
                       id: "profile-manage",
-                      label: "Manage Git Profiles...",
+                      label: "Manage Git Profiles & Providers...",
                       icon: <UserCog className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />,
-                      onSelect: () => setProfilesModalOpen(true),
+                      onSelect: () => openSettings("providers"),
                     },
                   ] satisfies ContextMenuEntry[])
                 : ctxMenu?.kind === "theme"
-                  ? (THEME_OPTIONS.map((opt) => ({
-                      id: `theme-${opt.id}`,
-                      label: `${opt.label} — ${opt.description}`,
-                      icon:
-                        theme === opt.id ? (
-                          <Check className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
-                        ) : (
-                          <span
-                            className="inline-block h-3 w-3 rounded-full border"
-                            style={{
-                              backgroundColor: opt.previewBg,
-                              borderColor: opt.previewBorder,
-                            }}
-                          />
-                        ),
-                      onSelect: () => setTheme(opt.id),
-                    })) satisfies ContextMenuEntry[])
+                  ? ([
+                      ...THEME_OPTIONS.map((opt) => ({
+                        id: `theme-${opt.id}`,
+                        label: `${opt.label} — ${opt.description}`,
+                        icon:
+                          theme === opt.id ? (
+                            <Check className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+                          ) : (
+                            <span
+                              className="inline-block h-3 w-3 rounded-full border"
+                              style={{
+                                backgroundColor: opt.previewBg,
+                                borderColor: opt.previewBorder,
+                              }}
+                            />
+                          ),
+                        onSelect: () => setTheme(opt.id),
+                      })),
+                      { kind: "separator" as const, id: "sep-theme-settings" },
+                      {
+                        id: "open-settings",
+                        label: "Open Settings (⌘,)...",
+                        icon: <Settings className="h-3.5 w-3.5 text-tx-muted" />,
+                        onSelect: () => openSettings("appearance"),
+                      },
+                    ] satisfies ContextMenuEntry[])
                   : []
         }
       />
 
-      <ProfilesModal
-        open={profilesModalOpen}
+      <SettingsModal
+        open={settingsOpen}
+        initialTab={settingsTab}
+        theme={theme}
+        onChangeTheme={setTheme}
+        preferences={gitPreferences}
+        onPreferencesSaved={setGitPreferences}
         profiles={profiles}
         activeRepoPath={snapshot.summary.path}
         activeRepoName={snapshot.summary.name}
         activeRepoProfile={activeProfile}
         busy={busy}
-        onClose={() => setProfilesModalOpen(false)}
+        onClose={() => setSettingsOpen(false)}
         onProfilesChanged={(nextProfiles, nextActiveProfile) => {
           setProfiles(nextProfiles);
           setActiveProfile(nextActiveProfile);
