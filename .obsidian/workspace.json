@@ -193,6 +193,11 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/tasks/TASK-043-documentar-cierre-de-etapa-10-y-control-del-proyecto-publicaci-n-remota-e-higiene-de-historial-.md",
+    "gtiinterpreter-vault/tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md",
+    "gtiinterpreter-vault/tasks/TASK-041-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-publish-repository.md",
+    "gtiinterpreter-vault/tasks/TASK-040-implementar-gesti-n-de-remotes-gitignore-untrack-y-purga-de-historial-en-backend-e-ipc.md",
+    "gtiinterpreter-vault/specs/SPEC-010-etapa-10-publicaci-n-remota-url-manual-creaci-n-api-e-higiene-de-archivos-gitignore-y-purga-de-historial-.md",
     "gtiinterpreter-vault/changes/CHANGE-020-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css-carga-sin-fouc-y-migraci-n-de-toda-la-ui-task-028-.md",
     "apps/desktop/dist/assets/index-Bxujm-MU.js",
     "apps/desktop/dist/assets/index-By0TekNj.css",
@@ -224,11 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md",
     "gtiinterpreter-vault/tasks/TASK-029-construir-m-dulo-central-de-configuraci-n-apariencia-proveedores-git-e-ia-.md",
     "gtiinterpreter-vault/tasks/TASK-028-implementar-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css.md",
-    "gtiinterpreter-vault/specs/SPEC-007-etapa-7-m-dulo-de-configuraci-n-proveedores-git-y-sistema-de-temas-oscuro-gris-y-claro-.md",
-    "gtiinterpreter-vault/tasks/TASK-027-documentar-cierre-de-etapa-6-y-control-del-proyecto-ia-local-sidecar-y-conflictos-.md",
-    "gtiinterpreter-vault/tasks/TASK-026-construir-conflictresolverview-con-acciones-r-pidas-y-suggest-ai-merge.md",
-    "gtiinterpreter-vault/tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md",
-    "gtiinterpreter-vault/tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]
