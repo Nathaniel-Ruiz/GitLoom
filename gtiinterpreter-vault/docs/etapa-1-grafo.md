@@ -1,4 +1,4 @@
-# Etapa 1 — Grafo de Commits estilo GitKraken (`SPEC-001`)
+# Etapa 1 — Grafo de Commits (`SPEC-001`)
 
 Documento de cierre técnico y auditoría de trazabilidad correspondiente a la **Etapa 1** de **GitLoom**.
 
@@ -72,6 +72,6 @@ La vista se estructura en **3 columnas alineadas por fila (`ROW_HEIGHT = 34px`)*
 | Tarea | ChangeSet | Alcance | Verificación | Estado |
 | :--- | :--- | :--- | :--- | :---: |
 | `TASK-001` | `CHANGE-001` | `has_incoming` en `domain/src/graph.rs` + 3 tests unitarios + `types.ts` | `cargo test --offline -p domain` (3/3) | ✅ |
-| `TASK-002` | `CHANGE-002` | Rediseño estilo GitKraken (refs, línea guía, avatares, codos 90°, barra de color) | `pnpm --dir apps/desktop build` | ✅ |
+| `TASK-002` | `CHANGE-002` | Rediseño (refs, línea guía, avatares, codos 90°, barra de color) | `pnpm --dir apps/desktop build` | ✅ |
 | `TASK-003` | `CHANGE-003` | Virtual scrolling (`34px`, overscan 12) + scroll horizontal independiente | `anvil_run_harness` (`exitCode: 0`) | ✅ |
 | `TASK-014` | `CHANGE-004` | Documentación técnica de Etapa 1, roadmap y cierre de `SPEC-001` | `anvil_run_harness` | ✅ |
