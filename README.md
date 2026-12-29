@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./apps/desktop/src/assets/logo.png" alt="GitLoom logo" width="120" /> 
+</p>
+
 # GitLoom
 
 Personal, lightweight Git desktop client built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS v4**.
