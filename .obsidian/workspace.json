@@ -205,7 +205,6 @@
     "target/debug/build/application/5a72dd16d3ffe2aa/out/application-5a72dd16d3ffe2aa.73xgovmxo3o44kcbbhcpjabag.0xsj4x5.rcgu.o",
     "target/debug/build/application/5a72dd16d3ffe2aa/out/application-5a72dd16d3ffe2aa.aarmd2ux23dar4va1o7s1n1oc.0xsj4x5.rcgu.o",
     "gtiinterpreter-vault/changes/CHANGE-028-definir-cat-logo-ia-local-1-5b-0-5b-parser-puro-de-conflictos-puertos-aiassistantport-repofileport-y-slices-aislice-conflictsslice-task-023-.md",
-<<<<<<< Updated upstream
     "crates/infra-git/src/repo_files.rs",
     "crates/domain/src/conflict.rs",
     "crates/domain/src/ai.rs",
@@ -216,8 +215,6 @@
     "target/debug/incremental/gitloom_desktop-2dbn1nw8ip88d/s-hpjb7yg0c7-1argvj5-73v7hekdquvkipm50zx4htaqo/e6eu5xz7lf0tfohkhwum4zh9s.o",
     "target/debug/incremental/gitloom_desktop-2dbn1nw8ip88d/s-hpjb7yg0c7-1argvj5-73v7hekdquvkipm50zx4htaqo/dep-graph.bin",
     "target/debug/incremental/gitloom_desktop-2dbn1nw8ip88d/s-hpjb7yg0c7-1argvj5-73v7hekdquvkipm50zx4htaqo/628xgz09t1bkwfy9p2x33djc3.o",
-=======
->>>>>>> Stashed changes
     "gtiinterpreter-vault/changes/CHANGE-027-documentar-cierre-de-etapa-10-publicaci-n-remota-e-higiene-gitignore-historial-y-cerrar-spec-010-task-043-.md",
     "gtiinterpreter-vault/docs/etapa-10-publicacion-e-higiene.md",
     "gtiinterpreter-vault/changes/CHANGE-026-construir-publishrepomodal-url-manual-api-purgehistorymodal-gestor-de-remotes-en-sidebar-y-acciones-gitignore-en-stagingpanel-task-042-.md",
