@@ -1,6 +1,6 @@
 ---
 id: SPEC-001
-title: Etapa 1 — Grafo de Commits estilo GitKraken
+title: Etapa 1 — Grafo de Commits
 status: completed
 version: 1.0.0
 author: Architect Brain
@@ -18,7 +18,7 @@ acceptanceCriteria:
     correspondiente.
   - >-
     Cada nodo de commit renderiza las iniciales del autor dentro de un avatar
-    circular del color del carril, con curvas redondeadas a 90° estilo GitKraken
+    circular del color del carril, con curvas redondeadas a 90°
     y barra vertical de color separando grafo y descripción.
   - >-
     El grafo soporta scroll horizontal independiente cuando hay múltiples ramas
@@ -34,7 +34,7 @@ tags:
   - ui
 ---
 ## Objetivo
-Evolucionar el grafo de commits v1 de **GitLoom** hacia una visualización de alta legibilidad estilo **GitKraken**, manteniendo la separación estricta entre cálculo puro en `crates/domain` y renderizado en `apps/desktop/src/features/graph/`.
+Evolucionar el grafo de commits v1 de **GitLoom** hacia una visualización de alta legibilidad, manteniendo la separación estricta entre cálculo puro en `crates/domain` y renderizado en `apps/desktop/src/features/graph/`.
 
 ## Arquitectura Hexagonal & Contratos
 - **Dominio (`crates/domain/src/graph.rs`):**
