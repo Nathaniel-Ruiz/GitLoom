@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `27 / 43 tareas` (63%) · **En curso:** `0` · **Pendientes:** `16` · **Specs:** `6 completadas · 4 aprobadas · 0 draft` · **Último cambio:** `CHANGE-027`
+> **Progreso:** `28 / 43 tareas` (65%) · **En curso:** `0` · **Pendientes:** `15` · **Specs:** `6 completadas · 4 aprobadas · 0 draft` · **Último cambio:** `CHANGE-028`
 
 ---
 
@@ -11,11 +11,10 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (16)
+### 📥 Pendiente / Backlog (15)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
-- [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) — Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort (`SPEC-006` · `🧠 developer`)
 - [**TASK-024**](tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md) — Implementar crates/infra-ai con Sidecar llama-server On-Demand y descarga interna (`SPEC-006` · `🧠 developer`)
 - [**TASK-025**](tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md) — Integrar selector interno de modelos (1.5B/0.5B) y botón ✨ AI Commit en StagingPanel (`SPEC-006` · `🧠 developer`)
 - [**TASK-026**](tasks/TASK-026-construir-conflictresolverview-con-acciones-r-pidas-y-suggest-ai-merge.md) — Construir ConflictResolverView con acciones rápidas y ✨ Suggest AI Merge (`SPEC-006` · `🧠 developer`)
@@ -29,7 +28,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
 - [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
 
-### ✅ Completadas (27)
+### ✅ Completadas (28)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -49,6 +48,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-020**](tasks/TASK-020-inyectar-identidad-git-ssh-y-git-askpass-ef-mero-en-infra-git-y-tauri-ipc.md) — Inyectar identidad Git, SSH y GIT_ASKPASS efímero en infra-git y Tauri IPC (`SPEC-005` · `🧠 developer`)
 - [**TASK-021**](tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md) — Construir selector de Perfil por repo y ProfilesModal en React (`SPEC-005` · `🧠 developer`)
 - [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) — Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) (`SPEC-005` · `🧠 documenter`)
+- [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) — Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort (`SPEC-006` · `🧠 developer`)
 - [**TASK-028**](tasks/TASK-028-implementar-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css.md) — Implementar motor de 3 temas visuales (Oscuro, Gris y Claro) con Design Tokens CSS (`SPEC-007` · `🧠 developer`)
 - [**TASK-029**](tasks/TASK-029-construir-m-dulo-central-de-configuraci-n-apariencia-proveedores-git-e-ia-.md) — Construir Módulo Central de Configuración (Apariencia, Git & Flujo, Proveedores Git e IA) (`SPEC-007` · `🧠 developer`)
 - [**TASK-030**](tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md) — Documentar cierre de Etapa 7 y control del proyecto (Configuración y 3 Temas) (`SPEC-007` · `🧠 documenter`)
@@ -64,7 +64,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 
 | ID | Título | Estado | Cerebro | Dependencias | Tareas Asociadas |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [**SPEC-001**](specs/SPEC-001-etapa-1-grafo-de-commits-estilo-gitkraken.md) | Etapa 1 — Grafo de Commits estilo GitKraken | ✅ `completed` | `architect` | — | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-014` |
+| [**SPEC-001**](specs/SPEC-001-etapa-1-grafo-de-commits-estilo-gitkraken.md) | Etapa 1 — Grafo de Commits | ✅ `completed` | `architect` | — | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-014` |
 | [**SPEC-002**](specs/SPEC-002-etapa-2-operaciones-diarias-completas-merge-stash-context-menu-y-hunks-.md) | Etapa 2 — Operaciones Diarias Completas (Merge, Stash, Context Menu y Hunks) | ✅ `completed` | `architect` | — | `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-015`, `TASK-018` |
 | [**SPEC-003**](specs/SPEC-003-etapa-3-file-watcher-autom-tico-layout-redimensionable-y-diff-avanzado.md) | Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado | ✅ `completed` | `architect` | — | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-016` |
 | [**SPEC-004**](specs/SPEC-004-etapa-4-empaquetado-y-distribuci-n-personal-en-macos.md) | Etapa 4 — Empaquetado y Distribución Multiplataforma (macOS, Windows y Linux) | 📋 `approved` | `architect` | `SPEC-001`, `SPEC-002`, `SPEC-003`, `SPEC-005`, `SPEC-006`, `SPEC-007`, `SPEC-008`, `SPEC-009`, `SPEC-010` | `TASK-011`, `TASK-012`, `TASK-013`, `TASK-017` |
@@ -94,7 +94,6 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) | Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort | `SPEC-006` | `developer` | 📥 `pending` | `cargo test --offline -p domain -p application` |
 | [**TASK-024**](tasks/TASK-024-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-y-descarga-interna.md) | Implementar crates/infra-ai con Sidecar llama-server On-Demand y descarga interna | `SPEC-006` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-025**](tasks/TASK-025-integrar-selector-interno-de-modelos-1-5b-0-5b-y-bot-n-ai-commit-en-stagingpanel.md) | Integrar selector interno de modelos (1.5B/0.5B) y botón ✨ AI Commit en StagingPanel | `SPEC-006` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-026**](tasks/TASK-026-construir-conflictresolverview-con-acciones-r-pidas-y-suggest-ai-merge.md) | Construir ConflictResolverView con acciones rápidas y ✨ Suggest AI Merge | `SPEC-006` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
@@ -108,7 +107,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (27)
+### ✅ Tareas Completadas (28)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -131,6 +130,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-020**](tasks/TASK-020-inyectar-identidad-git-ssh-y-git-askpass-ef-mero-en-infra-git-y-tauri-ipc.md) | Inyectar identidad Git, SSH y GIT_ASKPASS efímero en infra-git y Tauri IPC | `SPEC-005` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-021**](tasks/TASK-021-construir-selector-de-perfil-por-repo-y-profilesmodal-en-react.md) | Construir selector de Perfil por repo y ProfilesModal en React | `SPEC-005` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-022**](tasks/TASK-022-documentar-cierre-de-etapa-5-y-control-del-proyecto-perfiles-multi-cuenta-.md) | Documentar cierre de Etapa 5 y control del proyecto (Perfiles Multi-Cuenta) | `SPEC-005` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-023**](tasks/TASK-023-definir-cat-logo-ia-1-5b-0-5b-parser-de-conflictos-y-puertos-aiassistantport.md) | Definir catálogo IA (1.5B/0.5B), parser de conflictos y puertos AiAssistantPort | `SPEC-006` | `developer` | ✅ `passed` | `cargo test --offline -p domain -p application` |
 | [**TASK-028**](tasks/TASK-028-implementar-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css.md) | Implementar motor de 3 temas visuales (Oscuro, Gris y Claro) con Design Tokens CSS | `SPEC-007` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-029**](tasks/TASK-029-construir-m-dulo-central-de-configuraci-n-apariencia-proveedores-git-e-ia-.md) | Construir Módulo Central de Configuración (Apariencia, Git & Flujo, Proveedores Git e IA) | `SPEC-007` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-030**](tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md) | Documentar cierre de Etapa 7 y control del proyecto (Configuración y 3 Temas) | `SPEC-007` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
@@ -145,13 +145,14 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-028**](changes/CHANGE-028-definir-cat-logo-ia-local-1-5b-0-5b-parser-puro-de-conflictos-puertos-aiassistantport-repofileport-y-slices-aislice-conflictsslice-task-023-.md): Definir catálogo IA Local (1.5B/0.5B), parser puro de conflictos, puertos AiAssistantPort/RepoFilePort y slices AiSlice + ConflictsSlice (TASK-023)
 - [**CHANGE-027**](changes/CHANGE-027-documentar-cierre-de-etapa-10-publicaci-n-remota-e-higiene-gitignore-historial-y-cerrar-spec-010-task-043-.md): Documentar cierre de Etapa 10 (Publicación Remota e Higiene .gitignore/Historial) y cerrar SPEC-010 (TASK-043)
 - [**CHANGE-026**](changes/CHANGE-026-construir-publishrepomodal-url-manual-api-purgehistorymodal-gestor-de-remotes-en-sidebar-y-acciones-gitignore-en-stagingpanel-task-042-.md): Construir PublishRepoModal (URL Manual / API), PurgeHistoryModal, gestor de Remotes en Sidebar y acciones .gitignore en StagingPanel (TASK-042)
 - [**CHANGE-025**](changes/CHANGE-025-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-dual-publish-repository-task-041-.md): Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo dual Publish Repository (TASK-041)
 - [**CHANGE-024**](changes/CHANGE-024-implementar-gesti-n-de-remotes-list-add-set-url-remove-gitignore-untrack-y-purga-segura-de-historial-en-backend-e-ipc-task-040-.md): Implementar gestión de Remotes (list/add/set-url/remove), .gitignore + Untrack y Purga Segura de Historial en backend e IPC (TASK-040)
-- [**CHANGE-023**](changes/CHANGE-023-documentar-cierre-de-etapa-7-configuraci-n-gitpreferences-y-3-temas-y-cerrar-spec-007-task-030-.md): Documentar cierre de Etapa 7 (Configuración, GitPreferences y 3 Temas) y cerrar SPEC-007 (TASK-030)
 
-### 📦 Historial Anterior (22 cambios)
+### 📦 Historial Anterior (23 cambios)
+- [**CHANGE-023**](changes/CHANGE-023-documentar-cierre-de-etapa-7-configuraci-n-gitpreferences-y-3-temas-y-cerrar-spec-007-task-030-.md): Documentar cierre de Etapa 7 (Configuración, GitPreferences y 3 Temas) y cerrar SPEC-007 (TASK-030)
 - [**CHANGE-022**](changes/CHANGE-022-construir-m-dulo-central-de-configuraci-n-settingsmodal-tsx-con-4-secciones-init-new-repository-y-rebase-onto-task-029-.md): Construir Módulo Central de Configuración (SettingsModal.tsx con 4 secciones, ⌘,, Init New Repository y Rebase onto...) (TASK-029)
 - [**CHANGE-021**](changes/CHANGE-021-implementar-gitpreferences-rama-principal-rebase-merge-auto-upstream-autostash-prune-e-init-repository-en-backend-e-ipc-task-031-.md): Implementar GitPreferences (rama principal, rebase/merge, auto-upstream, autostash, prune e init_repository) en backend e IPC (TASK-031)
 - [**CHANGE-020**](changes/CHANGE-020-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css-carga-sin-fouc-y-migraci-n-de-toda-la-ui-task-028-.md): Motor de 3 temas visuales (Oscuro, Gris y Claro) con Design Tokens CSS, carga sin FOUC y migración de toda la UI (TASK-028)
