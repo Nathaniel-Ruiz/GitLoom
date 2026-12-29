@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-027-documentar-cierre-de-etapa-10-publicaci-n-remota-e-higiene-gitignore-historial-y-cerrar-spec-010-task-043-.md",
+    "gtiinterpreter-vault/docs/etapa-10-publicacion-e-higiene.md",
     "gtiinterpreter-vault/changes/CHANGE-026-construir-publishrepomodal-url-manual-api-purgehistorymodal-gestor-de-remotes-en-sidebar-y-acciones-gitignore-en-stagingpanel-task-042-.md",
     "apps/desktop/dist/assets/index-BMG6QIm2.js",
     "apps/desktop/dist/assets/index-Dr2rpSSo.css",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md",
     "gtiinterpreter-vault/tasks/TASK-036-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-backend-y-ui-.md",
     "gtiinterpreter-vault/specs/SPEC-009-etapa-9-productividad-pro-undo-v-a-reflog-command-palette-k-y-estad-sticas-limpieza-de-ramas-.md",
-    "gtiinterpreter-vault/tasks/TASK-035-documentar-cierre-de-etapa-8-y-control-del-proyecto-plantillas-pr-con-ia-.md",
-    "gtiinterpreter-vault/tasks/TASK-034-construir-pullrequestmodal-con-ia-y-editor-de-plantillas-pr-en-configuraci-n.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]

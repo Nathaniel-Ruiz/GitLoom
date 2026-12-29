@@ -5,7 +5,7 @@ title: >-
   Higiene de Historial)
 specId: SPEC-010
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-040

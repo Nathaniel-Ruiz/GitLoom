@@ -3,7 +3,7 @@ id: SPEC-010
 title: >-
   Etapa 10 — Publicación Remota (URL Manual / Creación API) e Higiene de
   Archivos (.gitignore y Purga de Historial)
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect
