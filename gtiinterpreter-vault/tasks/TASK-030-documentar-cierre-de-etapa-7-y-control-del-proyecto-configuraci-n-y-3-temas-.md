@@ -3,7 +3,7 @@ id: TASK-030
 title: Documentar cierre de Etapa 7 y control del proyecto (Configuración y 3 Temas)
 specId: SPEC-007
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-029

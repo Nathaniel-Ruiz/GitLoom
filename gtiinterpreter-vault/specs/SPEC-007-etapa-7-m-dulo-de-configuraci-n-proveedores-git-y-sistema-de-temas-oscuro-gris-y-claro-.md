@@ -3,7 +3,7 @@ id: SPEC-007
 title: >-
   Etapa 7 — Módulo de Configuración (Preferencias Git, Proveedores y 3 Temas:
   Oscuro, Gris y Claro)
-status: approved
+status: completed
 version: 1.1.0
 author: Architect Brain
 assignedBrain: architect

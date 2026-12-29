@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-023-documentar-cierre-de-etapa-7-configuraci-n-gitpreferences-y-3-temas-y-cerrar-spec-007-task-030-.md",
+    "gtiinterpreter-vault/docs/etapa-7-configuracion-y-temas.md",
     "gtiinterpreter-vault/changes/CHANGE-022-construir-m-dulo-central-de-configuraci-n-settingsmodal-tsx-con-4-secciones-init-new-repository-y-rebase-onto-task-029-.md",
     "apps/desktop/dist/assets/index-CCAENq6Q.js",
     "apps/desktop/dist/assets/index-CZ0fZFge.css",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-033-extender-sidecar-ia-local-para-rellenar-plantillas-de-pull-request-feature-fix-hotfix-update-.md",
     "gtiinterpreter-vault/tasks/TASK-032-implementar-plantillas-pr-est-ndar-repo-y-comparaci-n-base-head-con-git2.md",
     "gtiinterpreter-vault/specs/SPEC-008-etapa-8-plantillas-de-pull-request-feature-fix-hotfix-update-con-asistencia-de-ia-local.md",
-    "gtiinterpreter-vault/tasks/TASK-031-implementar-gitpreferences-rama-principal-rebase-merge-auto-upstream-init-en-backend-e-ipc.md",
-    "gtiinterpreter-vault/tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]
