@@ -149,3 +149,16 @@ export interface GitProfile {
   gitEmail: string;
   authMode: ProfileAuthMode;
 }
+
+export type PullStrategy = "merge" | "rebase" | "fastForwardOnly";
+
+export type MergeStrategy = "default" | "noFastForward" | "squash";
+
+export interface GitPreferences {
+  defaultBranchName: string;
+  pullStrategy: PullStrategy;
+  mergeStrategy: MergeStrategy;
+  autoPruneOnFetch: boolean;
+  autoSetUpstreamOnPush: boolean;
+  autoStash: boolean;
+}

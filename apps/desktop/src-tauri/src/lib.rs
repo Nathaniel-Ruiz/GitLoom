@@ -22,6 +22,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::list_recent_repositories,
             commands::open_repository,
+            commands::init_repository,
             commands::get_repo_snapshot,
             commands::get_commit_graph,
             commands::get_commit_diff,
@@ -38,6 +39,7 @@ pub fn run() {
             commands::create_branch,
             commands::checkout_branch,
             commands::merge_branch,
+            commands::rebase_branch,
             commands::cherry_pick,
             commands::reset_to_commit,
             commands::stash_save,
@@ -53,6 +55,8 @@ pub fn run() {
             commands::has_profile_token,
             commands::get_repo_profile,
             commands::assign_repo_profile,
+            commands::get_git_preferences,
+            commands::save_git_preferences,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

@@ -4,12 +4,14 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::slices::{
-    branches::BranchesSlice, commits::CommitsSlice, profiles::ProfilesSlice,
-    repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
+    branches::BranchesSlice, commits::CommitsSlice, preferences::PreferencesSlice,
+    profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
+    staging::StagingSlice, stash::StashSlice,
 };
 use application::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
 use domain::{
-    DomainResult, GitProfile, GitProvider, ProfileAuthMode, RecentRepository, ResetMode,
+    DomainResult, GitPreferences, GitProfile, GitProvider, MergeStrategy, ProfileAuthMode,
+    PullStrategy, RecentRepository, ResetMode,
 };
 use infra_storage::JsonConfigStore;
 use std::collections::HashMap;
@@ -362,4 +364,131 @@ fn profile_identity_injection_signs_commits_with_assigned_profile() {
     assert_eq!(snap.graph.rows[0].commit.author_email, "eng@corp.dev");
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn git_preferences_drive_init_no_ff_merge_rebase_and_auto_upstream_push() {
+    let base = temp_repo_dir("git-preferences");
+    let work_dir = base.join("client-repo");
+    let bare_dir = base.join("remote.git");
+    let cfg_file = base.join("prefs-config.json");
+
+    fs::create_dir_all(&bare_dir).unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&bare_dir)
+            .args(["init", "--bare"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(cfg_file));
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let prefs_slice = PreferencesSlice::new(config.clone());
+    let repo_slice = RepositorySlice::new(queries, config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let branches_slice = BranchesSlice::with_config(commands.clone(), config.clone());
+    let remotes_slice = RemotesSlice::with_config(commands.clone(), config);
+
+    prefs_slice
+        .save_preferences(GitPreferences {
+            default_branch_name: "trunk".into(),
+            pull_strategy: PullStrategy::Rebase,
+            merge_strategy: MergeStrategy::NoFastForward,
+            auto_prune_on_fetch: true,
+            auto_set_upstream_on_push: true,
+            auto_stash: true,
+        })
+        .unwrap();
+
+    // 1. init_and_open creates the repo folder and initializes HEAD on `trunk`.
+    let init_snap = repo_slice
+        .init_and_open(&work_dir, None, &*commands, 50)
+        .unwrap();
+    assert_eq!(init_snap.summary.current_branch.as_deref(), Some("trunk"));
+
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.name", "Prefs Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.email", "prefs@test.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    fs::write(work_dir.join("readme.md"), "# Trunk\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice.commit(&work_dir, "chore: initial trunk").unwrap();
+
+    // 2. Add bare origin remote and push without upstream -> auto_set_upstream_on_push configures origin/trunk.
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["remote", "add", "origin", &bare_dir.to_string_lossy()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    remotes_slice.push(&work_dir).unwrap();
+    let after_push = repo_slice.snapshot(&work_dir, 20).unwrap();
+    let trunk_info = after_push
+        .branches
+        .iter()
+        .find(|b| !b.is_remote && b.name == "trunk")
+        .unwrap();
+    assert_eq!(trunk_info.upstream.as_deref(), Some("origin/trunk"));
+
+    // 3. MergeStrategy::NoFastForward produces a 2-parent merge commit even when fast-forward is possible.
+    branches_slice
+        .create_branch(&work_dir, "feat/no-ff", true, None)
+        .unwrap();
+    fs::write(work_dir.join("feature.txt"), "feature\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice.commit(&work_dir, "feat: add feature").unwrap();
+
+    branches_slice.checkout_branch(&work_dir, "trunk").unwrap();
+    branches_slice.merge_branch(&work_dir, "feat/no-ff").unwrap();
+
+    let after_merge = repo_slice.snapshot(&work_dir, 20).unwrap();
+    assert_eq!(after_merge.graph.rows[0].commit.parents.len(), 2);
+
+    // 4. Rebase onto trunk while working tree has dirty tracked changes succeeds via --autostash.
+    branches_slice
+        .create_branch(&work_dir, "feat/rebase-me", true, Some("HEAD~1"))
+        .unwrap();
+    fs::write(work_dir.join("rebased.txt"), "rebased\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "feat: commit to rebase")
+        .unwrap();
+
+    // Dirty tracked file before rebasing onto trunk
+    fs::write(work_dir.join("readme.md"), "# Trunk (dirty local edit)\n").unwrap();
+    branches_slice.rebase_branch(&work_dir, "trunk").unwrap();
+
+    let dirty_content = fs::read_to_string(work_dir.join("readme.md")).unwrap();
+    assert!(dirty_content.contains("dirty local edit"));
+    assert!(work_dir.join("feature.txt").exists());
+    assert!(work_dir.join("rebased.txt").exists());
+
+    let _ = fs::remove_dir_all(&base);
 }

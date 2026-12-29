@@ -6,7 +6,10 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::{AuthResolverPort, GitCommandPort};
-use domain::{CommandOutput, DomainError, DomainResult, GitExecutionAuth, ResetMode};
+use domain::{
+    CommandOutput, DomainError, DomainResult, GitExecutionAuth, MergeStrategy, PullStrategy,
+    ResetMode,
+};
 
 /// RAII guard for an ephemeral `GIT_ASKPASS` helper script.
 /// Secrets are never written into the script file; the script reads credentials
@@ -210,9 +213,46 @@ impl GitCliCommandAdapter {
             Err(DomainError::GitCommand(detail))
         }
     }
+    fn resolve_push_remote(&self, repo_path: &Path) -> Option<String> {
+        if self
+            .run_git(repo_path, &["remote", "get-url", "origin"])
+            .is_ok()
+        {
+            return Some("origin".to_string());
+        }
+        let out = self.run_git(repo_path, &["remote"]).ok()?;
+        out.stdout
+            .lines()
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .map(ToOwned::to_owned)
+    }
 }
 
 impl GitCommandPort for GitCliCommandAdapter {
+    fn init_repository(
+        &self,
+        repo_path: &Path,
+        default_branch: &str,
+    ) -> DomainResult<CommandOutput> {
+        fs::create_dir_all(repo_path).map_err(|e| {
+            DomainError::GitCommand(format!(
+                "Failed to create directory '{}': {e}",
+                repo_path.display()
+            ))
+        })?;
+
+        match self.run_git(repo_path, &["init", "-b", default_branch]) {
+            Ok(output) => Ok(output),
+            Err(_) => {
+                let output = self.run_git(repo_path, &["init"])?;
+                let target_ref = format!("refs/heads/{default_branch}");
+                let _ = self.run_git(repo_path, &["symbolic-ref", "HEAD", &target_ref]);
+                Ok(output)
+            }
+        }
+    }
+
     fn stage_file(&self, repo_path: &Path, file_path: &str) -> DomainResult<()> {
         self.run_git(repo_path, &["add", "--", file_path])?;
         Ok(())
@@ -305,8 +345,34 @@ impl GitCommandPort for GitCliCommandAdapter {
         self.run_git(repo_path, &["switch", branch_name])
     }
 
-    fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput> {
-        self.run_git_with_identity(repo_path, &["merge", branch_name])
+    fn merge_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        strategy: MergeStrategy,
+    ) -> DomainResult<CommandOutput> {
+        let mut args = vec!["merge"];
+        match strategy {
+            MergeStrategy::Default => {}
+            MergeStrategy::NoFastForward => args.push("--no-ff"),
+            MergeStrategy::Squash => args.push("--squash"),
+        }
+        args.push(branch_name);
+        self.run_git_with_identity(repo_path, &args)
+    }
+
+    fn rebase_branch(
+        &self,
+        repo_path: &Path,
+        onto_branch: &str,
+        auto_stash: bool,
+    ) -> DomainResult<CommandOutput> {
+        let mut args = vec!["rebase"];
+        if auto_stash {
+            args.push("--autostash");
+        }
+        args.push(onto_branch);
+        self.run_git_with_identity(repo_path, &args)
     }
 
     fn cherry_pick(&self, repo_path: &Path, oid: &str) -> DomainResult<CommandOutput> {
@@ -354,15 +420,44 @@ impl GitCommandPort for GitCliCommandAdapter {
         self.run_git(repo_path, &["stash", "drop", &target])
     }
 
-    fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput> {
-        self.run_git_remote(repo_path, &["fetch", "--all", "--prune"])
+    fn fetch(&self, repo_path: &Path, prune: bool) -> DomainResult<CommandOutput> {
+        let mut args = vec!["fetch", "--all"];
+        if prune {
+            args.push("--prune");
+        }
+        self.run_git_remote(repo_path, &args)
     }
 
-    fn pull(&self, repo_path: &Path) -> DomainResult<CommandOutput> {
-        self.run_git_remote(repo_path, &["pull"])
+    fn pull(
+        &self,
+        repo_path: &Path,
+        strategy: PullStrategy,
+        auto_stash: bool,
+    ) -> DomainResult<CommandOutput> {
+        let mut args = vec!["pull", strategy.as_git_flag()];
+        if auto_stash && strategy != PullStrategy::FastForwardOnly {
+            args.push("--autostash");
+        }
+        self.run_git_remote(repo_path, &args)
     }
 
-    fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput> {
+    fn push(&self, repo_path: &Path, auto_set_upstream: bool) -> DomainResult<CommandOutput> {
+        if auto_set_upstream {
+            let has_upstream = self
+                .run_git(
+                    repo_path,
+                    &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+                )
+                .is_ok();
+            if !has_upstream {
+                if let Some(remote_name) = self.resolve_push_remote(repo_path) {
+                    return self.run_git_remote(
+                        repo_path,
+                        &["push", "--set-upstream", &remote_name, "HEAD"],
+                    );
+                }
+            }
+        }
         self.run_git_remote(repo_path, &["push"])
     }
 

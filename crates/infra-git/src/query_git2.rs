@@ -260,7 +260,18 @@ impl GitQueryPort for Git2QueryAdapter {
                     .unwrap_or((0, 0));
                 (branch_name, oid, a, b)
             }
-            Err(_) => (None, None, 0, 0),
+            Err(_) => {
+                let unborn_branch = repo
+                    .find_reference("HEAD")
+                    .ok()
+                    .and_then(|head_ref| {
+                        head_ref
+                            .symbolic_target()
+                            .and_then(|sym| sym.strip_prefix("refs/heads/"))
+                            .map(str::to_string)
+                    });
+                (unborn_branch, None, 0, 0)
+            }
         };
 
         Ok(RepoSummary {

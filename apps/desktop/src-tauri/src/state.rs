@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use application::slices::{
     branches::BranchesSlice, commits::CommitsSlice, diff::DiffSlice, graph::GraphSlice,
-    profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
-    staging::StagingSlice, stash::StashSlice,
+    preferences::PreferencesSlice, profiles::ProfilesSlice, remotes::RemotesSlice,
+    repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
 use application::{ConfigStorePort, GitCommandPort, GitQueryPort, SecretStorePort};
 use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
@@ -23,6 +23,7 @@ pub struct AppState {
     pub stash: StashSlice,
     pub remotes: RemotesSlice,
     pub profiles: Arc<ProfilesSlice>,
+    pub preferences: PreferencesSlice,
     pub raw_commands: Arc<dyn GitCommandPort>,
     pub watcher: RepoWatcherManager,
 }
@@ -37,15 +38,16 @@ impl AppState {
             Arc::new(GitCliCommandAdapter::with_auth_resolver(profiles.clone()));
 
         Self {
-            repository: RepositorySlice::new(queries.clone(), config),
+            repository: RepositorySlice::new(queries.clone(), config.clone()),
             graph: GraphSlice::new(queries.clone()),
             diff: DiffSlice::new(queries),
             staging: StagingSlice::new(commands.clone()),
-            branches: BranchesSlice::new(commands.clone()),
+            branches: BranchesSlice::with_config(commands.clone(), config.clone()),
             commits: CommitsSlice::new(commands.clone()),
             stash: StashSlice::new(commands.clone()),
-            remotes: RemotesSlice::new(commands.clone()),
+            remotes: RemotesSlice::with_config(commands.clone(), config.clone()),
             profiles,
+            preferences: PreferencesSlice::new(config),
             raw_commands: commands,
             watcher: RepoWatcherManager::new(),
         }

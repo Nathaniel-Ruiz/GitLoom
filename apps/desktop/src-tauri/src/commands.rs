@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    CommandOutput, CommitGraph, DiffFile, GitProfile, RecentRepository, ResetMode,
+    CommandOutput, CommitGraph, DiffFile, GitPreferences, GitProfile, RecentRepository, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -32,6 +32,30 @@ pub fn open_repository(
     let snapshot = state
         .repository
         .open_and_snapshot(&path, limit.unwrap_or(250))
+        .map_err(map_err)?;
+    state
+        .watcher
+        .watch_repository(PathBuf::from(&snapshot.summary.path), app);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn init_repository(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    repo_path: String,
+    default_branch: Option<String>,
+    limit: Option<usize>,
+) -> CmdResult<RepoSnapshot> {
+    let path = PathBuf::from(repo_path);
+    let snapshot = state
+        .repository
+        .init_and_open(
+            &path,
+            default_branch.as_deref(),
+            &*state.raw_commands,
+            limit.unwrap_or(250),
+        )
         .map_err(map_err)?;
     state
         .watcher
@@ -213,6 +237,19 @@ pub fn merge_branch(
 }
 
 #[tauri::command]
+pub fn rebase_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    onto_branch: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .rebase_branch(&path, &onto_branch)
+        .map_err(map_err)
+}
+
+#[tauri::command]
 pub fn cherry_pick(
     state: State<'_, AppState>,
     repo_path: String,
@@ -355,5 +392,23 @@ pub fn assign_repo_profile(
     state
         .profiles
         .assign_repo_profile_and_sync(&path, profile_id.as_deref(), &*state.raw_commands)
+        .map_err(map_err)
+}
+
+// ── Git Preferences & Workflow Settings (SPEC-007) ──────────────────────────
+
+#[tauri::command]
+pub fn get_git_preferences(state: State<'_, AppState>) -> CmdResult<GitPreferences> {
+    state.preferences.get_preferences().map_err(map_err)
+}
+
+#[tauri::command]
+pub fn save_git_preferences(
+    state: State<'_, AppState>,
+    preferences: GitPreferences,
+) -> CmdResult<GitPreferences> {
+    state
+        .preferences
+        .save_preferences(preferences)
         .map_err(map_err)
 }

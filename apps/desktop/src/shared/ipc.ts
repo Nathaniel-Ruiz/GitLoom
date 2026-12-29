@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   CommandOutput,
   DiffFile,
+  GitPreferences,
   GitProfile,
   RecentRepository,
   RepoSnapshot,
@@ -19,11 +20,29 @@ export const gitApi = {
     });
     return typeof selected === "string" ? selected : null;
   },
+  pickInitFolder: async (): Promise<string | null> => {
+    const selected = await open({
+      directory: true,
+      multiple: false,
+      title: "Select Folder to Initialize Git Repository",
+    });
+    return typeof selected === "string" ? selected : null;
+  },
 
   // Queries
   listRecent: () => invoke<RecentRepository[]>("list_recent_repositories"),
   openRepository: (repoPath: string, limit = 300) =>
     invoke<RepoSnapshot>("open_repository", { repoPath, limit }),
+  initRepository: (
+    repoPath: string,
+    defaultBranch: string | null = null,
+    limit = 300
+  ) =>
+    invoke<RepoSnapshot>("init_repository", {
+      repoPath,
+      defaultBranch,
+      limit,
+    }),
   getSnapshot: (repoPath: string, limit = 300) =>
     invoke<RepoSnapshot>("get_repo_snapshot", { repoPath, limit }),
   getCommitDiff: (repoPath: string, oid: string) =>
@@ -64,6 +83,8 @@ export const gitApi = {
     invoke<CommandOutput>("checkout_branch", { repoPath, branchName }),
   mergeBranch: (repoPath: string, branchName: string) =>
     invoke<CommandOutput>("merge_branch", { repoPath, branchName }),
+  rebaseBranch: (repoPath: string, ontoBranch: string) =>
+    invoke<CommandOutput>("rebase_branch", { repoPath, ontoBranch }),
   cherryPick: (repoPath: string, oid: string) =>
     invoke<CommandOutput>("cherry_pick", { repoPath, oid }),
   resetToCommit: (repoPath: string, oid: string, mode: ResetMode) =>
@@ -100,6 +121,11 @@ export const gitApi = {
     invoke<GitProfile | null>("get_repo_profile", { repoPath }),
   assignRepoProfile: (repoPath: string, profileId: string | null) =>
     invoke<GitProfile | null>("assign_repo_profile", { repoPath, profileId }),
+
+  // Git Preferences (SPEC-007)
+  getGitPreferences: () => invoke<GitPreferences>("get_git_preferences"),
+  saveGitPreferences: (preferences: GitPreferences) =>
+    invoke<GitPreferences>("save_git_preferences", { preferences }),
 
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
