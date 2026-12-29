@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus, RotateCcw, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Minus, Plus, RotateCcw, ShieldAlert } from "lucide-react";
 import type { FileChange, FileChangeStatus, WorkingTreeStatus } from "../../shared/types";
 
 function statusBadge(status: FileChangeStatus): { label: string; className: string } {
@@ -45,6 +45,8 @@ interface StagingPanelProps {
   onStageAll: () => void;
   onUnstageAll: () => void;
   onRequestDiscard: (file: FileChange) => void;
+  onFileContextMenu?: (file: FileChange, x: number, y: number) => void;
+  onOpenPurgeHistory?: () => void;
   onCommit: (message: string, amend: boolean) => Promise<boolean>;
 }
 
@@ -59,6 +61,8 @@ export function StagingPanel({
   onStageAll,
   onUnstageAll,
   onRequestDiscard,
+  onFileContextMenu,
+  onOpenPurgeHistory,
   onCommit,
 }: StagingPanelProps) {
   const [message, setMessage] = useState("");
@@ -93,6 +97,10 @@ export function StagingPanel({
     return (
       <div
         key={`${file.staged ? "s" : "u"}:${file.path}`}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onFileContextMenu?.(file, e.clientX, e.clientY);
+        }}
         className={`group flex items-center gap-1.5 rounded px-2 py-1 text-xs ${
           active
             ? "bg-[var(--accent-sky-bg)] font-medium text-tx-primary"
@@ -107,7 +115,7 @@ export function StagingPanel({
         <button
           type="button"
           onClick={() => onSelectFile(file)}
-          title={file.path}
+          title={`${file.path} (right-click for .gitignore / history actions)`}
           className="min-w-0 flex-1 truncate text-left"
         >
           {file.path}
@@ -145,18 +153,32 @@ export function StagingPanel({
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {/* Unstaged */}
         <section>
-          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
+          <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
             <span>Unstaged ({status.unstaged.length})</span>
-            {status.unstaged.length > 0 && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onStageAll}
-                className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--accent-emerald-fg)] hover:bg-[var(--accent-emerald-bg)]"
-              >
-                Stage all
-              </button>
-            )}
+            <div className="flex items-center gap-1">
+              {onOpenPurgeHistory && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onOpenPurgeHistory}
+                  title="Purge an accidentally committed file or secret (e.g. .env) from Git history"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-tx-muted hover:bg-surface-hover hover:text-[var(--accent-amber-fg)]"
+                >
+                  <ShieldAlert className="h-3 w-3" />
+                  Purge history
+                </button>
+              )}
+              {status.unstaged.length > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onStageAll}
+                  className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--accent-emerald-fg)] hover:bg-[var(--accent-emerald-bg)]"
+                >
+                  Stage all
+                </button>
+              )}
+            </div>
           </div>
           {status.unstaged.length === 0 ? (
             <p className="px-2 py-2 text-xs text-tx-dim">No unstaged files.</p>

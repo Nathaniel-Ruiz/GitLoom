@@ -5,7 +5,10 @@ import {
   ArrowUpFromLine,
   Check,
   ChevronDown,
+  CloudDownload,
+  CloudUpload,
   Copy,
+  EyeOff,
   FolderGit2,
   FolderOpen,
   FolderPlus,
@@ -14,12 +17,14 @@ import {
   GitMerge,
   GitPullRequestArrow,
   Link2Off,
+  Minus,
   Palette,
+  Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Settings,
-  CloudDownload,
+  ShieldAlert,
   UserCog,
   X,
 } from "lucide-react";
@@ -27,6 +32,11 @@ import logoUrl from "./assets/logo.png";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
+import {
+  PublishRepoModal,
+  type PublishModalTab,
+} from "./features/remotes/PublishRepoModal";
+import { PurgeHistoryModal } from "./features/remotes/PurgeHistoryModal";
 import {
   SettingsModal,
   type SettingsTabId,
@@ -57,6 +67,15 @@ const DEFAULT_GIT_PREFERENCES: GitPreferences = {
   autoSetUpstreamOnPush: true,
   autoStash: true,
 };
+
+function extractExtensionPattern(filePath: string): string | null {
+  const base = filePath.split("/").pop() ?? filePath;
+  const dotIdx = base.lastIndexOf(".");
+  if (dotIdx <= 0 || dotIdx === base.length - 1) {
+    return null;
+  }
+  return `*${base.slice(dotIdx)}`;
+}
 
 const DEFAULT_SIDEBAR_WIDTH = 240;
 const MIN_SIDEBAR_WIDTH = 180;
@@ -159,9 +178,15 @@ export function App() {
   const [initFolderPath, setInitFolderPath] = useState("");
   const [initBranchName, setInitBranchName] = useState("main");
   const [initProfileId, setInitProfileId] = useState("");
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [publishModalTab, setPublishModalTab] =
+    useState<PublishModalTab>("connect");
+  const [purgeModalOpen, setPurgeModalOpen] = useState(false);
+  const [purgeInitialPath, setPurgeInitialPath] = useState("");
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
+    | { kind: "file"; file: FileChange; x: number; y: number }
     | { kind: "profile"; x: number; y: number }
     | { kind: "theme"; x: number; y: number }
     | null
@@ -205,6 +230,25 @@ export function App() {
   const openSettings = useCallback((tab: SettingsTabId = "appearance") => {
     setSettingsTab(tab);
     setSettingsOpen(true);
+  }, []);
+
+  const openPublishModal = useCallback(
+    (tab?: PublishModalTab) => {
+      if (tab) {
+        setPublishModalTab(tab);
+      } else if (activeProfile && activeProfile.provider !== "custom") {
+        setPublishModalTab("create");
+      } else {
+        setPublishModalTab("connect");
+      }
+      setPublishModalOpen(true);
+    },
+    [activeProfile]
+  );
+
+  const openPurgeModal = useCallback((filePath = "") => {
+    setPurgeInitialPath(filePath);
+    setPurgeModalOpen(true);
   }, []);
 
   useEffect(() => {
@@ -1055,10 +1099,35 @@ export function App() {
 
         {/* Center Actions */}
         <div className="flex items-center gap-1">
+          {!snapshot.remotes.some((r) => r.name === "origin") && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => openPublishModal()}
+                title="Connect a client remote URL or auto-create a remote repository via API"
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-emerald-fg)] transition-colors hover:opacity-90 disabled:opacity-40"
+              >
+                <CloudUpload className="h-3.5 w-3.5" />
+                Publish
+              </button>
+              <div className="mx-1 h-4 w-px bg-border-subtle" />
+            </>
+          )}
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void runMutation(() => gitApi.fetch(snapshot.summary.path), "Fetched remotes")}
+            disabled={busy || snapshot.remotes.length === 0}
+            title={
+              snapshot.remotes.length === 0
+                ? "No remote configured — click Publish first"
+                : "Fetch all remotes"
+            }
+            onClick={() =>
+              void runMutation(
+                () => gitApi.fetch(snapshot.summary.path),
+                "Fetched remotes"
+              )
+            }
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <CloudDownload className="h-3.5 w-3.5" />
@@ -1066,8 +1135,18 @@ export function App() {
           </button>
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void runMutation(() => gitApi.pull(snapshot.summary.path), "Pulled latest changes")}
+            disabled={busy || snapshot.remotes.length === 0}
+            title={
+              snapshot.remotes.length === 0
+                ? "No remote configured — click Publish first"
+                : "Pull latest changes"
+            }
+            onClick={() =>
+              void runMutation(
+                () => gitApi.pull(snapshot.summary.path),
+                "Pulled latest changes"
+              )
+            }
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowDownToLine className="h-3.5 w-3.5" />
@@ -1080,8 +1159,18 @@ export function App() {
           </button>
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void runMutation(() => gitApi.push(snapshot.summary.path), "Pushed commits")}
+            disabled={busy || snapshot.remotes.length === 0}
+            title={
+              snapshot.remotes.length === 0
+                ? "No remote configured — click Publish first"
+                : "Push commits to remote"
+            }
+            onClick={() =>
+              void runMutation(
+                () => gitApi.push(snapshot.summary.path),
+                "Pushed commits"
+              )
+            }
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowUpFromLine className="h-3.5 w-3.5" />
@@ -1191,11 +1280,13 @@ export function App() {
           width={sidebarWidth}
           repoPath={snapshot.summary.path}
           branches={snapshot.branches}
+          remotes={snapshot.remotes}
           stashes={snapshot.stashes}
           recent={recent}
           busy={busy}
           onCheckout={(name) => void requestCheckoutBranch(name)}
           onNewBranch={() => openBranchModal(null)}
+          onManageRemotes={(tab) => openPublishModal(tab)}
           onBranchContextMenu={(branch, x, y) =>
             setCtxMenu({ kind: "branch", branch, x, y })
           }
@@ -1279,6 +1370,10 @@ export function App() {
                     void runMutation(() => gitApi.unstageAll(snapshot.summary.path))
                   }
                   onRequestDiscard={handleRequestDiscard}
+                  onFileContextMenu={(file, x, y) =>
+                    setCtxMenu({ kind: "file", file, x, y })
+                  }
+                  onOpenPurgeHistory={() => openPurgeModal("")}
                   onCommit={(msg, amend) =>
                     runMutation(
                       () =>
@@ -1628,20 +1723,24 @@ export function App() {
             ? "Commit actions"
             : ctxMenu?.kind === "branch"
               ? "Branch actions"
-              : ctxMenu?.kind === "profile"
-                ? "Repository Git profile"
-                : "Visual theme"
+              : ctxMenu?.kind === "file"
+                ? "File actions"
+                : ctxMenu?.kind === "profile"
+                  ? "Repository Git profile"
+                  : "Visual theme"
         }
         header={
           ctxMenu?.kind === "commit"
             ? `${ctxMenu.commit.shortOid} · ${ctxMenu.commit.messageSummary}`
             : ctxMenu?.kind === "branch"
               ? ctxMenu.branch.name
-              : ctxMenu?.kind === "profile"
-                ? `Identity · ${snapshot.summary.name}`
-                : ctxMenu?.kind === "theme"
-                  ? "Visual Theme"
-                  : undefined
+              : ctxMenu?.kind === "file"
+                ? ctxMenu.file.path
+                : ctxMenu?.kind === "profile"
+                  ? `Identity · ${snapshot.summary.name}`
+                  : ctxMenu?.kind === "theme"
+                    ? "Visual Theme"
+                    : undefined
         }
         onClose={() => setCtxMenu(null)}
         items={
@@ -1782,7 +1881,101 @@ export function App() {
                       ),
                   },
                 ] satisfies ContextMenuEntry[])
-              : ctxMenu?.kind === "profile"
+              : ctxMenu?.kind === "file"
+                ? (() => {
+                    const extPattern = extractExtensionPattern(ctxMenu.file.path);
+                    return [
+                      {
+                        id: "file-stage-toggle",
+                        label: ctxMenu.file.staged
+                          ? `Unstage "${ctxMenu.file.path}"`
+                          : `Stage "${ctxMenu.file.path}"`,
+                        icon: ctxMenu.file.staged ? (
+                          <Minus className="h-3.5 w-3.5 text-[var(--accent-amber-fg)]" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+                        ),
+                        disabled: busy,
+                        onSelect: () =>
+                          void runMutation(() =>
+                            ctxMenu.file.staged
+                              ? gitApi.unstageFile(
+                                  snapshot.summary.path,
+                                  ctxMenu.file.path
+                                )
+                              : gitApi.stageFile(
+                                  snapshot.summary.path,
+                                  ctxMenu.file.path
+                                )
+                          ),
+                      },
+                      { kind: "separator" as const, id: "sep-file-ignore" },
+                      {
+                        id: "file-ignore-exact",
+                        label: "Ignore file (.gitignore) & Stop Tracking",
+                        icon: <EyeOff className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />,
+                        disabled: busy,
+                        onSelect: () =>
+                          void runMutation(
+                            () =>
+                              gitApi.ignoreAndUntrack(
+                                snapshot.summary.path,
+                                ctxMenu.file.path,
+                                ctxMenu.file.path
+                              ),
+                            `Added "${ctxMenu.file.path}" to .gitignore and stopped tracking`
+                          ),
+                      },
+                      ...(extPattern
+                        ? [
+                            {
+                              id: "file-ignore-ext",
+                              label: `Ignore extension (${extPattern}) & Stop Tracking`,
+                              icon: (
+                                <EyeOff className="h-3.5 w-3.5 text-tx-muted" />
+                              ),
+                              disabled: busy,
+                              onSelect: () =>
+                                void runMutation(
+                                  () =>
+                                    gitApi.ignoreAndUntrack(
+                                      snapshot.summary.path,
+                                      extPattern,
+                                      ctxMenu.file.path
+                                    ),
+                                  `Added "${extPattern}" to .gitignore and untracked ${ctxMenu.file.path}`
+                                ),
+                            },
+                          ]
+                        : []),
+                      {
+                        id: "file-purge-history",
+                        label: "Purge file from Git history...",
+                        icon: (
+                          <ShieldAlert className="h-3.5 w-3.5 text-[var(--accent-amber-fg)]" />
+                        ),
+                        disabled: busy,
+                        danger: true,
+                        onSelect: () => openPurgeModal(ctxMenu.file.path),
+                      },
+                      ...(!ctxMenu.file.staged
+                        ? [
+                            { kind: "separator" as const, id: "sep-file-discard" },
+                            {
+                              id: "file-discard",
+                              label: "Discard local changes...",
+                              icon: (
+                                <RotateCcw className="h-3.5 w-3.5 text-[var(--accent-rose-fg)]" />
+                              ),
+                              disabled: busy,
+                              danger: true,
+                              onSelect: () => handleRequestDiscard(ctxMenu.file),
+                            },
+                          ]
+                        : []),
+                    ] satisfies ContextMenuEntry[];
+                  })()
+                : ctxMenu?.kind === "profile"
                 ? ([
                     ...profiles.map((p) => {
                       const isCurrent = activeProfile?.id === p.id;
@@ -1872,6 +2065,50 @@ export function App() {
         }}
         onAssignRepoProfile={handleAssignRepoProfile}
         onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <PublishRepoModal
+        open={publishModalOpen}
+        initialTab={publishModalTab}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        currentBranch={snapshot.summary.currentBranch}
+        remotes={snapshot.remotes}
+        profiles={profiles}
+        activeRepoProfile={activeProfile}
+        busy={busy}
+        onClose={() => setPublishModalOpen(false)}
+        onPublished={async (result, updatedProfile) => {
+          setActiveProfile(updatedProfile);
+          await refreshRepo();
+          showOk(
+            result.pushed
+              ? `Published branch to "${result.remoteName}" (${result.selectedRemoteUrl})`
+              : `Connected remote "${result.remoteName}" (${result.selectedRemoteUrl}) — create your first commit to push`
+          );
+        }}
+        onRemotesChanged={refreshRepo}
+        onOpenProfilesSettings={() => openSettings("providers")}
+        onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <PurgeHistoryModal
+        open={purgeModalOpen}
+        initialFilePath={purgeInitialPath}
+        repoName={snapshot.summary.name}
+        busy={busy}
+        onClose={() => setPurgeModalOpen(false)}
+        onConfirmPurge={(filePath, addToGitignore) =>
+          runMutation(
+            () =>
+              gitApi.purgeFileFromHistory(
+                snapshot.summary.path,
+                filePath,
+                addToGitignore
+              ),
+            `Purged "${filePath}" from all local commits (local file preserved)`
+          )
+        }
       />
     </div>
   );

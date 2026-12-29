@@ -7,24 +7,35 @@ import {
   ChevronDown,
   ChevronRight,
   Cloud,
+  CloudUpload,
   FolderGit2,
   GitBranch,
+  Globe,
   Play,
   Plus,
+  Settings2,
   Trash2,
   Upload,
 } from "lucide-react";
-import type { BranchInfo, RecentRepository, StashEntry } from "../../shared/types";
+import type {
+  BranchInfo,
+  RecentRepository,
+  RemoteInfo,
+  StashEntry,
+} from "../../shared/types";
+import type { PublishModalTab } from "../remotes/PublishRepoModal";
 
 interface SidebarProps {
   width?: number;
   repoPath: string;
   branches: BranchInfo[];
+  remotes: RemoteInfo[];
   stashes: StashEntry[];
   recent: RecentRepository[];
   busy: boolean;
   onCheckout: (branchName: string) => void;
   onNewBranch: () => void;
+  onManageRemotes: (tab?: PublishModalTab) => void;
   onBranchContextMenu?: (branch: BranchInfo, x: number, y: number) => void;
   onStashApply: (index: number) => void;
   onStashPop: (index: number) => void;
@@ -36,11 +47,13 @@ export function Sidebar({
   width = 240,
   repoPath,
   branches,
+  remotes,
   stashes,
   recent,
   busy,
   onCheckout,
   onNewBranch,
+  onManageRemotes,
   onBranchContextMenu,
   onStashApply,
   onStashPop,
@@ -119,34 +132,91 @@ export function Sidebar({
           </ul>
         </section>
 
-        {/* Remote Branches */}
-        {remoteBranches.length > 0 && (
-          <section>
-            <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
-              Remotes ({remoteBranches.length})
+        {/* Remotes & Remote Branches */}
+        <section>
+          <div className="mb-1.5 flex items-center justify-between px-2 text-[11px] font-semibold uppercase tracking-wider text-tx-muted">
+            <span>Remotes ({remotes.length})</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                onManageRemotes(remotes.length === 0 ? "connect" : "manage")
+              }
+              title={
+                remotes.length === 0
+                  ? "Connect or publish remote repository"
+                  : "Manage Git remotes"
+              }
+              aria-label="Manage Git remotes"
+              className="rounded p-0.5 text-tx-muted hover:bg-surface-hover hover:text-[var(--accent-sky-fg)] disabled:opacity-40"
+            >
+              {remotes.length === 0 ? (
+                <Plus className="h-3.5 w-3.5" />
+              ) : (
+                <Settings2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+
+          {remotes.length === 0 ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onManageRemotes("connect")}
+              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border-subtle px-2.5 py-2 text-left text-[11px] text-tx-muted transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
+            >
+              <CloudUpload className="h-3.5 w-3.5 shrink-0 text-[var(--accent-emerald-fg)]" />
+              <span className="truncate">Connect or Publish Remote...</span>
+            </button>
+          ) : (
+            <div className="space-y-1.5">
+              <ul className="space-y-0.5">
+                {remotes.map((remote) => (
+                  <li key={remote.name}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onManageRemotes("manage")}
+                      title={`${remote.name} → ${remote.pushUrl} (click to edit)`}
+                      className="flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-tx-secondary transition-colors hover:bg-surface-hover"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Globe className="h-3 w-3 shrink-0 text-[var(--accent-emerald-fg)]" />
+                        <span className="truncate font-semibold">{remote.name}</span>
+                      </span>
+                      <span className="max-w-28 truncate font-mono-code text-[10px] text-tx-dim">
+                        {remote.pushUrl}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              {remoteBranches.length > 0 && (
+                <ul className="space-y-0.5 border-t border-row-divider pt-1">
+                  {remoteBranches.map((branch) => (
+                    <li key={branch.name}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onCheckout(branch.name)}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          onBranchContextMenu?.(branch, e.clientX, e.clientY);
+                        }}
+                        title={`Checkout ${branch.name}`}
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
+                      >
+                        <Cloud className="h-3.5 w-3.5 shrink-0 text-[var(--accent-sky-fg)]" />
+                        <span className="truncate">{branch.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <ul className="space-y-0.5">
-              {remoteBranches.map((branch) => (
-                <li key={branch.name}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onCheckout(branch.name)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      onBranchContextMenu?.(branch, e.clientX, e.clientY);
-                    }}
-                    title={`Checkout ${branch.name}`}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
-                  >
-                    <Cloud className="h-3.5 w-3.5 shrink-0 text-[var(--accent-sky-fg)]" />
-                    <span className="truncate">{branch.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          )}
+        </section>
 
         {/* Stashes (collapsible) */}
         <section>

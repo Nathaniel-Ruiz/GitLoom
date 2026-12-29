@@ -5,7 +5,7 @@ title: >-
   .gitignore + Purge History en UI
 specId: SPEC-010
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-040
