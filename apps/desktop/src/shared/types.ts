@@ -24,6 +24,12 @@ export interface BranchInfo {
   behind: number;
 }
 
+export interface RemoteInfo {
+  name: string;
+  fetchUrl: string;
+  pushUrl: string;
+}
+
 export type RefKind = "localBranch" | "remoteBranch" | "tag";
 
 export interface CommitRef {
@@ -95,6 +101,7 @@ export interface StashEntry {
 export interface RepoSnapshot {
   summary: RepoSummary;
   branches: BranchInfo[];
+  remotes: RemoteInfo[];
   stashes: StashEntry[];
   graph: CommitGraph;
   status: WorkingTreeStatus;

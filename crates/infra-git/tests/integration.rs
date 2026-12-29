@@ -492,3 +492,128 @@ fn git_preferences_drive_init_no_ff_merge_rebase_and_auto_upstream_push() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn remotes_crud_gitignore_untrack_and_history_purge_roundtrip() {
+    let dir = temp_repo_dir("remotes-purge");
+
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["init", "-b", "main"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.name", "Security Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.email", "sec@test.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+
+    let repo_slice = RepositorySlice::new(queries, config);
+    let staging_slice = StagingSlice::new(commands.clone());
+    let remotes_slice = RemotesSlice::new(commands);
+
+    // 1. Remotes CRUD & ordering (`origin` always first)
+    remotes_slice
+        .add_remote(&dir, "upstream", "https://github.com/org/upstream.git")
+        .unwrap();
+    remotes_slice
+        .add_remote(&dir, "origin", "git@github.com:client/project.git")
+        .unwrap();
+
+    let snap_remotes = repo_slice.snapshot(&dir, 10).unwrap().remotes;
+    assert_eq!(snap_remotes.len(), 2);
+    assert_eq!(snap_remotes[0].name, "origin");
+    assert_eq!(
+        snap_remotes[0].fetch_url,
+        "git@github.com:client/project.git"
+    );
+    assert_eq!(snap_remotes[1].name, "upstream");
+
+    remotes_slice
+        .set_remote_url(&dir, "origin", "git@github.com:client/project-v2.git")
+        .unwrap();
+    remotes_slice.remove_remote(&dir, "upstream").unwrap();
+    let updated_remotes = repo_slice.snapshot(&dir, 10).unwrap().remotes;
+    assert_eq!(updated_remotes.len(), 1);
+    assert_eq!(
+        updated_remotes[0].push_url,
+        "git@github.com:client/project-v2.git"
+    );
+
+    // 2. Accidental secret committed in Commit 1, followed by normal code in Commit 2
+    fs::write(dir.join(".env"), "API_TOKEN=top-secret-v1\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice
+        .commit(&dir, "feat: add initial config")
+        .unwrap();
+
+    fs::write(dir.join("app.rs"), "fn main() {}\n").unwrap();
+    fs::write(dir.join("debug.log"), "trace line\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "feat: add app and log").unwrap();
+
+    // 3. ignore_and_untrack appends pattern to .gitignore, untracks debug.log, and preserves local file
+    staging_slice
+        .ignore_and_untrack(&dir, "*.log", Some("debug.log"))
+        .unwrap();
+    assert!(dir.join("debug.log").exists());
+    let gitignore_mid = fs::read_to_string(dir.join(".gitignore")).unwrap();
+    assert!(gitignore_mid.lines().any(|l| l.trim() == "*.log"));
+    staging_slice
+        .commit(&dir, "chore: stop tracking log files")
+        .unwrap();
+
+    // 4. Local .env has newer unsaved edits when user triggers purge_file_from_history(".env", true)
+    fs::write(dir.join(".env"), "API_TOKEN=local-preserved-v2\n").unwrap();
+    staging_slice
+        .purge_file_from_history(&dir, ".env", true)
+        .unwrap();
+
+    // Verify .env is 100% gone from every commit & ref in git history
+    let log_out = Command::new("git")
+        .current_dir(&dir)
+        .args(["--no-pager", "log", "--all", "--full-history", "--oneline", "--", ".env"])
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&log_out.stdout).trim().is_empty(),
+        "Expected 0 commits referencing .env after history purge"
+    );
+
+    // Verify local .env file on disk was preserved intact with its latest local value
+    let preserved_env = fs::read_to_string(dir.join(".env")).unwrap();
+    assert_eq!(preserved_env, "API_TOKEN=local-preserved-v2\n");
+
+    // Verify .gitignore now lists .env and app.rs commit remains intact
+    let gitignore_final = fs::read_to_string(dir.join(".gitignore")).unwrap();
+    assert!(gitignore_final.lines().any(|l| l.trim() == ".env"));
+    assert!(dir.join("app.rs").exists());
+
+    let _ = fs::remove_dir_all(&dir);
+}

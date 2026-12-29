@@ -4,7 +4,7 @@ use std::path::Path;
 use application::GitQueryPort;
 use domain::{
     BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine, DiffLineKind, DomainError,
-    DomainResult, FileChange, FileChangeStatus, RefKind, RepoSummary, StashEntry,
+    DomainResult, FileChange, FileChangeStatus, RefKind, RemoteInfo, RepoSummary, StashEntry,
     WorkingTreeStatus,
 };
 use git2::{BranchType, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status, StatusOptions};
@@ -342,6 +342,36 @@ impl GitQueryPort for Git2QueryAdapter {
 
         result.sort_by_key(|b| (b.is_remote, !b.is_head, b.name.clone()));
         Ok(result)
+    }
+
+    fn list_remotes(&self, repo_path: &Path) -> DomainResult<Vec<RemoteInfo>> {
+        let repo = Self::open_repo(repo_path)?;
+        let names = repo
+            .remotes()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        let mut remotes = Vec::new();
+        for name_opt in names.iter() {
+            let Some(name) = name_opt else {
+                continue;
+            };
+            if let Ok(remote) = repo.find_remote(name) {
+                let fetch_url = remote.url().unwrap_or_default().to_string();
+                let push_url = remote
+                    .pushurl()
+                    .or_else(|| remote.url())
+                    .unwrap_or_default()
+                    .to_string();
+                remotes.push(RemoteInfo {
+                    name: name.to_string(),
+                    fetch_url,
+                    push_url,
+                });
+            }
+        }
+
+        remotes.sort_by_key(|r| (r.name != "origin", r.name.clone()));
+        Ok(remotes)
     }
 
     fn list_commits(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<CommitSummary>> {

@@ -59,6 +59,26 @@ export const gitApi = {
   unstageAll: (repoPath: string) => invoke<void>("unstage_all", { repoPath }),
   discardFile: (repoPath: string, filePath: string, untracked: boolean) =>
     invoke<void>("discard_file", { repoPath, filePath, untracked }),
+  ignoreAndUntrack: (
+    repoPath: string,
+    pattern: string,
+    targetPath: string | null = null
+  ) =>
+    invoke<CommandOutput>("ignore_and_untrack", {
+      repoPath,
+      pattern,
+      targetPath,
+    }),
+  purgeFileFromHistory: (
+    repoPath: string,
+    filePath: string,
+    addToGitignore = true
+  ) =>
+    invoke<CommandOutput>("purge_file_from_history", {
+      repoPath,
+      filePath,
+      addToGitignore,
+    }),
   createCommit: (repoPath: string, message: string) =>
     invoke<CommandOutput>("create_commit", { repoPath, message }),
   createCommitAmend: (repoPath: string, message: string) =>
@@ -97,6 +117,12 @@ export const gitApi = {
     invoke<CommandOutput>("stash_pop", { repoPath, index }),
   stashDrop: (repoPath: string, index: number) =>
     invoke<CommandOutput>("stash_drop", { repoPath, index }),
+  addRemote: (repoPath: string, name: string, url: string) =>
+    invoke<CommandOutput>("add_remote", { repoPath, name, url }),
+  setRemoteUrl: (repoPath: string, name: string, url: string) =>
+    invoke<CommandOutput>("set_remote_url", { repoPath, name, url }),
+  removeRemote: (repoPath: string, name: string) =>
+    invoke<CommandOutput>("remove_remote", { repoPath, name }),
   fetch: (repoPath: string) => invoke<CommandOutput>("git_fetch", { repoPath }),
   pull: (repoPath: string) => invoke<CommandOutput>("git_pull", { repoPath }),
   push: (repoPath: string) => invoke<CommandOutput>("git_push", { repoPath }),

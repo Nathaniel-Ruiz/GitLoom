@@ -2,14 +2,15 @@ use std::path::Path;
 
 use domain::{
     BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitExecutionAuth,
-    GitPreferences, GitProfile, MergeStrategy, PullStrategy, RecentRepository, RepoSummary,
-    ResetMode, StashEntry, WorkingTreeStatus,
+    GitPreferences, GitProfile, MergeStrategy, PullStrategy, RecentRepository, RemoteInfo,
+    RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
 pub trait GitQueryPort: Send + Sync {
     fn open_summary(&self, repo_path: &Path) -> DomainResult<RepoSummary>;
     fn list_branches(&self, repo_path: &Path) -> DomainResult<Vec<BranchInfo>>;
+    fn list_remotes(&self, repo_path: &Path) -> DomainResult<Vec<RemoteInfo>>;
     fn list_commits(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<CommitSummary>>;
     fn list_stashes(&self, repo_path: &Path) -> DomainResult<Vec<StashEntry>>;
     fn working_status(&self, repo_path: &Path) -> DomainResult<WorkingTreeStatus>;
@@ -32,6 +33,18 @@ pub trait GitCommandPort: Send + Sync {
     fn stage_all(&self, repo_path: &Path) -> DomainResult<()>;
     fn unstage_all(&self, repo_path: &Path) -> DomainResult<()>;
     fn discard_file(&self, repo_path: &Path, file_path: &str, untracked: bool) -> DomainResult<()>;
+    fn ignore_and_untrack(
+        &self,
+        repo_path: &Path,
+        pattern: &str,
+        target_path: Option<&str>,
+    ) -> DomainResult<CommandOutput>;
+    fn purge_file_from_history(
+        &self,
+        repo_path: &Path,
+        file_path: &str,
+        add_to_gitignore: bool,
+    ) -> DomainResult<CommandOutput>;
     fn apply_hunk_patch(&self, repo_path: &Path, patch: &str, reverse: bool) -> DomainResult<()>;
     fn commit(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput>;
     fn commit_amend(&self, repo_path: &Path, message: &str) -> DomainResult<CommandOutput>;
@@ -71,6 +84,14 @@ pub trait GitCommandPort: Send + Sync {
     fn stash_apply(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
     fn stash_pop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
     fn stash_drop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
+    fn add_remote(&self, repo_path: &Path, name: &str, url: &str) -> DomainResult<CommandOutput>;
+    fn set_remote_url(
+        &self,
+        repo_path: &Path,
+        name: &str,
+        url: &str,
+    ) -> DomainResult<CommandOutput>;
+    fn remove_remote(&self, repo_path: &Path, name: &str) -> DomainResult<CommandOutput>;
     fn fetch(&self, repo_path: &Path, prune: bool) -> DomainResult<CommandOutput>;
     fn pull(
         &self,

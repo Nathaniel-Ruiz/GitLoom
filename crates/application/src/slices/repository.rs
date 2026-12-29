@@ -2,8 +2,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use domain::{
-    BranchInfo, CommitGraph, DomainError, DomainResult, RecentRepository, RepoSummary, StashEntry,
-    WorkingTreeStatus, build_commit_graph,
+    BranchInfo, CommitGraph, DomainError, DomainResult, RecentRepository, RemoteInfo, RepoSummary,
+    StashEntry, WorkingTreeStatus, build_commit_graph,
 };
 use serde::Serialize;
 
@@ -14,6 +14,7 @@ use crate::ports::{ConfigStorePort, GitCommandPort, GitQueryPort};
 pub struct RepoSnapshot {
     pub summary: RepoSummary,
     pub branches: Vec<BranchInfo>,
+    pub remotes: Vec<RemoteInfo>,
     pub stashes: Vec<StashEntry>,
     pub graph: CommitGraph,
     pub status: WorkingTreeStatus,
@@ -63,6 +64,7 @@ impl RepositorySlice {
         let effective_limit = limit.clamp(1, 2000);
         let summary = self.queries.open_summary(repo_path)?;
         let branches = self.queries.list_branches(repo_path)?;
+        let remotes = self.queries.list_remotes(repo_path)?;
         let stashes = self.queries.list_stashes(repo_path)?;
         let commits = self.queries.list_commits(repo_path, effective_limit)?;
         let graph = build_commit_graph(commits);
@@ -71,6 +73,7 @@ impl RepositorySlice {
         Ok(RepoSnapshot {
             summary,
             branches,
+            remotes,
             stashes,
             graph,
             status,

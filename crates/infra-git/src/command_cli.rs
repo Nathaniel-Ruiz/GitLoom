@@ -227,6 +227,31 @@ impl GitCliCommandAdapter {
             .find(|line| !line.is_empty())
             .map(ToOwned::to_owned)
     }
+
+    fn append_gitignore_pattern(repo_path: &Path, pattern: &str) -> DomainResult<bool> {
+        let gitignore_path = repo_path.join(".gitignore");
+        let existing = if gitignore_path.exists() {
+            fs::read_to_string(&gitignore_path)
+                .map_err(|e| DomainError::GitCommand(format!("Failed reading .gitignore: {e}")))?
+        } else {
+            String::new()
+        };
+
+        if existing.lines().any(|line| line.trim() == pattern) {
+            return Ok(false);
+        }
+
+        let mut updated = existing;
+        if !updated.is_empty() && !updated.ends_with('\n') {
+            updated.push('\n');
+        }
+        updated.push_str(pattern);
+        updated.push('\n');
+
+        fs::write(&gitignore_path, updated)
+            .map_err(|e| DomainError::GitCommand(format!("Failed writing .gitignore: {e}")))?;
+        Ok(true)
+    }
 }
 
 impl GitCommandPort for GitCliCommandAdapter {
@@ -286,6 +311,140 @@ impl GitCommandPort for GitCliCommandAdapter {
             self.run_git(repo_path, &["checkout", "--", file_path])?;
         }
         Ok(())
+    }
+
+    fn ignore_and_untrack(
+        &self,
+        repo_path: &Path,
+        pattern: &str,
+        target_path: Option<&str>,
+    ) -> DomainResult<CommandOutput> {
+        Self::append_gitignore_pattern(repo_path, pattern)?;
+        if let Some(path) = target_path {
+            self.run_git(
+                repo_path,
+                &["rm", "-r", "--cached", "--ignore-unmatch", "--", path],
+            )
+        } else {
+            Ok(CommandOutput {
+                stdout: format!("Added '{pattern}' to .gitignore"),
+                stderr: String::new(),
+            })
+        }
+    }
+
+    fn purge_file_from_history(
+        &self,
+        repo_path: &Path,
+        file_path: &str,
+        add_to_gitignore: bool,
+    ) -> DomainResult<CommandOutput> {
+        let disk_path = repo_path.join(file_path);
+        let preserved_bytes = if disk_path.is_file() {
+            Some(fs::read(&disk_path).map_err(|e| {
+                DomainError::GitCommand(format!("Failed backing up '{}': {e}", file_path))
+            })?)
+        } else {
+            None
+        };
+
+        let has_commits = self
+            .run_git(repo_path, &["rev-parse", "--verify", "--quiet", "HEAD"])
+            .is_ok();
+
+        if !has_commits {
+            if add_to_gitignore {
+                Self::append_gitignore_pattern(repo_path, file_path)?;
+            }
+            let out = self.run_git(
+                repo_path,
+                &["rm", "-r", "--cached", "--ignore-unmatch", "--", file_path],
+            )?;
+            if let Some(bytes) = preserved_bytes {
+                if let Some(parent) = disk_path.parent() {
+                    let _ = fs::create_dir_all(parent);
+                }
+                let _ = fs::write(&disk_path, bytes);
+            }
+            return Ok(out);
+        }
+
+        // Normalize target file state so filter-branch sees a clean index for it,
+        // and temporarily stash any unrelated dirty files so nothing is lost.
+        let _ = self.run_git(repo_path, &["reset", "HEAD", "--", file_path]);
+        if self
+            .run_git(repo_path, &["checkout", "HEAD", "--", file_path])
+            .is_err()
+        {
+            let _ = fs::remove_file(&disk_path);
+        }
+
+        let status_before = self
+            .run_git(repo_path, &["status", "--porcelain"])
+            .map(|o| o.stdout)
+            .unwrap_or_default();
+        let created_temp_stash = if !status_before.trim().is_empty() {
+            self.run_git_with_identity(
+                repo_path,
+                &["stash", "push", "-u", "-m", "gitloom-temp-pre-purge"],
+            )
+            .is_ok()
+        } else {
+            false
+        };
+
+        let mut filter_cmd = Self::base_command(repo_path);
+        filter_cmd
+            .env("FILTER_BRANCH_SQUELCH_WARNING", "1")
+            .env("GITLOOM_PURGE_PATH", file_path)
+            .args([
+                "filter-branch",
+                "--force",
+                "--index-filter",
+                "git rm -rf --cached --ignore-unmatch -- \"$GITLOOM_PURGE_PATH\"",
+                "--prune-empty",
+                "--tag-name-filter",
+                "cat",
+                "--",
+                "--branches",
+                "--tags",
+            ]);
+        let filter_res = Self::collect_output(filter_cmd);
+
+        // Clean up backup refs under refs/original/* so `git log --all` no longer references the secret.
+        if let Ok(orig_refs) = self.run_git(
+            repo_path,
+            &["for-each-ref", "--format=%(refname)", "refs/original/"],
+        ) {
+            for refname in orig_refs.stdout.lines().map(str::trim).filter(|r| !r.is_empty()) {
+                let _ = self.run_git(repo_path, &["update-ref", "-d", refname]);
+            }
+        }
+        let _ = fs::remove_dir_all(repo_path.join(".git/refs/original"));
+
+        if created_temp_stash {
+            let _ = self.run_git(repo_path, &["stash", "pop"]);
+        }
+
+        if add_to_gitignore {
+            let _ = Self::append_gitignore_pattern(repo_path, file_path);
+        }
+
+        if let Some(bytes) = preserved_bytes {
+            if let Some(parent) = disk_path.parent() {
+                fs::create_dir_all(parent).map_err(|e| {
+                    DomainError::GitCommand(format!("Failed restoring parent directory: {e}"))
+                })?;
+            }
+            fs::write(&disk_path, bytes).map_err(|e| {
+                DomainError::GitCommand(format!(
+                    "Purged history, but failed restoring local file '{}': {e}",
+                    file_path
+                ))
+            })?;
+        }
+
+        filter_res
     }
 
     fn apply_hunk_patch(&self, repo_path: &Path, patch: &str, reverse: bool) -> DomainResult<()> {
@@ -418,6 +577,23 @@ impl GitCommandPort for GitCliCommandAdapter {
     fn stash_drop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput> {
         let target = format!("stash@{{{index}}}");
         self.run_git(repo_path, &["stash", "drop", &target])
+    }
+
+    fn add_remote(&self, repo_path: &Path, name: &str, url: &str) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["remote", "add", name, url])
+    }
+
+    fn set_remote_url(
+        &self,
+        repo_path: &Path,
+        name: &str,
+        url: &str,
+    ) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["remote", "set-url", name, url])
+    }
+
+    fn remove_remote(&self, repo_path: &Path, name: &str) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["remote", "remove", name])
     }
 
     fn fetch(&self, repo_path: &Path, prune: bool) -> DomainResult<CommandOutput> {

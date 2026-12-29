@@ -161,6 +161,34 @@ pub fn discard_file(
 }
 
 #[tauri::command]
+pub fn ignore_and_untrack(
+    state: State<'_, AppState>,
+    repo_path: String,
+    pattern: String,
+    target_path: Option<String>,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .staging
+        .ignore_and_untrack(&path, &pattern, target_path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn purge_file_from_history(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    add_to_gitignore: bool,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .staging
+        .purge_file_from_history(&path, &file_path, add_to_gitignore)
+        .map_err(map_err)
+}
+
+#[tauri::command]
 pub fn create_commit(
     state: State<'_, AppState>,
     repo_path: String,
@@ -315,6 +343,41 @@ pub fn stash_drop(
 ) -> CmdResult<CommandOutput> {
     let path = PathBuf::from(repo_path);
     state.stash.drop(&path, index).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn add_remote(
+    state: State<'_, AppState>,
+    repo_path: String,
+    name: String,
+    url: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.remotes.add_remote(&path, &name, &url).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn set_remote_url(
+    state: State<'_, AppState>,
+    repo_path: String,
+    name: String,
+    url: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .remotes
+        .set_remote_url(&path, &name, &url)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn remove_remote(
+    state: State<'_, AppState>,
+    repo_path: String,
+    name: String,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state.remotes.remove_remote(&path, &name).map_err(map_err)
 }
 
 #[tauri::command]
