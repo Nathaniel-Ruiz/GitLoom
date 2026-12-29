@@ -227,3 +227,69 @@ pub struct GitExecutionAuth {
     pub ssh_key_path: Option<String>,
     pub https_credentials: Option<(String, String)>,
 }
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PullStrategy {
+    #[default]
+    Merge,
+    Rebase,
+    FastForwardOnly,
+}
+
+impl PullStrategy {
+    pub fn as_git_flag(self) -> &'static str {
+        match self {
+            PullStrategy::Merge => "--no-rebase",
+            PullStrategy::Rebase => "--rebase",
+            PullStrategy::FastForwardOnly => "--ff-only",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MergeStrategy {
+    #[default]
+    Default,
+    NoFastForward,
+    Squash,
+}
+
+fn default_branch_name() -> String {
+    "main".to_string()
+}
+
+const fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitPreferences {
+    #[serde(default = "default_branch_name")]
+    pub default_branch_name: String,
+    #[serde(default)]
+    pub pull_strategy: PullStrategy,
+    #[serde(default)]
+    pub merge_strategy: MergeStrategy,
+    #[serde(default = "default_true")]
+    pub auto_prune_on_fetch: bool,
+    #[serde(default = "default_true")]
+    pub auto_set_upstream_on_push: bool,
+    #[serde(default = "default_true")]
+    pub auto_stash: bool,
+}
+
+impl Default for GitPreferences {
+    fn default() -> Self {
+        Self {
+            default_branch_name: default_branch_name(),
+            pull_strategy: PullStrategy::Merge,
+            merge_strategy: MergeStrategy::Default,
+            auto_prune_on_fetch: true,
+            auto_set_upstream_on_push: true,
+            auto_stash: true,
+        }
+    }
+}

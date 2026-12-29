@@ -2,12 +2,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use domain::{
-    BranchInfo, CommitGraph, DomainResult, RecentRepository, RepoSummary, StashEntry,
+    BranchInfo, CommitGraph, DomainError, DomainResult, RecentRepository, RepoSummary, StashEntry,
     WorkingTreeStatus, build_commit_graph,
 };
 use serde::Serialize;
 
-use crate::ports::{ConfigStorePort, GitQueryPort};
+use crate::ports::{ConfigStorePort, GitCommandPort, GitQueryPort};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +27,30 @@ pub struct RepositorySlice {
 impl RepositorySlice {
     pub fn new(queries: Arc<dyn GitQueryPort>, config: Arc<dyn ConfigStorePort>) -> Self {
         Self { queries, config }
+    }
+
+    pub fn init_and_open(
+        &self,
+        repo_path: &Path,
+        branch_override: Option<&str>,
+        commands: &dyn GitCommandPort,
+        limit: usize,
+    ) -> DomainResult<RepoSnapshot> {
+        let prefs = self.config.load_preferences()?;
+        let branch = branch_override
+            .map(str::trim)
+            .filter(|b| !b.is_empty())
+            .map(ToOwned::to_owned)
+            .unwrap_or(prefs.default_branch_name);
+
+        if branch.is_empty() || branch.contains(char::is_whitespace) {
+            return Err(DomainError::InvalidInput(
+                "Initial branch name cannot be empty or contain spaces".into(),
+            ));
+        }
+
+        commands.init_repository(repo_path, &branch)?;
+        self.open_and_snapshot(repo_path, limit)
     }
 
     pub fn open_and_snapshot(&self, repo_path: &Path, limit: usize) -> DomainResult<RepoSnapshot> {

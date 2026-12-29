@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::ConfigStorePort;
-use domain::{DomainError, DomainResult, GitProfile, RecentRepository};
+use domain::{DomainError, DomainResult, GitPreferences, GitProfile, RecentRepository};
 use serde::{Deserialize, Serialize};
 
 const MAX_RECENT: usize = 12;
@@ -18,6 +18,8 @@ struct StoredConfig {
     profiles: Vec<GitProfile>,
     #[serde(default)]
     repo_profiles: HashMap<String, String>,
+    #[serde(default)]
+    preferences: GitPreferences,
 }
 
 pub struct JsonConfigStore {
@@ -140,6 +142,20 @@ impl ConfigStorePort for JsonConfigStore {
         }
         self.write_unlocked(&config)
     }
+
+    fn load_preferences(&self) -> DomainResult<GitPreferences> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let config = self.read_unlocked()?;
+        Ok(config.preferences)
+    }
+
+    fn save_preferences(&self, preferences: GitPreferences) -> DomainResult<GitPreferences> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = self.read_unlocked().unwrap_or_default();
+        config.preferences = preferences.clone();
+        self.write_unlocked(&config)?;
+        Ok(preferences)
+    }
 }
 
 #[cfg(test)]
@@ -160,6 +176,10 @@ mod tests {
 
         let store = JsonConfigStore::new(config_path.clone());
         assert!(store.list_profiles().unwrap().is_empty());
+        assert_eq!(
+            store.load_preferences().unwrap().default_branch_name,
+            "main"
+        );
 
         let profile = GitProfile {
             id: "personal".into(),

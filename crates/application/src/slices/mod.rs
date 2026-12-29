@@ -2,6 +2,7 @@ pub mod branches;
 pub mod commits;
 pub mod diff;
 pub mod graph;
+pub mod preferences;
 pub mod profiles;
 pub mod remotes;
 pub mod repository;

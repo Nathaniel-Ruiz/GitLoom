@@ -1,8 +1,9 @@
 use std::path::Path;
 
 use domain::{
-    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitExecutionAuth, GitProfile,
-    RecentRepository, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    BranchInfo, CommandOutput, CommitSummary, DiffFile, DomainResult, GitExecutionAuth,
+    GitPreferences, GitProfile, MergeStrategy, PullStrategy, RecentRepository, RepoSummary,
+    ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -24,6 +25,8 @@ pub trait GitQueryPort: Send + Sync {
 /// CQRS Write Port: repository mutations & remote commands (implemented via `git` CLI
 /// so user SSH keys, credential helpers, GPG signing, and hooks work automatically).
 pub trait GitCommandPort: Send + Sync {
+    fn init_repository(&self, repo_path: &Path, default_branch: &str)
+        -> DomainResult<CommandOutput>;
     fn stage_file(&self, repo_path: &Path, file_path: &str) -> DomainResult<()>;
     fn unstage_file(&self, repo_path: &Path, file_path: &str) -> DomainResult<()>;
     fn stage_all(&self, repo_path: &Path) -> DomainResult<()>;
@@ -40,7 +43,18 @@ pub trait GitCommandPort: Send + Sync {
         start_point: Option<&str>,
     ) -> DomainResult<CommandOutput>;
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
-    fn merge_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn merge_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        strategy: MergeStrategy,
+    ) -> DomainResult<CommandOutput>;
+    fn rebase_branch(
+        &self,
+        repo_path: &Path,
+        onto_branch: &str,
+        auto_stash: bool,
+    ) -> DomainResult<CommandOutput>;
     fn cherry_pick(&self, repo_path: &Path, oid: &str) -> DomainResult<CommandOutput>;
     fn reset_to_commit(
         &self,
@@ -57,9 +71,14 @@ pub trait GitCommandPort: Send + Sync {
     fn stash_apply(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
     fn stash_pop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
     fn stash_drop(&self, repo_path: &Path, index: usize) -> DomainResult<CommandOutput>;
-    fn fetch(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
-    fn pull(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
-    fn push(&self, repo_path: &Path) -> DomainResult<CommandOutput>;
+    fn fetch(&self, repo_path: &Path, prune: bool) -> DomainResult<CommandOutput>;
+    fn pull(
+        &self,
+        repo_path: &Path,
+        strategy: PullStrategy,
+        auto_stash: bool,
+    ) -> DomainResult<CommandOutput>;
+    fn push(&self, repo_path: &Path, auto_set_upstream: bool) -> DomainResult<CommandOutput>;
     fn apply_local_identity(
         &self,
         repo_path: &Path,
@@ -82,6 +101,12 @@ pub trait ConfigStorePort: Send + Sync {
     fn delete_profile(&self, profile_id: &str) -> DomainResult<Vec<GitProfile>>;
     fn get_repo_profile(&self, repo_path: &Path) -> DomainResult<Option<String>>;
     fn set_repo_profile(&self, repo_path: &Path, profile_id: Option<&str>) -> DomainResult<()>;
+    fn load_preferences(&self) -> DomainResult<GitPreferences> {
+        Ok(GitPreferences::default())
+    }
+    fn save_preferences(&self, preferences: GitPreferences) -> DomainResult<GitPreferences> {
+        Ok(preferences)
+    }
 }
 
 /// Secure OS-native credential vault port (e.g. macOS Keychain, Windows Credential Manager, Linux Secret Service).
