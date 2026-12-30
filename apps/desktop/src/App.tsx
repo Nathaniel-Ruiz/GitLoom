@@ -25,12 +25,18 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  Terminal,
   UserCog,
   X,
 } from "lucide-react";
 import logoUrl from "./assets/logo.png";
+import {
+  ProtectedBranchRescueModal,
+  suggestBranchNameFromMessage,
+} from "./features/branches/ProtectedBranchRescueModal";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
+import { ActivityLogDrawer } from "./features/logs/ActivityLogDrawer";
 import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
 import {
   PublishRepoModal,
@@ -47,16 +53,18 @@ import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
 import { THEME_OPTIONS, useTheme } from "./shared/theme";
-import type {
-  BranchInfo,
-  CommitSummary,
-  DiffFile,
-  FileChange,
-  GitPreferences,
-  GitProfile,
-  RecentRepository,
-  RepoSnapshot,
-  StashEntry,
+import {
+  isProtectedBranchPushError,
+  type BranchInfo,
+  type CommitSummary,
+  type DiffFile,
+  type FileChange,
+  type GitPreferences,
+  type GitProfile,
+  type ProcessLogEntry,
+  type RecentRepository,
+  type RepoSnapshot,
+  type StashEntry,
 } from "./shared/types";
 
 const DEFAULT_GIT_PREFERENCES: GitPreferences = {
@@ -184,6 +192,34 @@ export function App() {
     useState<PublishModalTab>("connect");
   const [purgeModalOpen, setPurgeModalOpen] = useState(false);
   const [purgeInitialPath, setPurgeInitialPath] = useState("");
+  const [processLogs, setProcessLogs] = useState<ProcessLogEntry[]>([]);
+  const [logDrawerOpen, setLogDrawerOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("gitloom.logDrawerOpen") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [unseenLogErrors, setUnseenLogErrors] = useState(0);
+  const logDrawerOpenRef = useRef(logDrawerOpen);
+  logDrawerOpenRef.current = logDrawerOpen;
+
+  const [rescueTarget, setRescueTarget] = useState<{
+    protectedBranch: string;
+    errorDetail: string;
+    suggestedBranchName: string;
+  } | null>(null);
+
+  const protectMainCommitDialogRef = useRef<HTMLDialogElement>(null);
+  const protectMainCommitTitleId = useId();
+  const [pendingMainCommit, setPendingMainCommit] = useState<{
+    branchName: string;
+    message: string;
+    suggestedBranch: string;
+  } | null>(null);
+  const pendingMainCommitResolverRef = useRef<((committed: boolean) => void) | null>(
+    null
+  );
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -268,6 +304,31 @@ export function App() {
     }
   }, [inspectorWidth]);
 
+  const toggleLogDrawer = useCallback(() => {
+    setLogDrawerOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setUnseenLogErrors(0);
+      }
+      try {
+        window.localStorage.setItem("gitloom.logDrawerOpen", String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const openLogDrawer = useCallback(() => {
+    setLogDrawerOpen(true);
+    setUnseenLogErrors(0);
+    try {
+      window.localStorage.setItem("gitloom.logDrawerOpen", "true");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   useEffect(() => {
     void loadRecent();
     void loadProfiles();
@@ -275,6 +336,64 @@ export function App() {
   }, [loadRecent, loadProfiles, loadPreferences]);
 
   const activeRepoPath = snapshot?.summary.path ?? null;
+
+  // Load process log history for active repo and subscribe to live `process:log` events
+  useEffect(() => {
+    let disposed = false;
+    let unlistenFn: (() => void) | null = null;
+
+    void gitApi
+      .listProcessLogs(activeRepoPath)
+      .then((entries) => {
+        if (!disposed) {
+          setProcessLogs(entries);
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri preview
+      });
+
+    void gitApi
+      .onProcessLog((incoming) => {
+        if (disposed) return;
+        if (
+          activeRepoPath &&
+          incoming.repoPath &&
+          incoming.repoPath !== activeRepoPath
+        ) {
+          return;
+        }
+
+        setProcessLogs((prev) => {
+          const existingIdx = prev.findIndex((e) => e.id === incoming.id);
+          if (existingIdx >= 0) {
+            const copy = [...prev];
+            copy[existingIdx] = incoming;
+            return copy;
+          }
+          return [incoming, ...prev].slice(0, 300);
+        });
+
+        if (incoming.status === "error" && !logDrawerOpenRef.current) {
+          setUnseenLogErrors((c) => c + 1);
+        }
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+
+    return () => {
+      disposed = true;
+      unlistenFn?.();
+    };
+  }, [activeRepoPath]);
 
   useEffect(() => {
     if (!activeRepoPath) return;
@@ -519,7 +638,7 @@ export function App() {
     branchDialogRef.current?.showModal();
   }, []);
 
-  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
+  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+J (process logs), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
@@ -531,9 +650,15 @@ export function App() {
         return;
       }
 
+      const key = e.key.toLowerCase();
+      if (key === "j") {
+        e.preventDefault();
+        toggleLogDrawer();
+        return;
+      }
+
       if (!snapshot) return;
 
-      const key = e.key.toLowerCase();
       if (key === "r") {
         e.preventDefault();
         if (!busyRef.current) {
@@ -553,7 +678,7 @@ export function App() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [snapshot, refreshRepo, openBranchModal, openSettings]);
+  }, [snapshot, refreshRepo, openBranchModal, openSettings, toggleLogDrawer]);
 
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -705,6 +830,168 @@ export function App() {
       `Dropped stash@{${target.index}}`
     );
   };
+
+  const handleClearProcessLogs = async () => {
+    try {
+      await gitApi.clearProcessLogs();
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+    setProcessLogs([]);
+    setUnseenLogErrors(0);
+  };
+
+  const handlePushWithRescue = async () => {
+    if (!snapshot) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.push(snapshot.summary.path);
+      showOk("Pushed commits");
+      await refreshRepo();
+    } catch (err) {
+      const msg = String(err);
+      const currentBranch = snapshot.summary.currentBranch;
+      if (currentBranch && isProtectedBranchPushError(msg)) {
+        const latestSummary =
+          snapshot.graph.rows.find(
+            (r) => r.commit.oid === snapshot.summary.headOid
+          )?.commit.messageSummary ??
+          snapshot.graph.rows[0]?.commit.messageSummary ??
+          "";
+        setRescueTarget({
+          protectedBranch: currentBranch,
+          errorDetail: msg,
+          suggestedBranchName: suggestBranchNameFromMessage(latestSummary),
+        });
+      } else {
+        showError(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmProtectedRescue = async (
+    newBranchName: string,
+    pushImmediately: boolean
+  ) => {
+    if (!snapshot || !rescueTarget) return;
+    const protectedBranch = rescueTarget.protectedBranch;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await gitApi.rescueProtectedBranchPush(
+        snapshot.summary.path,
+        protectedBranch,
+        newBranchName,
+        pushImmediately
+      );
+      setRescueTarget(null);
+      await refreshRepo();
+      showOk(
+        res.pushed
+          ? `Commits movidos a "${res.newBranch}", "${res.protectedBranch}" restaurada${
+              res.resetToRef ? ` a ${res.resetToRef}` : ""
+            } y rama subida al remoto`
+          : `Commits movidos a "${res.newBranch}" y "${res.protectedBranch}" restaurada`
+      );
+    } catch (err) {
+      showError(err);
+      await refreshRepo();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isMainBranchName = (branchName: string | null): boolean => {
+    if (!branchName) return false;
+    const normalized = branchName.trim().toLowerCase();
+    const configured = gitPreferences.defaultBranchName.trim().toLowerCase();
+    return (
+      normalized === "main" ||
+      normalized === "master" ||
+      (Boolean(configured) && normalized === configured)
+    );
+  };
+
+  const handleCommitRequest = async (
+    msg: string,
+    amend: boolean
+  ): Promise<boolean> => {
+    if (!snapshot) return false;
+
+    if (
+      !amend &&
+      gitPreferences.protectMainBranch &&
+      isMainBranchName(snapshot.summary.currentBranch)
+    ) {
+      return new Promise<boolean>((resolve) => {
+        pendingMainCommitResolverRef.current = resolve;
+        setPendingMainCommit({
+          branchName: snapshot.summary.currentBranch ?? "main",
+          message: msg,
+          suggestedBranch: suggestBranchNameFromMessage(msg),
+        });
+        protectMainCommitDialogRef.current?.showModal();
+      });
+    }
+
+    return runMutation(
+      () =>
+        amend
+          ? gitApi.createCommitAmend(snapshot.summary.path, msg)
+          : gitApi.createCommit(snapshot.summary.path, msg),
+      amend ? "Amended last commit" : "Commit created"
+    );
+  };
+
+  const finishPendingMainCommit = (committed: boolean) => {
+    protectMainCommitDialogRef.current?.close();
+    const resolver = pendingMainCommitResolverRef.current;
+    pendingMainCommitResolverRef.current = null;
+    setPendingMainCommit(null);
+    resolver?.(committed);
+  };
+
+  const handleBranchAndCommitFromProtectedMain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot || !pendingMainCommit) return;
+    const targetBranch = pendingMainCommit.suggestedBranch.trim();
+    if (!targetBranch) return;
+    const msg = pendingMainCommit.message;
+
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.createBranch(snapshot.summary.path, targetBranch, true, null);
+      await gitApi.createCommit(snapshot.summary.path, msg);
+      await refreshRepo();
+      showOk(`Created branch "${targetBranch}" and committed changes`);
+      finishPendingMainCommit(true);
+    } catch (err) {
+      showError(err);
+      await refreshRepo();
+      finishPendingMainCommit(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForceCommitOnProtectedMain = async () => {
+    if (!snapshot || !pendingMainCommit) return;
+    const msg = pendingMainCommit.message;
+    const branch = pendingMainCommit.branchName;
+    const ok = await runMutation(
+      () => gitApi.createCommit(snapshot.summary.path, msg),
+      `Commit created directly on ${branch}`
+    );
+    finishPendingMainCommit(ok);
+  };
+
+  const runningProcessCount = processLogs.filter(
+    (e) => e.status === "running"
+  ).length;
 
   const pendingCount = snapshot
     ? snapshot.status.staged.length + snapshot.status.unstaged.length
@@ -1166,12 +1453,7 @@ export function App() {
                 ? "No remote configured — click Publish first"
                 : "Push commits to remote"
             }
-            onClick={() =>
-              void runMutation(
-                () => gitApi.push(snapshot.summary.path),
-                "Pushed commits"
-              )
-            }
+            onClick={() => void handlePushWithRescue()}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowUpFromLine className="h-3.5 w-3.5" />
@@ -1261,6 +1543,29 @@ export function App() {
             <span className="hidden text-[11px] font-medium xl:inline">
               {THEME_OPTIONS.find((o) => o.id === theme)?.label}
             </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={logDrawerOpen}
+            onClick={toggleLogDrawer}
+            aria-label="Toggle Process Logs"
+            title="Consola de Procesos en Vivo (⌘J)"
+            className={`relative flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
+              logDrawerOpen
+                ? "border-[var(--accent-sky-border)] bg-[var(--accent-sky-bg)] text-[var(--accent-sky-fg)]"
+                : "border-border-subtle bg-surface-2 text-tx-secondary hover:bg-surface-hover hover:text-tx-primary"
+            }`}
+          >
+            <Terminal
+              className={`h-3.5 w-3.5 ${
+                runningProcessCount > 0 ? "animate-pulse text-[var(--accent-sky-fg)]" : ""
+              }`}
+            />
+            <span className="hidden text-[11px] font-medium xl:inline">Logs</span>
+            {unseenLogErrors > 0 && !logDrawerOpen && (
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+            )}
           </button>
 
           <button
@@ -1375,15 +1680,7 @@ export function App() {
                     setCtxMenu({ kind: "file", file, x, y })
                   }
                   onOpenPurgeHistory={() => openPurgeModal("")}
-                  onCommit={(msg, amend) =>
-                    runMutation(
-                      () =>
-                        amend
-                          ? gitApi.createCommitAmend(snapshot.summary.path, msg)
-                          : gitApi.createCommit(snapshot.summary.path, msg),
-                      amend ? "Amended last commit" : "Commit created"
-                    )
-                  }
+                  onCommit={(msg, amend) => handleCommitRequest(msg, amend)}
                 />
               </div>
               <div className="min-h-0 flex-1">
@@ -1418,17 +1715,39 @@ export function App() {
         </aside>
       </div>
 
+      {/* Bottom Collapsible Live Process / Activity Log Console (⌘J) */}
+      <ActivityLogDrawer
+        open={logDrawerOpen}
+        entries={processLogs}
+        unseenErrorCount={unseenLogErrors}
+        onToggleOpen={toggleLogDrawer}
+        onClear={() => void handleClearProcessLogs()}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
+      />
+
       {/* Status Notice */}
       {notice && (
         <div
           role="status"
-          className={`fixed right-4 bottom-4 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
+          className={`fixed right-4 bottom-10 z-20 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
             notice.kind === "error"
               ? "border-[var(--accent-rose-border)] bg-[var(--notice-err-bg)] text-[var(--notice-err-fg)]"
               : "border-[var(--accent-emerald-border)] bg-[var(--notice-ok-bg)] text-[var(--notice-ok-fg)]"
           }`}
         >
           <span className="truncate">{notice.text}</span>
+          {notice.kind === "error" && !logDrawerOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                openLogDrawer();
+                setNotice(null);
+              }}
+              className="shrink-0 rounded border border-[var(--accent-rose-border)] px-1.5 py-0.5 text-[10px] font-semibold hover:opacity-90"
+            >
+              Ver Logs
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setNotice(null)}
@@ -2111,6 +2430,130 @@ export function App() {
           )
         }
       />
+
+      <ProtectedBranchRescueModal
+        open={Boolean(rescueTarget)}
+        protectedBranch={rescueTarget?.protectedBranch ?? "master"}
+        errorDetail={rescueTarget?.errorDetail ?? ""}
+        suggestedBranchName={
+          rescueTarget?.suggestedBranchName ?? "feat/rescued-changes"
+        }
+        busy={busy}
+        onClose={() => setRescueTarget(null)}
+        onConfirmRescue={handleConfirmProtectedRescue}
+      />
+
+      {/* Native <dialog>: Preventive Main Branch Commit Guard */}
+      <dialog
+        ref={protectMainCommitDialogRef}
+        aria-labelledby={protectMainCommitTitleId}
+        onClose={() => {
+          if (pendingMainCommitResolverRef.current) {
+            const resolver = pendingMainCommitResolverRef.current;
+            pendingMainCommitResolverRef.current = null;
+            setPendingMainCommit(null);
+            resolver(false);
+          }
+        }}
+        className="w-full max-w-md overflow-hidden"
+      >
+        <form
+          onSubmit={handleBranchAndCommitFromProtectedMain}
+          className="flex flex-col bg-surface-1"
+        >
+          <header className="flex items-start justify-between gap-3 border-b border-border-subtle bg-surface-2 px-5 py-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] text-[var(--accent-amber-fg)]">
+                <ShieldAlert className="h-4 w-4" />
+              </span>
+              <div>
+                <h1
+                  id={protectMainCommitTitleId}
+                  className="text-sm font-semibold text-tx-primary"
+                >
+                  Protección local de rama principal ({pendingMainCommit?.branchName})
+                </h1>
+                <p className="text-[11px] text-tx-muted">
+                  Crea una rama nueva para trabajar por Pull Request o confirma el commit directo
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => finishPendingMainCommit(false)}
+              aria-label="Cerrar aviso de protección de rama"
+              className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </header>
+
+          <div className="space-y-3.5 p-5 text-xs">
+            <p className="text-tx-secondary">
+              Estás en{" "}
+              <code className="font-mono-code font-semibold text-[var(--accent-amber-fg)]">
+                {pendingMainCommit?.branchName}
+              </code>
+              . Si tu repositorio exige Pull Request, puedes crear una rama y commitear tus cambios staged ahí en un solo paso:
+            </p>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="protect-main-new-branch"
+                className="block text-xs font-medium text-tx-secondary"
+              >
+                Nueva rama de trabajo
+              </label>
+              <input
+                id="protect-main-new-branch"
+                type="text"
+                autoFocus
+                required
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={pendingMainCommit?.suggestedBranch ?? ""}
+                onChange={(e) =>
+                  setPendingMainCommit((prev) =>
+                    prev ? { ...prev, suggestedBranch: e.target.value } : null
+                  )
+                }
+                placeholder="feat/my-change"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-2 px-5 py-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleForceCommitOnProtectedMain()}
+              className="rounded-lg border border-border-subtle px-2.5 py-1.5 text-[11px] text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
+            >
+              Commit directo en {pendingMainCommit?.branchName}
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => finishPendingMainCommit(false)}
+                className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={busy || !pendingMainCommit?.suggestedBranch.trim()}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                <GitBranchPlus className="h-3.5 w-3.5" />
+                Crear rama y Commit
+              </button>
+            </div>
+          </footer>
+        </form>
+      </dialog>
     </div>
   );
 }

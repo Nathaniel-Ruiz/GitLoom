@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `29 / 46 tareas` (63%) · **En curso:** `0` · **Pendientes:** `17` · **Specs:** `6 completadas · 5 aprobadas · 0 draft` · **Último cambio:** `CHANGE-029`
+> **Progreso:** `30 / 46 tareas` (65%) · **En curso:** `0` · **Pendientes:** `16` · **Specs:** `6 completadas · 5 aprobadas · 0 draft` · **Último cambio:** `CHANGE-030`
 
 ---
 
@@ -11,7 +11,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (17)
+### 📥 Pendiente / Backlog (16)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
@@ -27,10 +27,9 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) — Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas (`SPEC-009` · `🧠 developer`)
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
 - [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
-- [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) — Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI (`SPEC-011` · `🧠 developer`)
 - [**TASK-046**](tasks/TASK-046-documentar-cierre-de-etapa-11-y-control-del-proyecto-consola-de-procesos-y-ramas-protegidas-.md) — Documentar cierre de Etapa 11 y control del proyecto (Consola de Procesos y Ramas Protegidas) (`SPEC-011` · `🧠 documenter`)
 
-### ✅ Completadas (29)
+### ✅ Completadas (30)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -60,6 +59,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) — Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI (`SPEC-010` · `🧠 developer`)
 - [**TASK-043**](tasks/TASK-043-documentar-cierre-de-etapa-10-y-control-del-proyecto-publicaci-n-remota-e-higiene-de-historial-.md) — Documentar cierre de Etapa 10 y control del proyecto (Publicación Remota e Higiene de Historial) (`SPEC-010` · `🧠 documenter`)
 - [**TASK-044**](tasks/TASK-044-implementar-processlogport-en-tiempo-real-git-api-ia-y-rescate-de-rama-protegida-en-backend-e-ipc.md) — Implementar ProcessLogPort en tiempo real (Git/API/IA) y rescate de rama protegida en backend e IPC (`SPEC-011` · `🧠 developer`)
+- [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) — Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI (`SPEC-011` · `🧠 developer`)
 
 ---
 
@@ -110,10 +110,9 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) | Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas | `SPEC-009` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) | Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI | `SPEC-011` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-046**](tasks/TASK-046-documentar-cierre-de-etapa-11-y-control-del-proyecto-consola-de-procesos-y-ramas-protegidas-.md) | Documentar cierre de Etapa 11 y control del proyecto (Consola de Procesos y Ramas Protegidas) | `SPEC-011` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (29)
+### ✅ Tareas Completadas (30)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -146,19 +145,21 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) | Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI | `SPEC-010` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-043**](tasks/TASK-043-documentar-cierre-de-etapa-10-y-control-del-proyecto-publicaci-n-remota-e-higiene-de-historial-.md) | Documentar cierre de Etapa 10 y control del proyecto (Publicación Remota e Higiene de Historial) | `SPEC-010` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-044**](tasks/TASK-044-implementar-processlogport-en-tiempo-real-git-api-ia-y-rescate-de-rama-protegida-en-backend-e-ipc.md) | Implementar ProcessLogPort en tiempo real (Git/API/IA) y rescate de rama protegida en backend e IPC | `SPEC-011` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) | Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI | `SPEC-011` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 
 ---
 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-030**](changes/CHANGE-030-construir-consola-en-vivo-activitylogdrawer-j-protectedbranchrescuemodal-y-protecci-n-preventiva-de-rama-principal-en-ui-task-045-.md): Construir consola en vivo ActivityLogDrawer (⌘J), ProtectedBranchRescueModal y protección preventiva de rama principal en UI (TASK-045)
 - [**CHANGE-029**](changes/CHANGE-029-implementar-processlogport-en-tiempo-real-git-api-ia-evento-tauri-process-log-y-rescate-quir-rgico-de-rama-protegida-en-backend-e-ipc-task-044-.md): Implementar ProcessLogPort en tiempo real (Git/API/IA), evento Tauri process:log y rescate quirúrgico de rama protegida en backend e IPC (TASK-044)
 - [**CHANGE-028**](changes/CHANGE-028-definir-cat-logo-ia-local-1-5b-0-5b-parser-puro-de-conflictos-puertos-aiassistantport-repofileport-y-slices-aislice-conflictsslice-task-023-.md): Definir catálogo IA Local (1.5B/0.5B), parser puro de conflictos, puertos AiAssistantPort/RepoFilePort y slices AiSlice + ConflictsSlice (TASK-023)
 - [**CHANGE-027**](changes/CHANGE-027-documentar-cierre-de-etapa-10-publicaci-n-remota-e-higiene-gitignore-historial-y-cerrar-spec-010-task-043-.md): Documentar cierre de Etapa 10 (Publicación Remota e Higiene .gitignore/Historial) y cerrar SPEC-010 (TASK-043)
 - [**CHANGE-026**](changes/CHANGE-026-construir-publishrepomodal-url-manual-api-purgehistorymodal-gestor-de-remotes-en-sidebar-y-acciones-gitignore-en-stagingpanel-task-042-.md): Construir PublishRepoModal (URL Manual / API), PurgeHistoryModal, gestor de Remotes en Sidebar y acciones .gitignore en StagingPanel (TASK-042)
-- [**CHANGE-025**](changes/CHANGE-025-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-dual-publish-repository-task-041-.md): Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo dual Publish Repository (TASK-041)
 
-### 📦 Historial Anterior (24 cambios)
+### 📦 Historial Anterior (25 cambios)
+- [**CHANGE-025**](changes/CHANGE-025-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-dual-publish-repository-task-041-.md): Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo dual Publish Repository (TASK-041)
 - [**CHANGE-024**](changes/CHANGE-024-implementar-gesti-n-de-remotes-list-add-set-url-remove-gitignore-untrack-y-purga-segura-de-historial-en-backend-e-ipc-task-040-.md): Implementar gestión de Remotes (list/add/set-url/remove), .gitignore + Untrack y Purga Segura de Historial en backend e IPC (TASK-040)
 - [**CHANGE-023**](changes/CHANGE-023-documentar-cierre-de-etapa-7-configuraci-n-gitpreferences-y-3-temas-y-cerrar-spec-007-task-030-.md): Documentar cierre de Etapa 7 (Configuración, GitPreferences y 3 Temas) y cerrar SPEC-007 (TASK-030)
 - [**CHANGE-022**](changes/CHANGE-022-construir-m-dulo-central-de-configuraci-n-settingsmodal-tsx-con-4-secciones-init-new-repository-y-rebase-onto-task-029-.md): Construir Módulo Central de Configuración (SettingsModal.tsx con 4 secciones, ⌘,, Init New Repository y Rebase onto...) (TASK-029)

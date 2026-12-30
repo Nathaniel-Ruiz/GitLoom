@@ -221,3 +221,32 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Native switch control focus contrast & disclosure summary marker cleanup */
+input[type="checkbox"][switch] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+input[type="checkbox"][switch]:focus-visible {
+  outline: 2px solid var(--accent-sky-fg);
+  outline-offset: 3px;
+}
+
+.log-entry-details > summary {
+  list-style: none;
+}
+
+.log-entry-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-entry-details[open] > summary .log-chevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .log-entry-details > summary .log-chevron {
+    transition: rotate 0.16s ease-out;
+  }
+}

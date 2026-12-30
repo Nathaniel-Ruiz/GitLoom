@@ -761,6 +761,34 @@ export function SettingsModal({
                       className="mt-0.5 shrink-0 cursor-pointer"
                     />
                   </label>
+
+                  <label
+                    htmlFor={`${baseId}-protect-main`}
+                    className="flex cursor-pointer items-start justify-between gap-4 rounded-lg p-1.5 hover:bg-surface-hover"
+                  >
+                    <div>
+                      <span className="block text-xs font-medium text-tx-primary">
+                        Proteger rama principal localmente (<code className="font-mono-code">main</code> / <code className="font-mono-code">master</code>)
+                      </span>
+                      <span className="block text-[11px] text-tx-muted">
+                        Advierte antes de hacer commit directo en la rama principal y ofrece crear una rama nueva en 1 clic para trabajar por Pull Request.
+                      </span>
+                    </div>
+                    <input
+                      id={`${baseId}-protect-main`}
+                      name="protectMainBranch"
+                      type="checkbox"
+                      {...switchAttr}
+                      checked={prefsDraft.protectMainBranch}
+                      onChange={(e) =>
+                        setPrefsDraft((prev) => ({
+                          ...prev,
+                          protectMainBranch: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 shrink-0 cursor-pointer"
+                    />
+                  </label>
                 </fieldset>
 
                 <div className="flex justify-end border-t border-border-subtle pt-3">
