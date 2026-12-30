@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-031-documentar-cierre-de-etapa-11-consola-de-procesos-en-vivo-y-rescate-de-rama-protegida-y-cerrar-spec-011-task-046-.md",
+    "gtiinterpreter-vault/docs/etapa-11-consola-procesos-y-ramas-protegidas.md",
     "gtiinterpreter-vault/changes/CHANGE-030-construir-consola-en-vivo-activitylogdrawer-j-protectedbranchrescuemodal-y-protecci-n-preventiva-de-rama-principal-en-ui-task-045-.md",
     "apps/desktop/dist/assets/index-h2w1zFGv.js",
     "apps/desktop/dist/assets/index-9cq2Qe8k.css",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/changes/CHANGE-020-motor-de-3-temas-visuales-oscuro-gris-y-claro-con-design-tokens-css-carga-sin-fouc-y-migraci-n-de-toda-la-ui-task-028-.md",
     "gtiinterpreter-vault/changes/CHANGE-019-documentar-cierre-de-etapa-5-perfiles-multi-cuenta-ssh-y-keychain-y-cerrar-spec-005-task-022-.md",
     "gtiinterpreter-vault/docs/etapa-5-perfiles.md",
-    "gtiinterpreter-vault/changes/CHANGE-018-ui-de-perfiles-multi-cuenta-profilesmanagersection-profilesmodal-sobre-dialog-nativo-y-selector-r-pido-por-repo-en-app-tsx-.md",
-    "gtiinterpreter-vault/changes/CHANGE-017-inyectar-identidad-git-git-ssh-command-y-git-askpass-ef-mero-en-infra-git-y-exponer-tauri-ipc-de-perfiles-task-020-.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]
