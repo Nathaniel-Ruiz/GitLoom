@@ -15,6 +15,7 @@ dependencies:
   - SPEC-008
   - SPEC-009
   - SPEC-010
+  - SPEC-011
 acceptanceCriteria:
   - >-
     Cargo.toml incluye perfil [profile.release] optimizado para binario compacto

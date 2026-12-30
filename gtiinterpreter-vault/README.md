@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `28 / 43 tareas` (65%) · **En curso:** `0` · **Pendientes:** `15` · **Specs:** `6 completadas · 4 aprobadas · 0 draft` · **Último cambio:** `CHANGE-028`
+> **Progreso:** `28 / 46 tareas` (61%) · **En curso:** `0` · **Pendientes:** `18` · **Specs:** `6 completadas · 5 aprobadas · 0 draft` · **Último cambio:** `CHANGE-028`
 
 ---
 
@@ -11,7 +11,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (15)
+### 📥 Pendiente / Backlog (18)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
@@ -27,6 +27,9 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) — Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas (`SPEC-009` · `🧠 developer`)
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
 - [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
+- [**TASK-044**](tasks/TASK-044-implementar-processlogport-en-tiempo-real-git-api-ia-y-rescate-de-rama-protegida-en-backend-e-ipc.md) — Implementar ProcessLogPort en tiempo real (Git/API/IA) y rescate de rama protegida en backend e IPC (`SPEC-011` · `🧠 developer`)
+- [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) — Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI (`SPEC-011` · `🧠 developer`)
+- [**TASK-046**](tasks/TASK-046-documentar-cierre-de-etapa-11-y-control-del-proyecto-consola-de-procesos-y-ramas-protegidas-.md) — Documentar cierre de Etapa 11 y control del proyecto (Consola de Procesos y Ramas Protegidas) (`SPEC-011` · `🧠 documenter`)
 
 ### ✅ Completadas (28)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
@@ -67,13 +70,14 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**SPEC-001**](specs/SPEC-001-etapa-1-grafo-de-commits-estilo-gitkraken.md) | Etapa 1 — Grafo de Commits | ✅ `completed` | `architect` | — | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-014` |
 | [**SPEC-002**](specs/SPEC-002-etapa-2-operaciones-diarias-completas-merge-stash-context-menu-y-hunks-.md) | Etapa 2 — Operaciones Diarias Completas (Merge, Stash, Context Menu y Hunks) | ✅ `completed` | `architect` | — | `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-015`, `TASK-018` |
 | [**SPEC-003**](specs/SPEC-003-etapa-3-file-watcher-autom-tico-layout-redimensionable-y-diff-avanzado.md) | Etapa 3 — File Watcher Automático, Layout Redimensionable y Diff Avanzado | ✅ `completed` | `architect` | — | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-016` |
-| [**SPEC-004**](specs/SPEC-004-etapa-4-empaquetado-y-distribuci-n-personal-en-macos.md) | Etapa 4 — Empaquetado y Distribución Multiplataforma (macOS, Windows y Linux) | 📋 `approved` | `architect` | `SPEC-001`, `SPEC-002`, `SPEC-003`, `SPEC-005`, `SPEC-006`, `SPEC-007`, `SPEC-008`, `SPEC-009`, `SPEC-010` | `TASK-011`, `TASK-012`, `TASK-013`, `TASK-017` |
+| [**SPEC-004**](specs/SPEC-004-etapa-4-empaquetado-y-distribuci-n-personal-en-macos.md) | Etapa 4 — Empaquetado y Distribución Multiplataforma (macOS, Windows y Linux) | 📋 `approved` | `architect` | `SPEC-001`, `SPEC-002`, `SPEC-003`, `SPEC-005`, `SPEC-006`, `SPEC-007`, `SPEC-008`, `SPEC-009`, `SPEC-010`, `SPEC-011` | `TASK-011`, `TASK-012`, `TASK-013`, `TASK-017` |
 | [**SPEC-005**](specs/SPEC-005-etapa-5-perfiles-multi-cuenta-identidad-local-proveedor-ssh-y-keychain-.md) | Etapa 5 — Perfiles Multi-Cuenta (Identidad Local, Proveedor, SSH y Keychain) | ✅ `completed` | `architect` | — | `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022` |
 | [**SPEC-006**](specs/SPEC-006-etapa-6-ia-local-on-demand-sidecar-llama-server-1-5b-0-5b-para-commits-y-merge-conflicts-.md) | Etapa 6 — IA Local On-Demand (Sidecar llama-server 1.5B/0.5B para Commits y Merge Conflicts) | 📋 `approved` | `architect` | — | `TASK-023`, `TASK-024`, `TASK-025`, `TASK-026`, `TASK-027` |
 | [**SPEC-007**](specs/SPEC-007-etapa-7-m-dulo-de-configuraci-n-proveedores-git-y-sistema-de-temas-oscuro-gris-y-claro-.md) | Etapa 7 — Módulo de Configuración (Preferencias Git, Proveedores y 3 Temas: Oscuro, Gris y Claro) | ✅ `completed` | `architect` | — | `TASK-028`, `TASK-029`, `TASK-030`, `TASK-031` |
 | [**SPEC-008**](specs/SPEC-008-etapa-8-plantillas-de-pull-request-feature-fix-hotfix-update-con-asistencia-de-ia-local.md) | Etapa 8 — Plantillas de Pull Request (Feature, Fix, Hotfix, Update) con Asistencia de IA Local | 📋 `approved` | `architect` | — | `TASK-032`, `TASK-033`, `TASK-034`, `TASK-035` |
 | [**SPEC-009**](specs/SPEC-009-etapa-9-productividad-pro-undo-v-a-reflog-command-palette-k-y-estad-sticas-limpieza-de-ramas-.md) | Etapa 9 — Productividad Pro (Undo vía Reflog, Command Palette ⌘K y Estadísticas + Limpieza de Ramas) | 📋 `approved` | `architect` | — | `TASK-036`, `TASK-037`, `TASK-038`, `TASK-039` |
 | [**SPEC-010**](specs/SPEC-010-etapa-10-publicaci-n-remota-url-manual-creaci-n-api-e-higiene-de-archivos-gitignore-y-purga-de-historial-.md) | Etapa 10 — Publicación Remota (URL Manual / Creación API) e Higiene de Archivos (.gitignore y Purga de Historial) | ✅ `completed` | `architect` | `SPEC-005`, `SPEC-007` | `TASK-040`, `TASK-041`, `TASK-042`, `TASK-043` |
+| [**SPEC-011**](specs/SPEC-011-etapa-11-consola-de-procesos-en-vivo-activity-log-y-rescate-de-rama-protegida-gh013-pr-requerido-.md) | Etapa 11 — Consola de Procesos en Vivo (Activity Log) y Rescate de Rama Protegida (GH013 / PR Requerido) | 📋 `approved` | `architect` | — | `TASK-044`, `TASK-045`, `TASK-046` |
 
 ---
 
@@ -106,6 +110,9 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) | Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas | `SPEC-009` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-044**](tasks/TASK-044-implementar-processlogport-en-tiempo-real-git-api-ia-y-rescate-de-rama-protegida-en-backend-e-ipc.md) | Implementar ProcessLogPort en tiempo real (Git/API/IA) y rescate de rama protegida en backend e IPC | `SPEC-011` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-045**](tasks/TASK-045-construir-consola-activitylogdrawer-j-en-vivo-y-protectedbranchrescuemodal-en-ui.md) | Construir consola ActivityLogDrawer (⌘J) en vivo y ProtectedBranchRescueModal en UI | `SPEC-011` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
+| [**TASK-046**](tasks/TASK-046-documentar-cierre-de-etapa-11-y-control-del-proyecto-consola-de-procesos-y-ramas-protegidas-.md) | Documentar cierre de Etapa 11 y control del proyecto (Consola de Procesos y Ramas Protegidas) | `SPEC-011` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
 ### ✅ Tareas Completadas (28)
 
