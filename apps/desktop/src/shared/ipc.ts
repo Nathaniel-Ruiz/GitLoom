@@ -8,6 +8,8 @@ import type {
   DiffFile,
   GitPreferences,
   GitProfile,
+  ProcessLogEntry,
+  ProtectedBranchRescueResult,
   RecentRepository,
   RepoSnapshot,
   ResetMode,
@@ -177,10 +179,33 @@ export const gitApi = {
   saveGitPreferences: (preferences: GitPreferences) =>
     invoke<GitPreferences>("save_git_preferences", { preferences }),
 
+  // Activity / Process Log & Protected Branch Rescue (SPEC-011)
+  listProcessLogs: (repoPath: string | null = null) =>
+    invoke<ProcessLogEntry[]>("list_process_logs", { repoPath }),
+  clearProcessLogs: () => invoke<void>("clear_process_logs"),
+  rescueProtectedBranchPush: (
+    repoPath: string,
+    protectedBranch: string,
+    newBranch: string,
+    pushNewBranch = true
+  ) =>
+    invoke<ProtectedBranchRescueResult>("rescue_protected_branch_push", {
+      repoPath,
+      protectedBranch,
+      newBranch,
+      pushNewBranch,
+    }),
+
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
     listen<{ repoPath: string }>("repo:changed", (event) => {
       handler(event.payload.repoPath);
+    }),
+  onProcessLog: (
+    handler: (entry: ProcessLogEntry) => void
+  ): Promise<UnlistenFn> =>
+    listen<ProcessLogEntry>("process:log", (event) => {
+      handler(event.payload);
     }),
 };
 

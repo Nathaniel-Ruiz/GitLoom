@@ -187,4 +187,47 @@ export interface GitPreferences {
   autoPruneOnFetch: boolean;
   autoSetUpstreamOnPush: boolean;
   autoStash: boolean;
+  protectMainBranch: boolean;
+}
+
+export type ProcessLogSource = "git" | "hostingApi" | "localAi";
+
+export type ProcessLogStatus = "running" | "success" | "error";
+
+export interface ProcessLogEntry {
+  id: number;
+  timestampMs: number;
+  source: ProcessLogSource;
+  title: string;
+  command: string;
+  repoPath: string | null;
+  status: ProcessLogStatus;
+  durationMs: number | null;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+export interface ProtectedBranchRescueResult {
+  newBranch: string;
+  protectedBranch: string;
+  resetToRef: string | null;
+  pushed: boolean;
+}
+
+export function isProtectedBranchPushError(raw: string): boolean {
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("push cannot contain secrets") ||
+    lower.includes("secret-scanning/unblock-secret")
+  ) {
+    return false;
+  }
+  return (
+    lower.includes("changes must be made through a pull request") ||
+    lower.includes("protected branch hook declined") ||
+    lower.includes("not allowed to push code to protected branches") ||
+    lower.includes("pushing to a protected branch") ||
+    (lower.includes("gh013") && lower.includes("repository rule violations"))
+  );
 }

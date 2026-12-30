@@ -1,16 +1,35 @@
-use application::RemoteHostingPort;
+use std::sync::Arc;
+use std::time::Instant;
+
+use application::{ProcessLogPort, RemoteHostingPort};
 use domain::{
     CreateRemoteRepoRequest, CreatedRemoteRepo, DomainError, DomainResult, GitProfile,
-    GitProvider, ProfileAuthMode, RemoteTransport,
+    GitProvider, ProcessLogSource, ProcessLogStatus, ProfileAuthMode, RemoteTransport,
 };
 use serde_json::{Value, json};
 
-#[derive(Debug, Default)]
-pub struct HttpRemoteHostingAdapter;
+#[derive(Default)]
+pub struct HttpRemoteHostingAdapter {
+    logger: Option<Arc<dyn ProcessLogPort>>,
+}
+
+impl std::fmt::Debug for HttpRemoteHostingAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HttpRemoteHostingAdapter")
+            .field("has_logger", &self.logger.is_some())
+            .finish()
+    }
+}
 
 impl HttpRemoteHostingAdapter {
     pub fn new() -> Self {
-        Self
+        Self { logger: None }
+    }
+
+    pub fn with_process_logger(logger: Arc<dyn ProcessLogPort>) -> Self {
+        Self {
+            logger: Some(logger),
+        }
     }
 }
 
@@ -326,26 +345,81 @@ impl RemoteHostingPort for HttpRemoteHostingAdapter {
         let body_str = serde_json::to_string(&prepared.body)
             .map_err(|e| DomainError::GitCommand(format!("Failed serializing API body: {e}")))?;
 
+        let log_id = self.logger.as_ref().map(|logger| {
+            logger.record_start(
+                ProcessLogSource::HostingApi,
+                &format!("POST {}", prepared.endpoint),
+                &format!("POST {} (repo: {})", prepared.endpoint, request.name),
+                None,
+            )
+        });
+        let started = Instant::now();
+
         match req.send_string(&body_str) {
             Ok(resp) => {
+                let status_code = resp.status() as i32;
+                let duration_ms = started.elapsed().as_millis() as u64;
                 let text = resp.into_string().map_err(|e| {
                     DomainError::GitCommand(format!("Failed reading provider API response: {e}"))
                 })?;
                 let json_val: Value = serde_json::from_str(&text).map_err(|e| {
                     DomainError::GitCommand(format!("Invalid JSON from provider API: {e}"))
                 })?;
-                parse_hosting_response(profile.provider, request.transport, &json_val)
+                let parsed = parse_hosting_response(profile.provider, request.transport, &json_val);
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    match &parsed {
+                        Ok(created) => logger.record_finish(
+                            id,
+                            ProcessLogStatus::Success,
+                            duration_ms,
+                            Some(status_code),
+                            format!("Created remote repository: {}", created.selected_remote_url),
+                            String::new(),
+                        ),
+                        Err(err) => logger.record_finish(
+                            id,
+                            ProcessLogStatus::Error,
+                            duration_ms,
+                            Some(status_code),
+                            String::new(),
+                            err.to_string(),
+                        ),
+                    }
+                }
+                parsed
             }
             Err(ureq::Error::Status(code, resp)) => {
+                let duration_ms = started.elapsed().as_millis() as u64;
                 let raw = resp.into_string().unwrap_or_default();
                 let detail = extract_api_error_detail(&raw);
-                Err(DomainError::GitCommand(format!(
-                    "Provider API returned HTTP {code}: {detail}"
-                )))
+                let msg = format!("Provider API returned HTTP {code}: {detail}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        duration_ms,
+                        Some(code as i32),
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                Err(DomainError::GitCommand(msg))
             }
-            Err(ureq::Error::Transport(err)) => Err(DomainError::GitCommand(format!(
-                "Network error contacting provider API: {err}"
-            ))),
+            Err(ureq::Error::Transport(err)) => {
+                let duration_ms = started.elapsed().as_millis() as u64;
+                let msg = format!("Network error contacting provider API: {err}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        duration_ms,
+                        None,
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                Err(DomainError::GitCommand(msg))
+            }
         }
     }
 }

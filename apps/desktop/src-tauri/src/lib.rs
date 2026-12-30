@@ -2,7 +2,7 @@ mod commands;
 mod state;
 mod watcher;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::state::AppState;
 
@@ -16,7 +16,14 @@ pub fn run() {
                 .app_config_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("gitloom"));
             let config_file = config_dir.join("config.json");
-            app.manage(AppState::new(config_file));
+            let app_state = AppState::new(config_file);
+
+            let handle = app.handle().clone();
+            app_state.process_logger.set_listener(move |entry| {
+                let _ = handle.emit("process:log", entry);
+            });
+
+            app.manage(app_state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -64,6 +71,9 @@ pub fn run() {
             commands::assign_repo_profile,
             commands::get_git_preferences,
             commands::save_git_preferences,
+            commands::list_process_logs,
+            commands::clear_process_logs,
+            commands::rescue_protected_branch_push,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

@@ -5,7 +5,7 @@ title: >-
   protegida en backend e IPC
 specId: SPEC-011
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies: []
 ---

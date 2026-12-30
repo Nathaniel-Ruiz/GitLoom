@@ -91,10 +91,12 @@ mod tests {
                 auto_prune_on_fetch: false,
                 auto_set_upstream_on_push: true,
                 auto_stash: true,
+                protect_main_branch: true,
             })
             .unwrap();
         assert_eq!(updated.default_branch_name, "develop");
         assert_eq!(updated.pull_strategy, PullStrategy::Rebase);
         assert_eq!(updated.merge_strategy, MergeStrategy::NoFastForward);
+        assert!(updated.protect_main_branch);
     }
 }

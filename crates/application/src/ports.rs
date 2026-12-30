@@ -3,8 +3,9 @@ use std::path::Path;
 use domain::{
     AiModelTier, AiRuntimeStatus, BranchInfo, CommandOutput, CommitSummary, ConflictBlock,
     ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy, PullStrategy,
-    RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    DomainError, DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy,
+    ProcessLogEntry, ProcessLogSource, ProcessLogStatus, PullStrategy, RecentRepository,
+    RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -57,6 +58,16 @@ pub trait GitCommandPort: Send + Sync {
         start_point: Option<&str>,
     ) -> DomainResult<CommandOutput>;
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn force_move_branch(
+        &self,
+        _repo_path: &Path,
+        _branch_name: &str,
+        _target_ref: &str,
+    ) -> DomainResult<CommandOutput> {
+        Err(DomainError::GitCommand(
+            "force_move_branch is not implemented for this adapter".into(),
+        ))
+    }
     fn merge_branch(
         &self,
         repo_path: &Path,
@@ -182,4 +193,26 @@ pub trait AiAssistantPort: Send + Sync {
         file_path: &str,
         block: &ConflictBlock,
     ) -> DomainResult<ConflictResolutionSuggestion>;
+}
+
+/// Outbound observability port for streaming and querying live Git, API, and Local AI process logs.
+pub trait ProcessLogPort: Send + Sync {
+    fn record_start(
+        &self,
+        source: ProcessLogSource,
+        title: &str,
+        command: &str,
+        repo_path: Option<&Path>,
+    ) -> u64;
+    fn record_finish(
+        &self,
+        entry_id: u64,
+        status: ProcessLogStatus,
+        duration_ms: u64,
+        exit_code: Option<i32>,
+        stdout: String,
+        stderr: String,
+    );
+    fn list_entries(&self, repo_path: Option<&Path>) -> Vec<ProcessLogEntry>;
+    fn clear_entries(&self);
 }

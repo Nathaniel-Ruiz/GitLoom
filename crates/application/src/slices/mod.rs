@@ -1,3 +1,4 @@
+pub mod activity_log;
 pub mod ai;
 pub mod branches;
 pub mod commits;

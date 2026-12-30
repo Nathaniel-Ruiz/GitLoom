@@ -66,6 +66,7 @@ const DEFAULT_GIT_PREFERENCES: GitPreferences = {
   autoPruneOnFetch: true,
   autoSetUpstreamOnPush: true,
   autoStash: true,
+  protectMainBranch: false,
 };
 
 function extractExtensionPattern(filePath: string): string | null {

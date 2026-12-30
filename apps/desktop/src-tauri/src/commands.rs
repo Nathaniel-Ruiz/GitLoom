@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use application::slices::repository::RepoSnapshot;
 use domain::{
     CommandOutput, CommitGraph, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    GitPreferences, GitProfile, RecentRepository, ResetMode,
+    GitPreferences, GitProfile, ProcessLogEntry, ProtectedBranchRescueResult, RecentRepository,
+    ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -503,5 +504,40 @@ pub fn save_git_preferences(
     state
         .preferences
         .save_preferences(preferences)
+        .map_err(map_err)
+}
+
+// ── Activity / Process Log & Protected Branch Rescue (SPEC-011) ─────────────
+
+#[tauri::command]
+pub fn list_process_logs(
+    state: State<'_, AppState>,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<ProcessLogEntry>> {
+    let filter_path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    Ok(state.activity_log.list_logs(filter_path.as_deref()))
+}
+
+#[tauri::command]
+pub fn clear_process_logs(state: State<'_, AppState>) -> CmdResult<()> {
+    state.activity_log.clear_logs();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn rescue_protected_branch_push(
+    state: State<'_, AppState>,
+    repo_path: String,
+    protected_branch: String,
+    new_branch: String,
+    push_new_branch: bool,
+) -> CmdResult<ProtectedBranchRescueResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .rescue_protected_branch_push(&path, &protected_branch, &new_branch, push_new_branch)
         .map_err(map_err)
 }
