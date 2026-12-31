@@ -2,11 +2,11 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, CommandOutput, CommitGraph,
-    ConflictResolutionChoice, ConflictResolutionResult, ConflictResolutionSuggestion,
-    CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile, FileConflictsReport, GeneratedPrDraft,
-    GitPreferences, GitProfile, PrTemplate, ProcessLogEntry, ProtectedBranchRescueResult,
-    RecentRepository, ResetMode,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BatchDeleteBranchesResult, BranchComparison,
+    CommandOutput, CommitGraph, ConflictResolutionChoice, ConflictResolutionResult,
+    ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
+    FileConflictsReport, GeneratedPrDraft, GitPreferences, GitProfile, PrTemplate, ProcessLogEntry,
+    ProtectedBranchRescueResult, RecentRepository, ReflogEntry, RepoInsights, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -282,6 +282,47 @@ pub fn rebase_branch(
 }
 
 #[tauri::command]
+pub fn get_repo_insights(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_branch: Option<String>,
+    max_commits: Option<usize>,
+) -> CmdResult<RepoInsights> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .compute_insights(&path, base_branch.as_deref(), max_commits.unwrap_or(800))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_local_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_name: String,
+    force: Option<bool>,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .delete_local_branch(&path, &branch_name, force.unwrap_or(false))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_merged_branches(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_names: Vec<String>,
+) -> CmdResult<BatchDeleteBranchesResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .delete_merged_branches(&path, &branch_names)
+        .map_err(map_err)
+}
+
+#[tauri::command]
 pub fn cherry_pick(
     state: State<'_, AppState>,
     repo_path: String,
@@ -302,6 +343,19 @@ pub fn reset_to_commit(
     state
         .commits
         .reset_to_commit(&path, &oid, mode)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_reflog(
+    state: State<'_, AppState>,
+    repo_path: String,
+    limit: Option<usize>,
+) -> CmdResult<Vec<ReflogEntry>> {
+    let path = PathBuf::from(repo_path);
+    state
+        .commits
+        .list_reflog(&path, limit.unwrap_or(40))
         .map_err(map_err)
 }
 
@@ -760,8 +814,10 @@ pub fn open_external_url(url: String) -> CmdResult<()> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         std::process::Command::new("rundll32")
             .args(["url.dll,FileProtocolHandler", trimmed])
+            .creation_flags(0x0800_0000)
             .spawn()
             .map_err(map_err)?;
     }

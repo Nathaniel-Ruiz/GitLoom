@@ -1126,3 +1126,208 @@ fn pull_request_templates_and_branch_comparison_roundtrip() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn reflog_list_and_safe_undo_roundtrip() {
+    let dir = temp_repo_dir("reflog-safe-undo");
+    fs::create_dir_all(&dir).unwrap();
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config);
+    let staging_slice = StagingSlice::new(commands.clone());
+    let commits_slice = CommitsSlice::with_queries(commands.clone(), queries);
+
+    repo_slice
+        .init_and_open(&dir, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.name", "Reflog Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.email", "reflog@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    // Commit 1 (baseline)
+    fs::write(dir.join("notes.txt"), "line 1\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "feat: add first note").unwrap();
+    let first_oid = repo_slice
+        .snapshot(&dir, 10)
+        .unwrap()
+        .summary
+        .head_oid
+        .unwrap();
+
+    // Commit 2 (accidental commit we want to undo safely)
+    fs::write(dir.join("notes.txt"), "line 1\nline 2 (draft)\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice
+        .commit(&dir, "wip: accidental premature commit")
+        .unwrap();
+
+    // Inspect HEAD reflog: HEAD@{0} is the accidental commit, HEAD@{1} is `first_oid`
+    let reflog = commits_slice.list_reflog(&dir, 20).unwrap();
+    assert!(reflog.len() >= 2, "Expected at least 2 reflog entries");
+    assert_eq!(reflog[0].index, 0);
+    assert!(reflog[0].action.starts_with("commit"));
+    assert_eq!(reflog[0].message, "wip: accidental premature commit");
+    assert_eq!(reflog[1].index, 1);
+    assert_eq!(reflog[1].new_oid, first_oid);
+    assert_eq!(reflog[1].short_new_oid.len(), 7);
+
+    // Safe Undo to HEAD@{1} using Soft reset: restores HEAD to `first_oid` while keeping `notes.txt` staged!
+    commits_slice
+        .reset_to_commit(&dir, &reflog[1].new_oid, ResetMode::Soft)
+        .unwrap();
+
+    let after_undo = repo_slice.snapshot(&dir, 10).unwrap();
+    assert_eq!(
+        after_undo.summary.head_oid.as_deref(),
+        Some(first_oid.as_str())
+    );
+    assert_eq!(after_undo.status.staged.len(), 1);
+    assert_eq!(after_undo.status.staged[0].path, "notes.txt");
+    assert_eq!(
+        fs::read_to_string(dir.join("notes.txt")).unwrap(),
+        "line 1\nline 2 (draft)\n"
+    );
+
+    // And the reset itself was recorded as the newest reflog entry!
+    let updated_reflog = commits_slice.list_reflog(&dir, 20).unwrap();
+    assert_eq!(updated_reflog[0].action, "reset");
+    assert_eq!(updated_reflog[0].new_oid, first_oid);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn repo_insights_and_merged_branch_cleanup_roundtrip() {
+    let dir = temp_repo_dir("insights-merged-cleanup");
+    fs::create_dir_all(&dir).unwrap();
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let branches_slice = BranchesSlice::full(commands.clone(), queries, config);
+
+    repo_slice
+        .init_and_open(&dir, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.name", "Alice Dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.email", "alice@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    // 1. Baseline commit on `main`
+    fs::write(dir.join("core.rs"), "pub fn v1() {}\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "feat: baseline core").unwrap();
+
+    // 2. Branch `feat/already-merged` -> commit -> merge into `main`
+    branches_slice
+        .create_branch(&dir, "feat/already-merged", true, None)
+        .unwrap();
+    fs::write(dir.join("core.rs"), "pub fn v1() {}\npub fn v2() {}\n").unwrap();
+    fs::write(dir.join("merged_feature.rs"), "pub struct Done;\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice
+        .commit(&dir, "feat: completed feature")
+        .unwrap();
+
+    branches_slice.checkout_branch(&dir, "main").unwrap();
+    branches_slice
+        .merge_branch(&dir, "feat/already-merged")
+        .unwrap();
+
+    // 3. Branch `feat/still-wip` -> unmerged commit, then switch back to `main`
+    branches_slice
+        .create_branch(&dir, "feat/still-wip", true, None)
+        .unwrap();
+    fs::write(dir.join("wip.rs"), "pub struct Wip;\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "wip: unmerged work").unwrap();
+    branches_slice.checkout_branch(&dir, "main").unwrap();
+
+    // Compute repository insights against `main`
+    let insights = branches_slice
+        .compute_insights(&dir, Some("main"), 500)
+        .unwrap();
+    assert_eq!(insights.base_branch, "main");
+    assert!(insights.total_commits >= 2);
+    assert!(!insights.daily_activity.is_empty());
+    assert_eq!(insights.top_authors[0].name, "Alice Dev");
+    assert_eq!(insights.hot_files[0].path, "core.rs");
+    assert_eq!(insights.hot_files[0].touches, 2);
+    assert_eq!(insights.merged_branches, vec!["feat/already-merged"]);
+
+    //Primary branch deletion without force is rejected
+    assert!(
+        branches_slice
+            .delete_local_branch(&dir, "main", false)
+            .is_err()
+    );
+
+    // Batch-delete merged branches safely (`git branch -d`)
+    let cleanup = branches_slice
+        .delete_merged_branches(&dir, &insights.merged_branches)
+        .unwrap();
+    assert_eq!(cleanup.deleted, vec!["feat/already-merged"]);
+    assert!(cleanup.failed.is_empty());
+
+    let snap = repo_slice.snapshot(&dir, 20).unwrap();
+    let local_names: Vec<&str> = snap
+        .branches
+        .iter()
+        .filter(|b| !b.is_remote)
+        .map(|b| b.name.as_str())
+        .collect();
+    assert!(local_names.contains(&"main"));
+    assert!(local_names.contains(&"feat/still-wip"));
+    assert!(!local_names.contains(&"feat/already-merged"));
+
+    let _ = fs::remove_dir_all(&dir);
+}

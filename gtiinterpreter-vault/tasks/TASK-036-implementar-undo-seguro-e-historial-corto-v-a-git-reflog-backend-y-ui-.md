@@ -3,7 +3,7 @@ id: TASK-036
 title: Implementar Undo seguro e historial corto vía Git Reflog (backend y UI)
 specId: SPEC-009
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies: []
 ---

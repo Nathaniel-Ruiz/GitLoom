@@ -12,6 +12,7 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
+import { formatShortcut } from "../../shared/platform";
 import type { ProcessLogEntry, ProcessLogSource } from "../../shared/types";
 
 type LogFilter = "all" | "git" | "hostingApi" | "localAi" | "errors";
@@ -266,7 +267,7 @@ export function ActivityLogDrawer({
             type="button"
             aria-expanded={open}
             onClick={onToggleOpen}
-            title="Mostrar u ocultar Consola de Procesos (⌘J)"
+            title={`Mostrar u ocultar Consola de Procesos (${formatShortcut("J")})`}
             className="flex items-center gap-1.5 rounded px-1.5 py-0.5 font-medium text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
           >
             {open ? (
@@ -382,7 +383,7 @@ export function ActivityLogDrawer({
               </button>
             )}
             <span className="hidden shrink-0 rounded border border-border-subtle bg-surface-0 px-1.5 py-0.2 font-mono-code text-[9px] text-tx-dim sm:inline">
-              ⌘J
+              {formatShortcut("J")}
             </span>
           </div>
         )}

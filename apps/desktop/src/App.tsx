@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Archive,
   ArrowDownToLine,
   ArrowUpFromLine,
+  BarChart3,
   Check,
   ChevronDown,
   CloudDownload,
   CloudUpload,
+  Command,
   Copy,
   EyeOff,
   FolderGit2,
   FolderOpen,
   FolderPlus,
+  GitBranch,
   GitBranchPlus,
   GitCompareArrows,
   GitMerge,
@@ -25,7 +35,10 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  Sparkles,
   Terminal,
+  Trash2,
+  Undo2,
   UserCog,
   X,
 } from "lucide-react";
@@ -39,7 +52,12 @@ import {
 import { ConflictResolverView } from "./features/conflicts/ConflictResolverView";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
+import { RepoInsightsModal } from "./features/insights/RepoInsightsModal";
 import { ActivityLogDrawer } from "./features/logs/ActivityLogDrawer";
+import {
+  CommandPalette,
+  type CommandPaletteItem,
+} from "./features/palette/CommandPalette";
 import {
   PullRequestModal,
   type PullRequestDraftTrigger,
@@ -56,9 +74,11 @@ import {
 } from "./features/settings/SettingsModal";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
+import { ReflogUndoModal } from "./features/undo/ReflogUndoModal";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
+import { IS_MAC, formatShortcut } from "./shared/platform";
 import { THEME_OPTIONS, useTheme } from "./shared/theme";
 import {
   isProtectedBranchPushError,
@@ -78,7 +98,9 @@ import {
   type PrTemplate,
   type ProcessLogEntry,
   type RecentRepository,
+  type ReflogEntry,
   type RepoSnapshot,
+  type ResetMode,
   type StashEntry,
 } from "./shared/types";
 
@@ -283,6 +305,13 @@ export function App() {
     headRef: string;
     template: PrTemplate;
   } | null>(null);
+
+  // Safe Undo, Insights & Universal Command Palette state (SPEC-009)
+  const [reflogModalOpen, setReflogModalOpen] = useState(false);
+  const [insightsModalOpen, setInsightsModalOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteOpenRef = useRef(paletteOpen);
+  paletteOpenRef.current = paletteOpen;
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -776,10 +805,25 @@ export function App() {
     branchDialogRef.current?.showModal();
   }, []);
 
-  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+J (process logs), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
+  // Global desktop keyboard shortcuts: ⌘/Ctrl+K (command palette), ⌘/Ctrl+, (settings), ⌘/Ctrl+J (process logs), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "k") {
+        if (paletteOpenRef.current) {
+          e.preventDefault();
+          setPaletteOpen(false);
+          return;
+        }
+        if (!document.querySelector("dialog[open]")) {
+          e.preventDefault();
+          setPaletteOpen(true);
+        }
+        return;
+      }
+
       if (document.querySelector("dialog[open]")) return;
 
       if (e.key === ",") {
@@ -788,7 +832,6 @@ export function App() {
         return;
       }
 
-      const key = e.key.toLowerCase();
       if (key === "j") {
         e.preventDefault();
         toggleLogDrawer();
@@ -846,6 +889,17 @@ export function App() {
     await runMutation(
       () => gitApi.resetToCommit(snapshot.summary.path, target.oid, "hard"),
       `Hard reset branch to ${target.shortOid}`
+    );
+  };
+
+  const handleRestoreReflogEntry = async (
+    entry: ReflogEntry,
+    mode: ResetMode
+  ): Promise<boolean> => {
+    if (!snapshot) return false;
+    return runMutation(
+      () => gitApi.resetToCommit(snapshot.summary.path, entry.newOid, mode),
+      `Restaurado HEAD a HEAD@{${entry.index}} (${entry.shortNewOid} · ${mode})`
     );
   };
 
@@ -1463,6 +1517,331 @@ export function App() {
     }
   };
 
+  const commandPaletteItems = useMemo<CommandPaletteItem[]>(() => {
+    const items: CommandPaletteItem[] = [];
+
+    if (snapshot) {
+      const hasRemotes = snapshot.remotes.length > 0;
+      items.push(
+        {
+          id: "act-pr",
+          category: "Acciones",
+          title: "Preparar Pull Request (Plantillas + ✨ IA Local)",
+          subtitle: `Comparar ${snapshot.summary.currentBranch ?? "HEAD"} → ${gitPreferences.defaultBranchName}`,
+          keywords: "pr pull request merge request template plantilla ai ia",
+          icon: <GitPullRequestArrow className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => {
+            setPrInitialHeadBranch(null);
+            setPrModalOpen(true);
+          },
+        },
+        {
+          id: "act-undo",
+          category: "Acciones",
+          title: "Undo Seguro / Historial Git Reflog",
+          subtitle: "Revertir último commit, amend, merge o reset sin perder código",
+          keywords: "undo deshacer reflog reset revert head",
+          icon: <Undo2 className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => setReflogModalOpen(true),
+        },
+        {
+          id: "act-insights",
+          category: "Acciones",
+          title: "Estadísticas del Repositorio & Limpieza de Ramas",
+          subtitle: "Ver Heatmap SVG de actividad, autores y limpiar ramas ya mergeadas",
+          keywords:
+            "insights stats estadisticas heatmap cleanup clean branches limpiar ramas",
+          icon: <BarChart3 className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => setInsightsModalOpen(true),
+        },
+        {
+          id: "act-refresh",
+          category: "Acciones",
+          title: "Refresh Repository",
+          subtitle: `Recargar estado de ${snapshot.summary.name}`,
+          keywords: "refresh reload actualizar",
+          shortcut: formatShortcut("R"),
+          icon: <RefreshCw className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => void refreshRepo(),
+        },
+        {
+          id: "act-fetch",
+          category: "Acciones",
+          title: "Fetch All Remotes",
+          subtitle: "Descargar referencias remotas actualizadas",
+          keywords: "fetch remote origin",
+          icon: <CloudDownload className="h-3.5 w-3.5" />,
+          disabled: busy || !hasRemotes,
+          onSelect: () =>
+            void runMutation(
+              () => gitApi.fetch(snapshot.summary.path),
+              "Fetched remotes"
+            ),
+        },
+        {
+          id: "act-pull",
+          category: "Acciones",
+          title: "Pull Latest Changes",
+          subtitle: `Estrategia configurada: ${gitPreferences.pullStrategy}`,
+          keywords: "pull update rebase merge",
+          icon: <ArrowDownToLine className="h-3.5 w-3.5" />,
+          disabled: busy || !hasRemotes,
+          onSelect: () =>
+            void runMutation(
+              () => gitApi.pull(snapshot.summary.path),
+              "Pulled latest changes"
+            ),
+        },
+        {
+          id: "act-push",
+          category: "Acciones",
+          title: "Push Commits to Remote",
+          subtitle: "Subir commits locales al servidor remoto",
+          keywords: "push upload subir origin",
+          icon: <ArrowUpFromLine className="h-3.5 w-3.5" />,
+          disabled: busy || !hasRemotes,
+          onSelect: () => void handlePushWithRescue(),
+        },
+        {
+          id: "act-new-branch",
+          category: "Acciones",
+          title: "Create New Branch...",
+          subtitle: `Desde ${snapshot.summary.currentBranch ?? "HEAD"}`,
+          keywords: "branch create nueva rama",
+          shortcut: formatShortcut("B"),
+          icon: <GitBranchPlus className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => openBranchModal(null),
+        },
+        {
+          id: "act-stash",
+          category: "Acciones",
+          title: "Stash Uncommitted Changes...",
+          subtitle: `${pendingCount} archivo(s) con cambios locales`,
+          keywords: "stash save guardar temporal",
+          icon: <Archive className="h-3.5 w-3.5" />,
+          disabled: busy || pendingCount === 0,
+          onSelect: () => openStashModal(),
+        },
+        {
+          id: "act-ai-commit",
+          category: "Acciones",
+          title: "Generar Mensaje de Commit con ✨ IA Local",
+          subtitle: `${snapshot.status.staged.length} archivo(s) en Staged`,
+          keywords: "ai ia commit message conventional",
+          icon: <Sparkles className="h-3.5 w-3.5" />,
+          disabled:
+            busy ||
+            aiGeneratingCommit ||
+            snapshot.status.staged.length === 0,
+          onSelect: () => {
+            setWorkingTreeSelected(true);
+            void handleRequestAiCommit();
+          },
+        },
+        {
+          id: "act-publish",
+          category: "Acciones",
+          title: "Publish / Manage Remote Repositories...",
+          subtitle: "Conectar URL de cliente o crear repositorio vía API",
+          keywords: "publish remote origin github gitlab bitbucket",
+          icon: <CloudUpload className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => openPublishModal(),
+        },
+        {
+          id: "act-purge-history",
+          category: "Acciones",
+          title: "Purge File from Git History...",
+          subtitle:
+            "Eliminar un archivo o secreto (.env) de todos los commits locales",
+          keywords: "purge history secret env filter-branch limpiar historial",
+          icon: <ShieldAlert className="h-3.5 w-3.5" />,
+          disabled: busy,
+          onSelect: () => openPurgeModal(""),
+        },
+        {
+          id: "act-logs",
+          category: "Acciones",
+          title: logDrawerOpen
+            ? "Ocultar Consola de Procesos en Vivo"
+            : "Abrir Consola de Procesos en Vivo",
+          subtitle: "Ver comandos Git, API e IA Local en tiempo real",
+          keywords: "logs console terminal procesos stdout stderr",
+          shortcut: formatShortcut("J"),
+          icon: <Terminal className="h-3.5 w-3.5" />,
+          onSelect: () => toggleLogDrawer(),
+        }
+      );
+    }
+
+    items.push(
+      {
+        id: "act-open-repo",
+        category: "Acciones",
+        title: "Open Local Repository Folder...",
+        subtitle: "Seleccionar una carpeta Git del equipo",
+        keywords: "open folder repo abrir carpeta",
+        icon: <FolderOpen className="h-3.5 w-3.5" />,
+        disabled: busy,
+        onSelect: () => void handlePickFolder(),
+      },
+      {
+        id: "act-init-repo",
+        category: "Acciones",
+        title: "Initialize New Git Repository...",
+        subtitle: `git init -b ${gitPreferences.defaultBranchName}`,
+        keywords: "init create nuevo repositorio",
+        icon: <FolderPlus className="h-3.5 w-3.5" />,
+        disabled: busy,
+        onSelect: () => openInitRepoModal(),
+      },
+      {
+        id: "act-settings-appearance",
+        category: "Acciones",
+        title: "Configuración: Apariencia & Temas",
+        subtitle: "Alternar entre tema Oscuro, Gris y Claro",
+        keywords: "settings preferences configuracion apariencia",
+        shortcut: formatShortcut(","),
+        icon: <Settings className="h-3.5 w-3.5" />,
+        onSelect: () => openSettings("appearance"),
+      },
+      {
+        id: "act-settings-git",
+        category: "Acciones",
+        title: "Configuración: Git & Flujo de Trabajo",
+        subtitle:
+          "Rama inicial, estrategia Pull/Merge, auto-stash y protección local",
+        keywords: "settings git rebase merge branch flujo preferencias",
+        icon: <Settings className="h-3.5 w-3.5" />,
+        onSelect: () => openSettings("git"),
+      },
+      {
+        id: "act-settings-providers",
+        category: "Acciones",
+        title: "Configuración: Proveedores & Perfiles Multi-Cuenta",
+        subtitle: "Identidad Git, llaves SSH y App Tokens en Keychain",
+        keywords: "settings profiles providers ssh token keychain perfiles",
+        icon: <UserCog className="h-3.5 w-3.5" />,
+        onSelect: () => openSettings("providers"),
+      },
+      {
+        id: "act-settings-pr-templates",
+        category: "Acciones",
+        title: "Configuración: Plantillas de Pull Request",
+        subtitle: "Crear o editar plantillas Feature, Fix, Hotfix y Custom",
+        keywords: "settings pr templates plantillas pull request",
+        icon: <GitPullRequestArrow className="h-3.5 w-3.5" />,
+        onSelect: () => openSettings("prTemplates"),
+      },
+      {
+        id: "act-settings-ai",
+        category: "Acciones",
+        title: "Configuración: IA Local (Sidecar 1.5B / 0.5B)",
+        subtitle: "Gestionar modelos cuantizados, idioma ES/EN y uso de RAM",
+        keywords: "settings ai ia local model qwen llama sidecar",
+        icon: <Sparkles className="h-3.5 w-3.5" />,
+        onSelect: () => openSettings("ai"),
+      }
+    );
+
+    if (snapshot) {
+      for (const branch of snapshot.branches) {
+        items.push({
+          id: `branch-${branch.isRemote ? "remote" : "local"}-${branch.name}`,
+          category: "Ramas",
+          title: `Checkout "${branch.name}"`,
+          subtitle: branch.isRemote
+            ? "Rama remota — creará o activará rama local con tracking"
+            : branch.upstream
+              ? `Rama local · upstream ${branch.upstream}`
+              : "Rama local",
+          keywords: `branch checkout switch rama ${branch.name}`,
+          badge: branch.isHead
+            ? "actual"
+            : branch.isRemote
+              ? "remota"
+              : "local",
+          icon: <GitBranch className="h-3.5 w-3.5" />,
+          disabled: busy || branch.isHead,
+          onSelect: () => void requestCheckoutBranch(branch.name),
+        });
+      }
+    }
+
+    for (const opt of THEME_OPTIONS) {
+      items.push({
+        id: `theme-${opt.id}`,
+        category: "Temas",
+        title: `Tema: ${opt.label}`,
+        subtitle: opt.description,
+        keywords: `theme tema appearance ${opt.id} ${opt.label} dark gray light oscuro gris claro`,
+        badge: theme === opt.id ? "Activo" : undefined,
+        icon: <Palette className="h-3.5 w-3.5" />,
+        onSelect: () => setTheme(opt.id),
+      });
+    }
+
+    if (snapshot && profiles.length > 0) {
+      for (const prof of profiles) {
+        const isCurrent = activeProfile?.id === prof.id;
+        items.push({
+          id: `profile-${prof.id}`,
+          category: "Perfiles",
+          title: `Asignar perfil: ${prof.name}`,
+          subtitle: `${prof.gitName} <${prof.gitEmail}>`,
+          keywords: `profile identity perfil ${prof.name} ${prof.gitEmail}`,
+          badge: isCurrent ? "Activo" : undefined,
+          icon: <UserCog className="h-3.5 w-3.5" />,
+          disabled: busy || isCurrent,
+          onSelect: () => void handleAssignRepoProfile(prof.id),
+        });
+      }
+    }
+
+    for (const repo of recent) {
+      const isCurrent = snapshot?.summary.path === repo.path;
+      items.push({
+        id: `recent-${repo.path}`,
+        category: "Repositorios Recientes",
+        title: repo.name,
+        subtitle: repo.path,
+        keywords: `repo repository open reciente ${repo.name} ${repo.path}`,
+        badge: isCurrent ? "Abierto" : undefined,
+        icon: <FolderGit2 className="h-3.5 w-3.5" />,
+        disabled: busy || isCurrent,
+        onSelect: () => void openRepo(repo.path),
+      });
+    }
+
+    return items;
+  }, [
+    snapshot,
+    gitPreferences.defaultBranchName,
+    gitPreferences.pullStrategy,
+    busy,
+    pendingCount,
+    aiGeneratingCommit,
+    logDrawerOpen,
+    theme,
+    profiles,
+    activeProfile,
+    recent,
+    refreshRepo,
+    openBranchModal,
+    openPublishModal,
+    openPurgeModal,
+    toggleLogDrawer,
+    openSettings,
+    setTheme,
+    handleAssignRepoProfile,
+    openRepo,
+  ]);
+
   // Empty / Welcome State
   if (!snapshot) {
     return (
@@ -1509,9 +1888,24 @@ export function App() {
               </div>
               <button
                 type="button"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Open Command Palette"
+                title={`Command Palette (${formatShortcut("K")})`}
+                className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-0 px-2 py-1 text-[11px] font-medium text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
+              >
+                {IS_MAC ? (
+                  <>
+                    <Command className="h-3 w-3" />K
+                  </>
+                ) : (
+                  <span>Ctrl+K</span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => openSettings("appearance")}
                 aria-label="Open Settings"
-                title="Settings (⌘,)"
+                title={`Settings (${formatShortcut(",")})`}
                 className="rounded-lg border border-border-subtle bg-surface-0 p-1.5 text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
               >
                 <Settings className="h-4 w-4" />
@@ -1747,6 +2141,12 @@ export function App() {
           }
           onNotify={(kind, text) => setNotice({ kind, text })}
         />
+
+        <CommandPalette
+          open={paletteOpen}
+          items={commandPaletteItems}
+          onClose={() => setPaletteOpen(false)}
+        />
       </main>
     );
   }
@@ -1900,7 +2300,7 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => openBranchModal(null)}
-            title="Create new branch (⌘B)"
+            title={`Create new branch (${formatShortcut("B")})`}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <GitBranchPlus className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
@@ -1932,9 +2332,29 @@ export function App() {
           <button
             type="button"
             disabled={busy}
+            onClick={() => setReflogModalOpen(true)}
+            title="Undo seguro e historial reciente de HEAD (Git Reflog)"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+          >
+            <Undo2 className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setInsightsModalOpen(true)}
+            title="Estadísticas de actividad (Heatmap) y limpieza de ramas ya fusionadas"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+          >
+            <BarChart3 className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+            Insights
+          </button>
+          <button
+            type="button"
+            disabled={busy}
             onClick={() => void refreshRepo()}
             aria-label="Refresh repository"
-            title="Refresh (⌘R)"
+            title={`Refresh (${formatShortcut("R")})`}
             className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
@@ -1961,11 +2381,28 @@ export function App() {
                   }
                 }
               }}
-              placeholder="Filter commits... (⌘F)"
+              placeholder={`Filter commits... (${formatShortcut("F")})`}
               aria-label="Filter commits"
               className="w-full rounded-lg border border-border-subtle bg-surface-0 py-1.5 pr-2.5 pl-8 text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
             />
           </search>
+
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open Command Palette"
+            title={`Command Palette universal (${formatShortcut("K")})`}
+            className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-2 px-2 py-1.5 font-mono-code text-[11px] font-medium text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
+          >
+            {IS_MAC ? (
+              <>
+                <Command className="h-3 w-3 text-[var(--accent-emerald-fg)]" />
+                <span>K</span>
+              </>
+            ) : (
+              <span>Ctrl+K</span>
+            )}
+          </button>
 
           <button
             type="button"
@@ -1994,7 +2431,7 @@ export function App() {
             aria-pressed={logDrawerOpen}
             onClick={toggleLogDrawer}
             aria-label="Toggle Process Logs"
-            title="Consola de Procesos en Vivo (⌘J)"
+            title={`Consola de Procesos en Vivo (${formatShortcut("J")})`}
             className={`relative flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
               logDrawerOpen
                 ? "border-[var(--accent-sky-border)] bg-[var(--accent-sky-bg)] text-[var(--accent-sky-fg)]"
@@ -2016,7 +2453,7 @@ export function App() {
             type="button"
             onClick={() => openSettings("appearance")}
             aria-label="Open Settings"
-            title="Settings (⌘,)"
+            title={`Settings (${formatShortcut(",")})`}
             className="rounded-lg border border-border-subtle bg-surface-2 p-1.5 text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
           >
             <Settings className="h-3.5 w-3.5" />
@@ -2705,6 +3142,33 @@ export function App() {
                         `Copied "${ctxMenu.branch.name}"`
                       ),
                   },
+                  ...(!ctxMenu.branch.isRemote
+                    ? [
+                        { kind: "separator" as const, id: "sep-branch-delete" },
+                        {
+                          id: "delete-local-branch",
+                          label: `Delete local branch "${ctxMenu.branch.name}" (-d)`,
+                          icon: (
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--accent-rose-fg)]" />
+                          ),
+                          danger: true,
+                          disabled:
+                            busy ||
+                            ctxMenu.branch.isHead ||
+                            isMainBranchName(ctxMenu.branch.name),
+                          onSelect: () =>
+                            void runMutation(
+                              () =>
+                                gitApi.deleteLocalBranch(
+                                  snapshot.summary.path,
+                                  ctxMenu.branch.name,
+                                  false
+                                ),
+                              `Deleted merged branch "${ctxMenu.branch.name}"`
+                            ),
+                        },
+                      ]
+                    : []),
                 ] satisfies ContextMenuEntry[])
               : ctxMenu?.kind === "file"
                 ? (() => {
@@ -2862,7 +3326,7 @@ export function App() {
                       { kind: "separator" as const, id: "sep-theme-settings" },
                       {
                         id: "open-settings",
-                        label: "Open Settings (⌘,)...",
+                        label: `Open Settings (${formatShortcut(",")})...`,
                         icon: <Settings className="h-3.5 w-3.5 text-tx-muted" />,
                         onSelect: () => openSettings("appearance"),
                       },
@@ -3030,6 +3494,37 @@ export function App() {
         busy={busy}
         onClose={() => setRescueTarget(null)}
         onConfirmRescue={handleConfirmProtectedRescue}
+      />
+
+      <ReflogUndoModal
+        open={reflogModalOpen}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        currentBranch={snapshot.summary.currentBranch}
+        pendingCount={pendingCount}
+        busy={busy}
+        onClose={() => setReflogModalOpen(false)}
+        onRestoreEntry={handleRestoreReflogEntry}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
+        onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <RepoInsightsModal
+        open={insightsModalOpen}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        defaultBranchName={gitPreferences.defaultBranchName}
+        branches={snapshot.branches}
+        busy={busy}
+        onClose={() => setInsightsModalOpen(false)}
+        onBranchesDeleted={refreshRepo}
+        onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        items={commandPaletteItems}
+        onClose={() => setPaletteOpen(false)}
       />
 
       {/* Native <dialog>: Preventive Main Branch Commit Guard */}

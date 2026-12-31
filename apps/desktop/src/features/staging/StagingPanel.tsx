@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { formatShortcut } from "../../shared/platform";
 import type {
   AiOutputLanguage,
   FileChange,
@@ -325,7 +326,7 @@ export function StagingPanel({
             }
           }}
           rows={3}
-          placeholder="Commit message (⌘ + Enter to commit)..."
+          placeholder={`Commit message (${formatShortcut("Enter")} to commit)...`}
           aria-label="Commit message"
           className="w-full resize-none rounded-lg border border-border-subtle bg-surface-0 px-2.5 py-2 text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
         />

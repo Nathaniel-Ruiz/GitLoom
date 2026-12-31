@@ -3,7 +3,7 @@ id: SPEC-009
 title: >-
   Etapa 9 — Productividad Pro (Undo vía Reflog, Command Palette ⌘K y
   Estadísticas + Limpieza de Ramas)
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

@@ -4,10 +4,12 @@ use std::path::Path;
 
 use application::GitQueryPort;
 use domain::{
-    BranchComparison, BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine,
-    DiffLineKind, DomainError, DomainResult, FileChange, FileChangeStatus, PrChangedFile,
-    PrTemplate, PrTemplateSource, RefKind, RemoteInfo, RepoSummary, StashEntry, WorkingTreeStatus,
+    AuthorCount, BranchComparison, BranchInfo, CommitRef, CommitSummary, DailyCommitCount,
+    DiffFile, DiffHunk, DiffLine, DiffLineKind, DomainError, DomainResult, FileChange,
+    FileChangeStatus, FileTouchCount, PrChangedFile, PrTemplate, PrTemplateSource, RefKind,
+    ReflogEntry, RemoteInfo, RepoInsights, RepoSummary, StashEntry, WorkingTreeStatus,
     build_new_pr_web_url, infer_pr_kind_from_name, normalize_remote_web_url,
+    parse_reflog_action_and_message, unix_epoch_to_ymd,
 };
 use git2::{
     BranchType, Commit, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status,
@@ -895,6 +897,219 @@ impl GitQueryPort for Git2QueryAdapter {
             }
         }
         Ok(None)
+    }
+
+    fn list_reflog(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<ReflogEntry>> {
+        let repo = Self::open_repo(repo_path)?;
+        let Ok(reflog) = repo.reflog("HEAD") else {
+            return Ok(vec![]);
+        };
+
+        let mut entries = Vec::new();
+        for (index, entry) in reflog.iter().enumerate().take(limit.max(1)) {
+            let old_oid = entry.id_old().to_string();
+            let new_oid = entry.id_new().to_string();
+            let short_new_oid = new_oid.chars().take(7).collect();
+            let raw_msg = entry.message().unwrap_or("");
+            let (action, message) = parse_reflog_action_and_message(raw_msg);
+            let committer = entry.committer();
+            let committer_name = committer.name().unwrap_or("Unknown").to_string();
+            let timestamp = committer.when().seconds();
+
+            entries.push(ReflogEntry {
+                index,
+                old_oid,
+                new_oid,
+                short_new_oid,
+                action,
+                message,
+                committer_name,
+                timestamp,
+            });
+        }
+
+        Ok(entries)
+    }
+
+    fn compute_repo_insights(
+        &self,
+        repo_path: &Path,
+        base_branch: Option<&str>,
+        max_commits: usize,
+    ) -> DomainResult<RepoInsights> {
+        let repo = Self::open_repo(repo_path)?;
+
+        // 1. Resolve target base branch (requested -> main -> master -> develop -> HEAD)
+        let mut candidates: Vec<String> = Vec::new();
+        if let Some(req) = base_branch.map(str::trim).filter(|s| !s.is_empty()) {
+            candidates.push(req.to_string());
+        }
+        for fallback in ["main", "master", "develop", "trunk"] {
+            if !candidates.iter().any(|c| c == fallback) {
+                candidates.push(fallback.to_string());
+            }
+        }
+
+        let mut resolved_base_name = String::new();
+        let mut resolved_base_commit: Option<Commit<'_>> = None;
+        for cand in &candidates {
+            if let Ok(c) = Self::resolve_commit(&repo, cand) {
+                resolved_base_name = cand.clone();
+                resolved_base_commit = Some(c);
+                break;
+            }
+        }
+        if resolved_base_commit.is_none()
+            && let Ok(head_ref) = repo.head()
+            && let Ok(c) = head_ref.peel_to_commit()
+        {
+            resolved_base_name = head_ref.shorthand().unwrap_or("HEAD").to_string();
+            resolved_base_commit = Some(c);
+        }
+
+        // Empty unborn repository fallback
+        let Some(base_commit) = resolved_base_commit else {
+            return Ok(RepoInsights {
+                base_branch: base_branch.unwrap_or("main").to_string(),
+                total_commits: 0,
+                daily_activity: vec![],
+                top_authors: vec![],
+                hot_files: vec![],
+                merged_branches: vec![],
+            });
+        };
+        let base_oid = base_commit.id();
+
+        // 2. Walk commit history across HEAD + base_commit up to `max_commits`
+        let mut revwalk = repo
+            .revwalk()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        revwalk
+            .set_sorting(Sort::TIME)
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        let _ = revwalk.push_head();
+        let _ = revwalk.push(base_oid);
+
+        let mut total_commits = 0usize;
+        let mut daily_map: HashMap<String, usize> = HashMap::new();
+        let mut author_map: HashMap<String, AuthorCount> = HashMap::new();
+        let mut file_touches: HashMap<String, usize> = HashMap::new();
+        let mut tree_diffs_scanned = 0usize;
+
+        for oid_res in revwalk.take(max_commits.max(1)) {
+            let Ok(oid) = oid_res else {
+                continue;
+            };
+            let Ok(commit) = repo.find_commit(oid) else {
+                continue;
+            };
+            total_commits += 1;
+
+            let time = commit.time();
+            let local_secs = time.seconds() + i64::from(time.offset_minutes()) * 60;
+            let ymd = unix_epoch_to_ymd(local_secs);
+            *daily_map.entry(ymd).or_insert(0) += 1;
+
+            let author = commit.author();
+            let name = author.name().unwrap_or("Unknown").trim().to_string();
+            let email = author.email().unwrap_or("").trim().to_string();
+            let key = if !email.is_empty() {
+                email.to_ascii_lowercase()
+            } else {
+                name.to_ascii_lowercase()
+            };
+            let entry = author_map.entry(key).or_insert_with(|| AuthorCount {
+                name: if name.is_empty() {
+                    "Unknown".to_string()
+                } else {
+                    name
+                },
+                email,
+                commits: 0,
+            });
+            entry.commits += 1;
+
+            // Fast tree-OID delta scan (zero blob decompression) on recent non-merge commits
+            if tree_diffs_scanned < 150
+                && commit.parent_count() <= 1
+                && let Ok(tree) = commit.tree()
+            {
+                let parent_tree = commit.parent(0).ok().and_then(|p| p.tree().ok());
+                if let Ok(diff) = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), None) {
+                    tree_diffs_scanned += 1;
+                    for delta in diff.deltas() {
+                        if let Some(p) = delta
+                            .new_file()
+                            .path()
+                            .or_else(|| delta.old_file().path())
+                            .and_then(|p| p.to_str())
+                        {
+                            *file_touches.entry(p.to_string()).or_insert(0) += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut daily_activity: Vec<DailyCommitCount> = daily_map
+            .into_iter()
+            .map(|(date, count)| DailyCommitCount { date, count })
+            .collect();
+        daily_activity.sort_by(|a, b| a.date.cmp(&b.date));
+
+        let mut top_authors: Vec<AuthorCount> = author_map.into_values().collect();
+        top_authors.sort_by(|a, b| b.commits.cmp(&a.commits).then_with(|| a.name.cmp(&b.name)));
+        top_authors.truncate(10);
+
+        let mut hot_files: Vec<FileTouchCount> = file_touches
+            .into_iter()
+            .map(|(path, touches)| FileTouchCount { path, touches })
+            .collect();
+        hot_files.sort_by(|a, b| b.touches.cmp(&a.touches).then_with(|| a.path.cmp(&b.path)));
+        hot_files.truncate(8);
+
+        // 3. Detect local branches already fully merged into `base_oid`
+        let clean_base_local = resolved_base_name
+            .strip_prefix("origin/")
+            .unwrap_or(&resolved_base_name);
+        let protected_names = ["main", "master", "develop", "trunk"];
+        let mut merged_branches = Vec::new();
+
+        if let Ok(branches) = repo.branches(Some(BranchType::Local)) {
+            for (branch, _) in branches.flatten() {
+                if branch.is_head() {
+                    continue;
+                }
+                let Ok(Some(name)) = branch.name() else {
+                    continue;
+                };
+                if name == resolved_base_name
+                    || name == clean_base_local
+                    || protected_names.iter().any(|p| name.eq_ignore_ascii_case(p))
+                {
+                    continue;
+                }
+                let Ok(tip_commit) = branch.get().peel_to_commit() else {
+                    continue;
+                };
+                let tip_oid = tip_commit.id();
+                let is_merged = tip_oid == base_oid
+                    || repo.graph_descendant_of(base_oid, tip_oid).unwrap_or(false);
+                if is_merged {
+                    merged_branches.push(name.to_string());
+                }
+            }
+        }
+        merged_branches.sort();
+
+        Ok(RepoInsights {
+            base_branch: resolved_base_name,
+            total_commits,
+            daily_activity,
+            top_authors,
+            hot_files,
+            merged_branches,
+        })
     }
 }
 

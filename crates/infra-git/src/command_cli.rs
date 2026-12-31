@@ -113,6 +113,11 @@ impl GitCliCommandAdapter {
         let mut cmd = Command::new("git");
         cmd.current_dir(repo_path);
         cmd.env("GIT_TERMINAL_PROMPT", "0");
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
         cmd
     }
 
@@ -684,6 +689,16 @@ impl GitCommandPort for GitCliCommandAdapter {
         target_ref: &str,
     ) -> DomainResult<CommandOutput> {
         self.run_git(repo_path, &["branch", "-f", branch_name, target_ref])
+    }
+
+    fn delete_local_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        force: bool,
+    ) -> DomainResult<CommandOutput> {
+        let flag = if force { "-D" } else { "-d" };
+        self.run_git(repo_path, &["branch", flag, branch_name])
     }
 
     fn merge_branch(

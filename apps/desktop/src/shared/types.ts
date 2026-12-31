@@ -117,6 +117,47 @@ export interface StashEntry {
   oid: string;
 }
 
+export interface ReflogEntry {
+  index: number;
+  oldOid: string;
+  newOid: string;
+  shortNewOid: string;
+  action: string;
+  message: string;
+  committerName: string;
+  timestamp: number;
+}
+
+export interface DailyCommitCount {
+  date: string;
+  count: number;
+}
+
+export interface AuthorCount {
+  name: string;
+  email: string;
+  commits: number;
+}
+
+export interface FileTouchCount {
+  path: string;
+  touches: number;
+}
+
+export interface RepoInsights {
+  baseBranch: string;
+  totalCommits: number;
+  dailyActivity: DailyCommitCount[];
+  topAuthors: AuthorCount[];
+  hotFiles: FileTouchCount[];
+  mergedBranches: string[];
+}
+
+export interface BatchDeleteBranchesResult {
+  deleted: string[];
+  failed: string[];
+}
+
 export interface RepoSnapshot {
   summary: RepoSummary;
   branches: BranchInfo[];

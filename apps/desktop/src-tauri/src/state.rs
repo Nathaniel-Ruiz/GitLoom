@@ -87,7 +87,7 @@ impl AppState {
             diff: DiffSlice::new(queries.clone()),
             staging: StagingSlice::new(commands.clone()),
             branches: BranchesSlice::full(commands.clone(), queries.clone(), config.clone()),
-            commits: CommitsSlice::new(commands.clone()),
+            commits: CommitsSlice::with_queries(commands.clone(), queries.clone()),
             stash: StashSlice::new(commands.clone()),
             remotes: RemotesSlice::full(
                 queries,

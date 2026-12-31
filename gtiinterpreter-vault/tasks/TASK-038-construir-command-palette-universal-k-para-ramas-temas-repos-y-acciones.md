@@ -3,7 +3,7 @@ id: TASK-038
 title: 'Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones'
 specId: SPEC-009
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-028
