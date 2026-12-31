@@ -5,7 +5,7 @@ title: >-
   Conflictos)
 specId: SPEC-006
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-026

@@ -2,9 +2,10 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    CommandOutput, CommitGraph, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    GitPreferences, GitProfile, ProcessLogEntry, ProtectedBranchRescueResult, RecentRepository,
-    ResetMode,
+    AiModelTier, AiRuntimeStatus, CommandOutput, CommitGraph, ConflictResolutionChoice,
+    ConflictResolutionResult, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
+    CreatedRemoteRepo, DiffFile, FileConflictsReport, GitPreferences, GitProfile, ProcessLogEntry,
+    ProtectedBranchRescueResult, RecentRepository, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -539,5 +540,102 @@ pub fn rescue_protected_branch_push(
     state
         .branches
         .rescue_protected_branch_push(&path, &protected_branch, &new_branch, push_new_branch)
+        .map_err(map_err)
+}
+
+// ── Local AI On-Demand Sidecar & Merge Conflicts (SPEC-006) ─────────────────
+
+#[tauri::command]
+pub fn ai_get_status(state: State<'_, AppState>) -> CmdResult<AiRuntimeStatus> {
+    state.ai.status().map_err(map_err)
+}
+
+#[tauri::command]
+pub fn ai_set_tier(
+    state: State<'_, AppState>,
+    tier: AiModelTier,
+) -> CmdResult<AiRuntimeStatus> {
+    state.ai.set_preferred_tier(tier).map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_download_setup(
+    state: State<'_, AppState>,
+    tier: AiModelTier,
+) -> CmdResult<AiRuntimeStatus> {
+    let ai = state.ai.clone();
+    tauri::async_runtime::spawn_blocking(move || ai.download_model(tier))
+        .await
+        .map_err(map_err)?
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn ai_stop_engine(state: State<'_, AppState>) -> CmdResult<AiRuntimeStatus> {
+    state.ai.stop_engine().map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_generate_commit_message(
+    state: State<'_, AppState>,
+    repo_path: String,
+) -> CmdResult<String> {
+    let ai = state.ai.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || ai.generate_commit_message(&path))
+        .await
+        .map_err(map_err)?
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_suggest_conflict_resolution(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    block_index: usize,
+) -> CmdResult<ConflictResolutionSuggestion> {
+    let conflicts = state.conflicts.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        conflicts.suggest_block_resolution(&path, &file_path, block_index)
+    })
+    .await
+    .map_err(map_err)?
+    .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_file_conflicts(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+) -> CmdResult<FileConflictsReport> {
+    let path = PathBuf::from(repo_path);
+    state
+        .conflicts
+        .inspect_file_conflicts(&path, &file_path)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn resolve_conflict_block(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    block_index: usize,
+    choice: ConflictResolutionChoice,
+    auto_stage_when_clear: bool,
+) -> CmdResult<ConflictResolutionResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .conflicts
+        .resolve_conflict_block(
+            &path,
+            &file_path,
+            block_index,
+            choice,
+            auto_stage_when_clear,
+        )
         .map_err(map_err)
 }

@@ -3,7 +3,7 @@ id: SPEC-006
 title: >-
   Etapa 6 — IA Local On-Demand (Sidecar llama-server 1.5B/0.5B para Commits y
   Merge Conflicts)
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

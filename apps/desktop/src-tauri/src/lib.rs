@@ -15,12 +15,22 @@ pub fn run() {
                 .path()
                 .app_config_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("gitloom"));
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| config_dir.clone());
             let config_file = config_dir.join("config.json");
-            let app_state = AppState::new(config_file);
+            let ai_root_dir = data_dir.join("ai");
+            let app_state = AppState::new(config_file, ai_root_dir);
 
-            let handle = app.handle().clone();
+            let log_handle = app.handle().clone();
             app_state.process_logger.set_listener(move |entry| {
-                let _ = handle.emit("process:log", entry);
+                let _ = log_handle.emit("process:log", entry);
+            });
+
+            let ai_handle = app.handle().clone();
+            app_state.ai_manager.set_progress_listener(move |progress| {
+                let _ = ai_handle.emit("ai:download-progress", progress);
             });
 
             app.manage(app_state);
@@ -74,6 +84,14 @@ pub fn run() {
             commands::list_process_logs,
             commands::clear_process_logs,
             commands::rescue_protected_branch_push,
+            commands::ai_get_status,
+            commands::ai_set_tier,
+            commands::ai_download_setup,
+            commands::ai_stop_engine,
+            commands::ai_generate_commit_message,
+            commands::ai_suggest_conflict_resolution,
+            commands::get_file_conflicts,
+            commands::resolve_conflict_block,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

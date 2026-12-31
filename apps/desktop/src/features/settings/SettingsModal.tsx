@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Check,
-  Cpu,
   GitBranch,
   Palette,
   Settings2,
@@ -12,17 +11,18 @@ import {
 import { gitApi } from "../../shared/ipc";
 import { THEME_OPTIONS, type AppTheme } from "../../shared/theme";
 import type {
+  AiDownloadProgress,
+  AiModelTier,
+  AiRuntimeStatus,
   GitPreferences,
   GitProfile,
   MergeStrategy,
   PullStrategy,
 } from "../../shared/types";
+import { AiModelManagerSection } from "../ai/AiModelManagerSection";
 import { ProfilesManagerSection } from "../profiles/ProfilesManagerSection";
 
 export type SettingsTabId = "appearance" | "git" | "providers" | "ai";
-export type LocalAiTierPref = "light" | "ultralight";
-
-const AI_TIER_STORAGE_KEY = "gitloom.aiTier";
 
 const BRANCH_PRESETS = ["main", "master", "develop", "trunk"] as const;
 
@@ -78,16 +78,6 @@ const MERGE_STRATEGIES: ReadonlyArray<{
   },
 ];
 
-function loadStoredAiTier(): LocalAiTierPref {
-  try {
-    return window.localStorage.getItem(AI_TIER_STORAGE_KEY) === "ultralight"
-      ? "ultralight"
-      : "light";
-  } catch {
-    return "light";
-  }
-}
-
 interface SettingsModalProps {
   open: boolean;
   initialTab?: SettingsTabId;
@@ -99,6 +89,12 @@ interface SettingsModalProps {
   activeRepoPath: string | null;
   activeRepoName: string | null;
   activeRepoProfile: GitProfile | null;
+  aiStatus: AiRuntimeStatus | null;
+  aiDownloadProgress: AiDownloadProgress | null;
+  aiDownloading: boolean;
+  onSelectAiTier: (tier: AiModelTier) => Promise<void>;
+  onDownloadAiTier: (tier: AiModelTier) => Promise<void>;
+  onStopAiEngine: () => Promise<void>;
   busy?: boolean;
   onClose: () => void;
   onProfilesChanged: (
@@ -120,6 +116,12 @@ export function SettingsModal({
   activeRepoPath,
   activeRepoName,
   activeRepoProfile,
+  aiStatus,
+  aiDownloadProgress,
+  aiDownloading,
+  onSelectAiTier,
+  onDownloadAiTier,
+  onStopAiEngine,
   busy = false,
   onClose,
   onProfilesChanged,
@@ -141,7 +143,6 @@ export function SettingsModal({
   const [prefsDraft, setPrefsDraft] = useState<GitPreferences>(preferences);
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [branchError, setBranchError] = useState<string | null>(null);
-  const [aiTier, setAiTier] = useState<LocalAiTierPref>(loadStoredAiTier);
 
   useEffect(() => {
     if (open) {
@@ -263,21 +264,6 @@ export function SettingsModal({
     } finally {
       setPrefsSaving(false);
     }
-  };
-
-  const handleSelectAiTier = (tier: LocalAiTierPref) => {
-    setAiTier(tier);
-    try {
-      window.localStorage.setItem(AI_TIER_STORAGE_KEY, tier);
-    } catch {
-      // Ignore storage errors
-    }
-    onNotify?.(
-      "ok",
-      tier === "light"
-        ? "Preferred Local AI model set to 1.5B Light (Recommended)"
-        : "Preferred Local AI model set to 0.5B Ultralight"
-    );
   };
 
   const switchAttr = { switch: "" } as Record<string, string>;
@@ -830,105 +816,23 @@ export function SettingsModal({
               hidden={activeTab !== "ai"}
             >
               <div className="space-y-5 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-tx-primary">
-                      Asistente de IA 100% Local (Sidecar On-Demand)
-                    </h2>
-                    <p className="mt-0.5 text-xs text-tx-muted">
-                      Corre en tu equipo para sugerir mensajes de commit, resolver conflictos y redactar Pull Requests sin enviar código a la nube.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-tx-secondary">
-                    <Cpu className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
-                    Motor en reposo · 0 MB RAM extra
-                  </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-tx-primary">
+                    Asistente de IA 100% Local (Sidecar On-Demand)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-tx-muted">
+                    Corre en tu equipo para sugerir mensajes de commit, resolver conflictos y redactar Pull Requests sin enviar código a la nube.
+                  </p>
                 </div>
 
-                <fieldset className="space-y-2.5">
-                  <legend className="text-xs font-semibold text-tx-primary">
-                    Modelo preferido para descarga interna
-                  </legend>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {(
-                      [
-                        {
-                          id: "light" as const,
-                          title: "Modelo Ligero · 1.5B",
-                          badge: "Recomendado",
-                          modelFile: "Qwen2.5-Coder-1.5B-Instruct (Q4_K_M)",
-                          disk: "~980 MB disco",
-                          ram: "~1.2 GB RAM temporal al generar",
-                          desc: "Mejor precisión para entender diffs de código, plantillas de PR y bloques con conflictos de merge.",
-                        },
-                        {
-                          id: "ultralight" as const,
-                          title: "Modelo Ultraligero · 0.5B",
-                          badge: "Ultra rápido",
-                          modelFile: "Qwen2.5-Coder-0.5B-Instruct (Q4_K_M)",
-                          disk: "~390 MB disco",
-                          ram: "~550 MB RAM temporal (<1s)",
-                          desc: "Ideal para laptops con poca memoria o generación instantánea de mensajes Conventional Commits.",
-                        },
-                      ] as const
-                    ).map((tier) => {
-                      const radioId = `${baseId}-ai-${tier.id}`;
-                      const selected = aiTier === tier.id;
-                      return (
-                        <div key={tier.id} className="flex">
-                          <input
-                            id={radioId}
-                            type="radio"
-                            name="localAiTier"
-                            value={tier.id}
-                            checked={selected}
-                            onChange={() => handleSelectAiTier(tier.id)}
-                            className="sr-only"
-                          />
-                          <label
-                            htmlFor={radioId}
-                            className={`flex w-full cursor-pointer flex-col justify-between rounded-xl border p-4 transition-colors ${
-                              selected
-                                ? "border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)]"
-                                : "border-border-subtle bg-surface-2 hover:bg-surface-hover"
-                            }`}
-                          >
-                            <div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-tx-primary">
-                                  {tier.title}
-                                </span>
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                    tier.id === "light"
-                                      ? "bg-surface-0 text-[var(--accent-emerald-fg)]"
-                                      : "bg-surface-0 text-[var(--accent-sky-fg)]"
-                                  }`}
-                                >
-                                  {tier.badge}
-                                </span>
-                              </div>
-                              <p className="mt-1 font-mono-code text-[10px] text-tx-muted">
-                                {tier.modelFile}
-                              </p>
-                              <p className="mt-2 text-[11px] leading-relaxed text-tx-secondary">
-                                {tier.desc}
-                              </p>
-                            </div>
-                            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border-subtle pt-2.5 text-[10px] text-tx-muted">
-                              <span className="rounded bg-surface-0 px-2 py-0.5">
-                                {tier.disk}
-                              </span>
-                              <span className="rounded bg-surface-0 px-2 py-0.5">
-                                {tier.ram}
-                              </span>
-                            </div>
-                          </label>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </fieldset>
+                <AiModelManagerSection
+                  status={aiStatus}
+                  downloadProgress={aiDownloadProgress}
+                  downloading={aiDownloading}
+                  onSelectTier={onSelectAiTier}
+                  onDownloadTier={onDownloadAiTier}
+                  onStopEngine={onStopAiEngine}
+                />
 
                 <div className="rounded-xl border border-border-subtle bg-surface-2 p-3.5 text-xs text-tx-muted">
                   <p className="font-medium text-tx-secondary">

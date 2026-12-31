@@ -231,3 +231,83 @@ export function isProtectedBranchPushError(raw: string): boolean {
     (lower.includes("gh013") && lower.includes("repository rule violations"))
   );
 }
+
+// ── Local AI On-Demand Sidecar & Merge Conflicts (SPEC-006) ─────────────────
+
+export type AiModelTier = "light" | "ultralight";
+
+export interface AiModelSpec {
+  tier: AiModelTier;
+  label: string;
+  modelFilename: string;
+  downloadUrl: string;
+  approxDiskMb: number;
+  approxRamMb: number;
+  recommended: boolean;
+  description: string;
+}
+
+export type AiRuntimeState =
+  | "notInstalled"
+  | "downloading"
+  | "sleeping"
+  | "running";
+
+export interface AiRuntimeStatus {
+  preferredTier: AiModelTier;
+  state: AiRuntimeState;
+  sidecarInstalled: boolean;
+  installedTiers: AiModelTier[];
+  activeTier: AiModelTier | null;
+  endpoint: string | null;
+  idleTimeoutSecs: number;
+  catalog: AiModelSpec[];
+}
+
+export type AiDownloadStage = "sidecar" | "model" | "complete";
+
+export interface AiDownloadProgress {
+  tier: AiModelTier;
+  stage: AiDownloadStage;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  percent: number;
+  message: string;
+}
+
+export interface ConflictBlock {
+  index: number;
+  id: string;
+  startLine: number;
+  endLine: number;
+  oursLabel: string;
+  theirsLabel: string;
+  baseContent: string | null;
+  oursContent: string;
+  theirsContent: string;
+  contextBefore: string;
+  contextAfter: string;
+}
+
+export interface FileConflictsReport {
+  filePath: string;
+  blocks: ConflictBlock[];
+  totalLines: number;
+}
+
+export type ConflictResolutionChoice =
+  | { kind: "ours" }
+  | { kind: "theirs" }
+  | { kind: "both" }
+  | { kind: "custom"; value: string };
+
+export interface ConflictResolutionResult {
+  filePath: string;
+  remainingConflicts: number;
+  staged: boolean;
+}
+
+export interface ConflictResolutionSuggestion {
+  resolvedContent: string;
+  explanation: string;
+}

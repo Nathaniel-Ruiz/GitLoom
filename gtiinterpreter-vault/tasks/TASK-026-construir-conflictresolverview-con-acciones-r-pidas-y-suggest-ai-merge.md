@@ -3,7 +3,7 @@ id: TASK-026
 title: Construir ConflictResolverView con acciones rápidas y ✨ Suggest AI Merge
 specId: SPEC-006
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-024

@@ -2,10 +2,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AiDownloadProgress,
+  AiModelTier,
+  AiRuntimeStatus,
   CommandOutput,
+  ConflictResolutionChoice,
+  ConflictResolutionResult,
+  ConflictResolutionSuggestion,
   CreateRemoteRepoRequest,
   CreatedRemoteRepo,
   DiffFile,
+  FileConflictsReport,
   GitPreferences,
   GitProfile,
   ProcessLogEntry,
@@ -196,6 +203,42 @@ export const gitApi = {
       pushNewBranch,
     }),
 
+  // Local AI Sidecar & Merge Conflicts (SPEC-006)
+  aiGetStatus: () => invoke<AiRuntimeStatus>("ai_get_status"),
+  aiSetTier: (tier: AiModelTier) =>
+    invoke<AiRuntimeStatus>("ai_set_tier", { tier }),
+  aiDownloadSetup: (tier: AiModelTier) =>
+    invoke<AiRuntimeStatus>("ai_download_setup", { tier }),
+  aiStopEngine: () => invoke<AiRuntimeStatus>("ai_stop_engine"),
+  aiGenerateCommitMessage: (repoPath: string) =>
+    invoke<string>("ai_generate_commit_message", { repoPath }),
+  aiSuggestConflictResolution: (
+    repoPath: string,
+    filePath: string,
+    blockIndex: number
+  ) =>
+    invoke<ConflictResolutionSuggestion>("ai_suggest_conflict_resolution", {
+      repoPath,
+      filePath,
+      blockIndex,
+    }),
+  getFileConflicts: (repoPath: string, filePath: string) =>
+    invoke<FileConflictsReport>("get_file_conflicts", { repoPath, filePath }),
+  resolveConflictBlock: (
+    repoPath: string,
+    filePath: string,
+    blockIndex: number,
+    choice: ConflictResolutionChoice,
+    autoStageWhenClear = true
+  ) =>
+    invoke<ConflictResolutionResult>("resolve_conflict_block", {
+      repoPath,
+      filePath,
+      blockIndex,
+      choice,
+      autoStageWhenClear,
+    }),
+
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
     listen<{ repoPath: string }>("repo:changed", (event) => {
@@ -205,6 +248,12 @@ export const gitApi = {
     handler: (entry: ProcessLogEntry) => void
   ): Promise<UnlistenFn> =>
     listen<ProcessLogEntry>("process:log", (event) => {
+      handler(event.payload);
+    }),
+  onAiDownloadProgress: (
+    handler: (progress: AiDownloadProgress) => void
+  ): Promise<UnlistenFn> =>
+    listen<AiDownloadProgress>("ai:download-progress", (event) => {
       handler(event.payload);
     }),
 };

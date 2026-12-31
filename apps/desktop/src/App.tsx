@@ -30,10 +30,13 @@ import {
   X,
 } from "lucide-react";
 import logoUrl from "./assets/logo.png";
+import { AI_TIER_STORAGE_KEY } from "./features/ai/AiModelManagerSection";
+import { AiSetupModal } from "./features/ai/AiSetupModal";
 import {
   ProtectedBranchRescueModal,
   suggestBranchNameFromMessage,
 } from "./features/branches/ProtectedBranchRescueModal";
+import { ConflictResolverView } from "./features/conflicts/ConflictResolverView";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { ActivityLogDrawer } from "./features/logs/ActivityLogDrawer";
@@ -55,10 +58,16 @@ import { gitApi } from "./shared/ipc";
 import { THEME_OPTIONS, useTheme } from "./shared/theme";
 import {
   isProtectedBranchPushError,
+  type AiDownloadProgress,
+  type AiModelTier,
+  type AiRuntimeStatus,
   type BranchInfo,
   type CommitSummary,
+  type ConflictResolutionChoice,
+  type ConflictResolutionSuggestion,
   type DiffFile,
   type FileChange,
+  type FileConflictsReport,
   type GitPreferences,
   type GitProfile,
   type ProcessLogEntry,
@@ -220,6 +229,39 @@ export function App() {
   const pendingMainCommitResolverRef = useRef<((committed: boolean) => void) | null>(
     null
   );
+
+  // Local AI On-Demand Sidecar state (SPEC-006)
+  const [aiStatus, setAiStatus] = useState<AiRuntimeStatus | null>(null);
+  const [aiDownloadProgress, setAiDownloadProgress] =
+    useState<AiDownloadProgress | null>(null);
+  const [aiDownloading, setAiDownloading] = useState(false);
+  const [aiGeneratingCommit, setAiGeneratingCommit] = useState(false);
+  const [aiSetupModalOpen, setAiSetupModalOpen] = useState(false);
+  const [pendingAiCommitAfterSetup, setPendingAiCommitAfterSetup] =
+    useState(false);
+  const [aiDraftMessage, setAiDraftMessage] = useState<{
+    seq: number;
+    text: string;
+  } | null>(null);
+
+  // Merge Conflict Resolver state (SPEC-006)
+  const [conflictReport, setConflictReport] =
+    useState<FileConflictsReport | null>(null);
+  const [conflictLoading, setConflictLoading] = useState(false);
+  const [conflictViewMode, setConflictViewMode] = useState<"resolver" | "diff">(
+    "resolver"
+  );
+  const [suggestingConflictBlock, setSuggestingConflictBlock] = useState<
+    number | null
+  >(null);
+  const [pendingAiConflictAfterSetup, setPendingAiConflictAfterSetup] =
+    useState<{ filePath: string; blockIndex: number } | null>(null);
+  const [aiConflictSuggestionEvent, setAiConflictSuggestionEvent] = useState<{
+    seq: number;
+    filePath: string;
+    blockIndex: number;
+    suggestion: ConflictResolutionSuggestion;
+  } | null>(null);
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -261,6 +303,21 @@ export function App() {
       setGitPreferences(prefs);
     } catch {
       // Ignore outside Tauri preview
+    }
+  }, []);
+
+  const loadAiStatus = useCallback(async () => {
+    try {
+      const st = await gitApi.aiGetStatus();
+      setAiStatus(st);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, st.preferredTier);
+      } catch {
+        // Ignore storage quota errors
+      }
+      return st;
+    } catch {
+      return null;
     }
   }, []);
 
@@ -333,7 +390,36 @@ export function App() {
     void loadRecent();
     void loadProfiles();
     void loadPreferences();
-  }, [loadRecent, loadProfiles, loadPreferences]);
+    void loadAiStatus();
+  }, [loadRecent, loadProfiles, loadPreferences, loadAiStatus]);
+
+  // Subscribe to real-time `ai:download-progress` events
+  useEffect(() => {
+    let disposed = false;
+    let unlistenFn: (() => void) | null = null;
+
+    void gitApi
+      .onAiDownloadProgress((progress) => {
+        if (!disposed) {
+          setAiDownloadProgress(progress);
+        }
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+
+    return () => {
+      disposed = true;
+      unlistenFn?.();
+    };
+  }, []);
 
   const activeRepoPath = snapshot?.summary.path ?? null;
 
@@ -415,16 +501,27 @@ export function App() {
             const pool = currentFile.staged
               ? nextSnap.status.staged
               : nextSnap.status.unstaged;
-            if (pool.some((f) => f.path === currentFile.path)) {
+            const matched = pool.find((f) => f.path === currentFile.path);
+            if (matched) {
               const updatedDiff = await gitApi.getWorkingFileDiff(
                 activeRepoPath,
                 currentFile.path,
                 currentFile.staged
               );
               if (!disposed) setDiffFiles([updatedDiff]);
+              if (matched.status === "conflicted" && !currentFile.staged) {
+                const updatedConflicts = await gitApi.getFileConflicts(
+                  activeRepoPath,
+                  currentFile.path
+                );
+                if (!disposed) setConflictReport(updatedConflicts);
+              } else if (!disposed) {
+                setConflictReport(null);
+              }
             } else {
               setSelectedFile(null);
               setDiffFiles([]);
+              setConflictReport(null);
             }
           }
         } catch {
@@ -464,6 +561,7 @@ export function App() {
         setSelectedOid(firstOid);
         setSelectedFile(null);
         setDiffFiles([]);
+        setConflictReport(null);
         const [assignedProfile] = await Promise.all([
           gitApi.getRepoProfile(snap.summary.path).catch(() => null),
           loadRecent(),
@@ -586,6 +684,7 @@ export function App() {
     setWorkingTreeSelected(false);
     setSelectedOid(oid);
     setSelectedFile(null);
+    setConflictReport(null);
     setDiffLoading(true);
     try {
       const files = await gitApi.getCommitDiff(snapshot.summary.path, oid);
@@ -600,18 +699,36 @@ export function App() {
   const handleSelectWorkingFile = async (file: FileChange) => {
     if (!snapshot) return;
     setSelectedFile({ path: file.path, staged: file.staged });
+    const isConflicted = file.status === "conflicted" && !file.staged;
+
+    if (isConflicted) {
+      setConflictViewMode("resolver");
+      setConflictLoading(true);
+    } else {
+      setConflictReport(null);
+    }
+
     setDiffLoading(true);
     try {
-      const diff = await gitApi.getWorkingFileDiff(
-        snapshot.summary.path,
-        file.path,
-        file.staged
-      );
+      const [diff, conflicts] = await Promise.all([
+        gitApi.getWorkingFileDiff(
+          snapshot.summary.path,
+          file.path,
+          file.staged
+        ),
+        isConflicted
+          ? gitApi.getFileConflicts(snapshot.summary.path, file.path)
+          : Promise.resolve(null),
+      ]);
       setDiffFiles([diff]);
+      if (isConflicted) {
+        setConflictReport(conflicts);
+      }
     } catch (err) {
       showError(err);
     } finally {
       setDiffLoading(false);
+      setConflictLoading(false);
     }
   };
 
@@ -993,6 +1110,222 @@ export function App() {
     (e) => e.status === "running"
   ).length;
 
+  const isAiPreferredReady = Boolean(
+    aiStatus &&
+      aiStatus.sidecarInstalled &&
+      aiStatus.installedTiers.includes(aiStatus.preferredTier)
+  );
+
+  const handleSelectAiTier = async (tier: AiModelTier) => {
+    try {
+      const next = await gitApi.aiSetTier(tier);
+      setAiStatus(next);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, tier);
+      } catch {
+        // Ignore storage errors
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleDownloadAiTier = async (tier: AiModelTier) => {
+    setAiDownloading(true);
+    setAiDownloadProgress(null);
+    setNotice(null);
+    try {
+      const next = await gitApi.aiDownloadSetup(tier);
+      setAiStatus(next);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, next.preferredTier);
+      } catch {
+        // Ignore storage errors
+      }
+      showOk(
+        tier === "light"
+          ? "IA Local 1.5B (Recomendado) instalada y lista bajo demanda"
+          : "IA Local 0.5B Ultraligera instalada y lista bajo demanda"
+      );
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiDownloading(false);
+    }
+  };
+
+  const handleStopAiEngine = async () => {
+    try {
+      const next = await gitApi.aiStopEngine();
+      setAiStatus(next);
+      showOk("Motor de IA Local puesto en reposo (RAM liberada)");
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const runAiCommitGeneration = async () => {
+    if (!snapshot) return;
+    if (snapshot.status.staged.length === 0) {
+      showError("Stage at least one file before generating an AI commit message.");
+      return;
+    }
+
+    setAiGeneratingCommit(true);
+    setNotice(null);
+    try {
+      const generated = await gitApi.aiGenerateCommitMessage(
+        snapshot.summary.path
+      );
+      setAiDraftMessage((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        text: generated,
+      }));
+      await loadAiStatus();
+      showOk("Mensaje Conventional Commit generado con IA Local");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiGeneratingCommit(false);
+    }
+  };
+
+  const handleRequestAiCommit = async () => {
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(
+        Boolean(snapshot && snapshot.status.staged.length > 0)
+      );
+      setPendingAiConflictAfterSetup(null);
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiCommitGeneration();
+  };
+
+  const handleResolveConflictBlock = async (
+    blockIndex: number,
+    choice: ConflictResolutionChoice
+  ) => {
+    if (!snapshot || !conflictReport) return;
+    const filePath = conflictReport.filePath;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await gitApi.resolveConflictBlock(
+        snapshot.summary.path,
+        filePath,
+        blockIndex,
+        choice,
+        false
+      );
+      const [updatedReport, updatedDiff, nextSnap] = await Promise.all([
+        gitApi.getFileConflicts(snapshot.summary.path, filePath),
+        gitApi
+          .getWorkingFileDiff(snapshot.summary.path, filePath, false)
+          .catch(() => null),
+        gitApi.getSnapshot(snapshot.summary.path),
+      ]);
+      setConflictReport(updatedReport);
+      if (updatedDiff) setDiffFiles([updatedDiff]);
+      setSnapshot(nextSnap);
+      showOk(
+        res.remainingConflicts === 0
+          ? `Todos los bloques en "${filePath}" fueron resueltos — pulsa Mark Resolved & Stage`
+          : `Bloque resuelto (${res.remainingConflicts} ${
+              res.remainingConflicts === 1 ? "pendiente" : "pendientes"
+            })`
+      );
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runAiConflictSuggestion = async (
+    filePath: string,
+    blockIndex: number
+  ) => {
+    if (!snapshot) return;
+    setSuggestingConflictBlock(blockIndex);
+    setNotice(null);
+    try {
+      const suggestion = await gitApi.aiSuggestConflictResolution(
+        snapshot.summary.path,
+        filePath,
+        blockIndex
+      );
+      setAiConflictSuggestionEvent((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        filePath,
+        blockIndex,
+        suggestion,
+      }));
+      await loadAiStatus();
+      showOk(`Sugerencia de fusión generada para el bloque #${blockIndex + 1}`);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSuggestingConflictBlock(null);
+    }
+  };
+
+  const handleRequestAiConflictSuggestion = async (blockIndex: number) => {
+    if (!conflictReport) return;
+    const targetPath = conflictReport.filePath;
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(false);
+      setPendingAiConflictAfterSetup({ filePath: targetPath, blockIndex });
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiConflictSuggestion(targetPath, blockIndex);
+  };
+
+  const handleMarkConflictResolvedAndStage = async () => {
+    if (!snapshot || !conflictReport) return;
+    const targetPath = conflictReport.filePath;
+    const ok = await runMutation(
+      () => gitApi.stageFile(snapshot.summary.path, targetPath),
+      `Marked "${targetPath}" as resolved and staged`
+    );
+    if (ok) {
+      setConflictReport(null);
+      setSelectedFile(null);
+      setDiffFiles([]);
+    }
+  };
+
+  const selectedWorkingFileEntry =
+    snapshot && selectedFile
+      ? (selectedFile.staged
+          ? snapshot.status.staged
+          : snapshot.status.unstaged
+        ).find((f) => f.path === selectedFile.path) ?? null
+      : null;
+  const isSelectedFileConflicted =
+    Boolean(
+      selectedWorkingFileEntry &&
+        selectedWorkingFileEntry.status === "conflicted" &&
+        !selectedFile?.staged
+    ) || conflictReport !== null;
+
   const pendingCount = snapshot
     ? snapshot.status.staged.length + snapshot.status.unstaged.length
     : 0;
@@ -1310,6 +1643,12 @@ export function App() {
           activeRepoPath={null}
           activeRepoName={null}
           activeRepoProfile={null}
+          aiStatus={aiStatus}
+          aiDownloadProgress={aiDownloadProgress}
+          aiDownloading={aiDownloading}
+          onSelectAiTier={handleSelectAiTier}
+          onDownloadAiTier={handleDownloadAiTier}
+          onStopAiEngine={handleStopAiEngine}
           busy={busy}
           onClose={() => setSettingsOpen(false)}
           onProfilesChanged={(nextProfiles) => setProfiles(nextProfiles)}
@@ -1662,6 +2001,9 @@ export function App() {
                   selectedFile={selectedFile}
                   lastCommitMessage={headCommitFullMessage}
                   busy={busy}
+                  aiGenerating={aiGeneratingCommit}
+                  aiReady={isAiPreferredReady}
+                  aiDraftMessage={aiDraftMessage}
                   onSelectFile={(f) => void handleSelectWorkingFile(f)}
                   onStage={(p) =>
                     void runMutation(() => gitApi.stageFile(snapshot.summary.path, p))
@@ -1680,29 +2022,67 @@ export function App() {
                     setCtxMenu({ kind: "file", file, x, y })
                   }
                   onOpenPurgeHistory={() => openPurgeModal("")}
+                  onRequestAiCommit={() => void handleRequestAiCommit()}
                   onCommit={(msg, amend) => handleCommitRequest(msg, amend)}
                 />
               </div>
               <div className="min-h-0 flex-1">
-                <DiffViewer
-                  title={
-                    selectedFile
-                      ? `${selectedFile.path} (${selectedFile.staged ? "staged" : "unstaged"})`
-                      : "File Diff"
-                  }
-                  files={diffFiles}
-                  loading={diffLoading}
-                  hunkAction={
-                    selectedFile
-                      ? {
-                          mode: selectedFile.staged ? "unstage" : "stage",
-                          busy,
-                          onTrigger: (patch) =>
-                            void handleHunkMutation(patch, selectedFile.staged),
+                {isSelectedFileConflicted && conflictViewMode === "resolver" ? (
+                  <ConflictResolverView
+                    report={conflictReport}
+                    loading={conflictLoading}
+                    busy={busy}
+                    suggestingBlockIndex={suggestingConflictBlock}
+                    aiSuggestionEvent={aiConflictSuggestionEvent}
+                    onResolveBlock={handleResolveConflictBlock}
+                    onRequestAiSuggestion={(idx) =>
+                      void handleRequestAiConflictSuggestion(idx)
+                    }
+                    onMarkResolvedAndStage={handleMarkConflictResolvedAndStage}
+                    onViewRawDiff={() => setConflictViewMode("diff")}
+                  />
+                ) : (
+                  <div className="flex h-full min-h-0 flex-col">
+                    {isSelectedFileConflicted && (
+                      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-3 py-1.5 text-[11px] text-[var(--accent-amber-fg)]">
+                        <span className="truncate font-medium">
+                          Archivo con conflictos de merge detectado
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setConflictViewMode("resolver")}
+                          className="shrink-0 rounded-md border border-[var(--accent-amber-border)] bg-surface-0 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-amber-fg)] hover:opacity-90"
+                        >
+                          Abrir Asistente de Conflictos
+                        </button>
+                      </div>
+                    )}
+                    <div className="min-h-0 flex-1">
+                      <DiffViewer
+                        title={
+                          selectedFile
+                            ? `${selectedFile.path} (${selectedFile.staged ? "staged" : "unstaged"})`
+                            : "File Diff"
                         }
-                      : undefined
-                  }
-                />
+                        files={diffFiles}
+                        loading={diffLoading}
+                        hunkAction={
+                          selectedFile && !isSelectedFileConflicted
+                            ? {
+                                mode: selectedFile.staged ? "unstage" : "stage",
+                                busy,
+                                onTrigger: (patch) =>
+                                  void handleHunkMutation(
+                                    patch,
+                                    selectedFile.staged
+                                  ),
+                              }
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -2377,6 +2757,12 @@ export function App() {
         activeRepoPath={snapshot.summary.path}
         activeRepoName={snapshot.summary.name}
         activeRepoProfile={activeProfile}
+        aiStatus={aiStatus}
+        aiDownloadProgress={aiDownloadProgress}
+        aiDownloading={aiDownloading}
+        onSelectAiTier={handleSelectAiTier}
+        onDownloadAiTier={handleDownloadAiTier}
+        onStopAiEngine={handleStopAiEngine}
         busy={busy}
         onClose={() => setSettingsOpen(false)}
         onProfilesChanged={(nextProfiles, nextActiveProfile) => {
@@ -2385,6 +2771,43 @@ export function App() {
         }}
         onAssignRepoProfile={handleAssignRepoProfile}
         onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <AiSetupModal
+        open={aiSetupModalOpen}
+        status={aiStatus}
+        downloadProgress={aiDownloadProgress}
+        downloading={aiDownloading}
+        continueLabel={
+          pendingAiCommitAfterSetup && snapshot.status.staged.length > 0
+            ? "Generar mensaje de commit ahora"
+            : pendingAiConflictAfterSetup
+              ? "Sugerir fusión con IA ahora"
+              : undefined
+        }
+        onClose={() => {
+          setAiSetupModalOpen(false);
+          setPendingAiCommitAfterSetup(false);
+          setPendingAiConflictAfterSetup(null);
+        }}
+        onSelectTier={handleSelectAiTier}
+        onDownloadTier={handleDownloadAiTier}
+        onStopEngine={handleStopAiEngine}
+        onContinueReady={() => {
+          const pendingConflict = pendingAiConflictAfterSetup;
+          const shouldCommit = pendingAiCommitAfterSetup;
+          setAiSetupModalOpen(false);
+          setPendingAiCommitAfterSetup(false);
+          setPendingAiConflictAfterSetup(null);
+          if (pendingConflict) {
+            void runAiConflictSuggestion(
+              pendingConflict.filePath,
+              pendingConflict.blockIndex
+            );
+          } else if (shouldCommit) {
+            void runAiCommitGeneration();
+          }
+        }}
       />
 
       <PublishRepoModal

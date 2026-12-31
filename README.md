@@ -14,16 +14,17 @@ Personal, lightweight Git desktop client built with **Tauri v2**, **Rust**, **Re
   - `GitCommandPort` → writes & remote operations via `git` CLI (`crates/infra-git/src/command_cli.rs`) so your SSH keys, credential helpers, GPG signing, and hooks work out of the box.
 - **Vertical Slices**:
   - Backend: `crates/application/src/slices/` (`repository`, `graph`, `diff`, `staging`, `branches`, `commits`, `stash`, `remotes`, `profiles`, `preferences`, `activity_log`, `ai`, `conflicts`).
-  - Frontend: `apps/desktop/src/features/` (`sidebar`, `graph`, `staging`, `diff`, `profiles`, `settings`, `remotes`, `logs`, `branches`).
+  - Frontend: `apps/desktop/src/features/` (`sidebar`, `graph`, `staging`, `diff`, `profiles`, `settings`, `remotes`, `logs`, `branches`, `ai`, `conflicts`).
 
 ## Workspace Layout
 
 ```text
 ├── Cargo.toml                 # Cargo Workspace root
 ├── crates/
-│   ├── domain/                # Pure models + commit-graph lane engine
+│   ├── domain/                # Pure models, commit-graph lane engine + pure merge-conflict parser
 │   ├── application/           # CQRS ports (traits) + vertical slices
-│   ├── infra-git/             # git2 (queries) + git CLI (commands) + REST hosting provisioning
+│   ├── infra-ai/              # On-demand llama-server sidecar (OpenAI /v1/chat/completions + 150s idle shutdown)
+│   ├── infra-git/             # git2 (queries) + git CLI (commands) + REST hosting + live process logger
 │   └── infra-storage/         # JSON config store + OS Keychain adapter (keyring)
 └── apps/
     └── desktop/               # Tauri v2 (src-tauri) + React/Tailwind UI (src)
@@ -53,7 +54,7 @@ Tracked in [`gtiinterpreter-vault/README.md`](gtiinterpreter-vault/README.md):
 - [x] **Etapa 7 (`SPEC-007`)** — Módulo Central de Configuración (`⚙️` / `⌘,`): **Git & Flujo** (rama principal, `init`, `rebase` vs `merge`, auto-upstream, auto-stash, prune), **Proveedores Git** (incluyendo self-hosted) y **Sistema de 3 Temas** (**Oscuro**, **Gris** y **Claro**). Ver [`etapa-7-configuracion-y-temas.md`](gtiinterpreter-vault/docs/etapa-7-configuracion-y-temas.md).
 - [x] **Etapa 10 (`SPEC-010`)** — Publicación Remota (**Conectar URL Manual de Cliente** o **Crear Repo Remoto Automático vía API** en GitHub/GitLab/Bitbucket con Keychain), gestión de `remotes` e Higiene de Archivos (`.gitignore` + *Untrack* y **Purge File from History**). Ver [`etapa-10-publicacion-e-higiene.md`](gtiinterpreter-vault/docs/etapa-10-publicacion-e-higiene.md).
 - [x] **Etapa 11 (`SPEC-011`)** — Consola de Procesos en Vivo (**`>_ Procesos`** con `⌘J`, streaming `process:log` sanitizado de Git/API/IA con `stdout`/`stderr` y duración) + **Rescate Quirúrgico en 1 Clic de Rama Protegida** (`GH013` / PR requerido) y protección local de rama principal. Ver [`etapa-11-consola-procesos-y-ramas-protegidas.md`](gtiinterpreter-vault/docs/etapa-11-consola-procesos-y-ramas-protegidas.md).
-- [ ] **Etapa 6 (`SPEC-006`)** — IA Local On-Demand (Sidecar `llama-server` con auto-apagado por inactividad, selector interno `1.5B` Recomendado / `0.5B` Ultraligero, `✨ AI Commit` y resolución asistida de Merge Conflicts).
+- [x] **Etapa 6 (`SPEC-006`)** — IA Local On-Demand (Sidecar `llama-server` con auto-apagado tras 150s de inactividad, descarga interna en 1 clic `1.5B` Recomendado / `0.5B` Ultraligero, `✨ AI Commit` y resolución asistida de Merge Conflicts). Ver [`etapa-6-ia-local-sidecar.md`](gtiinterpreter-vault/docs/etapa-6-ia-local-sidecar.md).
 - [ ] **Etapa 8 (`SPEC-008`)** — Plantillas de Pull Request (**Feature**, **Fix**, **Hotfix**, **Update/Refactor**, custom y autodetección del repo) con redacción asistida por IA Local.
 - [ ] **Etapa 9 (`SPEC-009`)** — Productividad Pro: **`↶ Undo` seguro vía Git Reflog**, **Command Palette (`⌘K`)** y **Estadísticas / Heatmap + Limpieza de ramas ya mergeadas**.
 - [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado final y distribución multiplataforma (macOS `.app`/`.dmg`, Windows `.msi`/`.exe` y Linux `.AppImage`/`.deb`).
