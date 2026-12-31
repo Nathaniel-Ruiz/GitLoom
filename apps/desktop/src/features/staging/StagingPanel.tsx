@@ -8,7 +8,12 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
-import type { FileChange, FileChangeStatus, WorkingTreeStatus } from "../../shared/types";
+import type {
+  AiOutputLanguage,
+  FileChange,
+  FileChangeStatus,
+  WorkingTreeStatus,
+} from "../../shared/types";
 
 function statusBadge(status: FileChangeStatus): { label: string; className: string } {
   switch (status) {
@@ -49,6 +54,7 @@ interface StagingPanelProps {
   busy: boolean;
   aiGenerating?: boolean;
   aiReady?: boolean;
+  aiLanguage?: AiOutputLanguage;
   aiDraftMessage?: { seq: number; text: string } | null;
   onSelectFile: (file: FileChange) => void;
   onStage: (path: string) => void;
@@ -59,6 +65,7 @@ interface StagingPanelProps {
   onFileContextMenu?: (file: FileChange, x: number, y: number) => void;
   onOpenPurgeHistory?: () => void;
   onRequestAiCommit?: () => void;
+  onToggleAiLanguage?: () => void;
   onCommit: (message: string, amend: boolean) => Promise<boolean>;
 }
 
@@ -69,6 +76,7 @@ export function StagingPanel({
   busy,
   aiGenerating = false,
   aiReady = false,
+  aiLanguage = "spanish",
   aiDraftMessage = null,
   onSelectFile,
   onStage,
@@ -79,6 +87,7 @@ export function StagingPanel({
   onFileContextMenu,
   onOpenPurgeHistory,
   onRequestAiCommit,
+  onToggleAiLanguage,
   onCommit,
 }: StagingPanelProps) {
   const [message, setMessage] = useState("");
@@ -262,26 +271,45 @@ export function StagingPanel({
               </span>
             )}
             {onRequestAiCommit && (
-              <button
-                type="button"
-                disabled={busy || aiGenerating || (status.staged.length === 0 && aiReady)}
-                onClick={onRequestAiCommit}
-                title={
-                  !aiReady
-                    ? "Configurar y descargar IA Local en 1 clic (1.5B Recomendado / 0.5B Ultraligero)"
-                    : status.staged.length === 0
-                      ? "Haz stage de al menos un archivo para generar un Conventional Commit con IA Local"
-                      : "Generar mensaje Conventional Commit a partir del diff staged con IA 100% Local"
-                }
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald-fg)] transition-colors hover:opacity-90 disabled:opacity-40"
-              >
-                {aiGenerating ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3 w-3" />
+              <div className="inline-flex items-center">
+                {onToggleAiLanguage && (
+                  <button
+                    type="button"
+                    disabled={busy || aiGenerating}
+                    onClick={onToggleAiLanguage}
+                    title={`Idioma actual de IA: ${
+                      aiLanguage === "spanish" ? "Español" : "English"
+                    } (clic para alternar)`}
+                    className="rounded-l-md border border-r-0 border-border-subtle bg-surface-2 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
+                  >
+                    {aiLanguage === "spanish" ? "ES" : "EN"}
+                  </button>
                 )}
-                <span>{aiGenerating ? "Generando..." : "AI Commit"}</span>
-              </button>
+                <button
+                  type="button"
+                  disabled={busy || aiGenerating || (status.staged.length === 0 && aiReady)}
+                  onClick={onRequestAiCommit}
+                  title={
+                    !aiReady
+                      ? "Configurar y descargar IA Local en 1 clic (1.5B Recomendado / 0.5B Ultraligero)"
+                      : status.staged.length === 0
+                        ? "Haz stage de al menos un archivo para generar un Conventional Commit con IA Local"
+                        : `Generar Conventional Commit en ${
+                            aiLanguage === "spanish" ? "Español" : "English"
+                          } con IA 100% Local`
+                  }
+                  className={`inline-flex items-center gap-1 border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald-fg)] transition-colors hover:opacity-90 disabled:opacity-40 ${
+                    onToggleAiLanguage ? "rounded-r-md" : "rounded-md"
+                  }`}
+                >
+                  {aiGenerating ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  <span>{aiGenerating ? "Generando..." : "AI Commit"}</span>
+                </button>
+              </div>
             )}
           </div>
         </div>

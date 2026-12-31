@@ -6,8 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::ConfigStorePort;
 use domain::{
-    AiModelTier, DomainError, DomainResult, GitPreferences, GitProfile, PrTemplate,
-    RecentRepository,
+    AiModelTier, AiOutputLanguage, DomainError, DomainResult, GitPreferences, GitProfile,
+    PrTemplate, RecentRepository,
 };
 use serde::{Deserialize, Serialize};
 
@@ -25,6 +25,8 @@ struct StoredConfig {
     preferences: GitPreferences,
     #[serde(default)]
     preferred_ai_tier: AiModelTier,
+    #[serde(default)]
+    preferred_ai_language: AiOutputLanguage,
     #[serde(default)]
     custom_pr_templates: Vec<PrTemplate>,
 }
@@ -176,6 +178,23 @@ impl ConfigStorePort for JsonConfigStore {
         config.preferred_ai_tier = tier;
         self.write_unlocked(&config)?;
         Ok(tier)
+    }
+
+    fn load_preferred_ai_language(&self) -> DomainResult<AiOutputLanguage> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let config = self.read_unlocked()?;
+        Ok(config.preferred_ai_language)
+    }
+
+    fn save_preferred_ai_language(
+        &self,
+        language: AiOutputLanguage,
+    ) -> DomainResult<AiOutputLanguage> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = self.read_unlocked().unwrap_or_default();
+        config.preferred_ai_language = language;
+        self.write_unlocked(&config)?;
+        Ok(language)
     }
 
     fn list_custom_pr_templates(&self) -> DomainResult<Vec<PrTemplate>> {

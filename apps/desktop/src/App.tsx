@@ -60,6 +60,7 @@ import {
   isProtectedBranchPushError,
   type AiDownloadProgress,
   type AiModelTier,
+  type AiOutputLanguage,
   type AiRuntimeStatus,
   type BranchInfo,
   type CommitSummary,
@@ -1130,6 +1131,20 @@ export function App() {
     }
   };
 
+  const handleSelectAiLanguage = async (language: AiOutputLanguage) => {
+    try {
+      const next = await gitApi.aiSetLanguage(language);
+      setAiStatus(next);
+      showOk(
+        language === "spanish"
+          ? "Idioma de IA Local cambiado a Español (ES)"
+          : "Local AI output language set to English (EN)"
+      );
+    } catch (err) {
+      showError(err);
+    }
+  };
+
   const handleDownloadAiTier = async (tier: AiModelTier) => {
     setAiDownloading(true);
     setAiDownloadProgress(null);
@@ -1647,6 +1662,7 @@ export function App() {
           aiDownloadProgress={aiDownloadProgress}
           aiDownloading={aiDownloading}
           onSelectAiTier={handleSelectAiTier}
+          onSelectAiLanguage={handleSelectAiLanguage}
           onDownloadAiTier={handleDownloadAiTier}
           onStopAiEngine={handleStopAiEngine}
           busy={busy}
@@ -2003,6 +2019,7 @@ export function App() {
                   busy={busy}
                   aiGenerating={aiGeneratingCommit}
                   aiReady={isAiPreferredReady}
+                  aiLanguage={aiStatus?.preferredLanguage ?? "spanish"}
                   aiDraftMessage={aiDraftMessage}
                   onSelectFile={(f) => void handleSelectWorkingFile(f)}
                   onStage={(p) =>
@@ -2023,6 +2040,13 @@ export function App() {
                   }
                   onOpenPurgeHistory={() => openPurgeModal("")}
                   onRequestAiCommit={() => void handleRequestAiCommit()}
+                  onToggleAiLanguage={() =>
+                    void handleSelectAiLanguage(
+                      (aiStatus?.preferredLanguage ?? "spanish") === "spanish"
+                        ? "english"
+                        : "spanish"
+                    )
+                  }
                   onCommit={(msg, amend) => handleCommitRequest(msg, amend)}
                 />
               </div>
@@ -2761,6 +2785,7 @@ export function App() {
         aiDownloadProgress={aiDownloadProgress}
         aiDownloading={aiDownloading}
         onSelectAiTier={handleSelectAiTier}
+        onSelectAiLanguage={handleSelectAiLanguage}
         onDownloadAiTier={handleDownloadAiTier}
         onStopAiEngine={handleStopAiEngine}
         busy={busy}
@@ -2791,6 +2816,7 @@ export function App() {
           setPendingAiConflictAfterSetup(null);
         }}
         onSelectTier={handleSelectAiTier}
+        onSelectLanguage={handleSelectAiLanguage}
         onDownloadTier={handleDownloadAiTier}
         onStopEngine={handleStopAiEngine}
         onContinueReady={() => {

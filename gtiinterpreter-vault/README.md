@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `36 / 46 tareas` (78%) · **En curso:** `0` · **Pendientes:** `10` · **Specs:** `8 completadas · 3 aprobadas · 0 draft` · **Último cambio:** `CHANGE-037`
+> **Progreso:** `37 / 46 tareas` (80%) · **En curso:** `0` · **Pendientes:** `9` · **Specs:** `8 completadas · 3 aprobadas · 0 draft` · **Último cambio:** `CHANGE-039`
 
 ---
 
@@ -11,11 +11,10 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (10)
+### 📥 Pendiente / Backlog (9)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
-- [**TASK-033**](tasks/TASK-033-extender-sidecar-ia-local-para-rellenar-plantillas-de-pull-request-feature-fix-hotfix-update-.md) — Extender Sidecar IA Local para rellenar plantillas de Pull Request (Feature/Fix/Hotfix/Update) (`SPEC-008` · `🧠 developer`)
 - [**TASK-034**](tasks/TASK-034-construir-pullrequestmodal-con-ia-y-editor-de-plantillas-pr-en-configuraci-n.md) — Construir PullRequestModal con ✨ IA y editor de plantillas PR en Configuración (`SPEC-008` · `🧠 developer`)
 - [**TASK-035**](tasks/TASK-035-documentar-cierre-de-etapa-8-y-control-del-proyecto-plantillas-pr-con-ia-.md) — Documentar cierre de Etapa 8 y control del proyecto (Plantillas PR con IA) (`SPEC-008` · `🧠 documenter`)
 - [**TASK-036**](tasks/TASK-036-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-backend-y-ui-.md) — Implementar Undo seguro e historial corto vía Git Reflog (backend y UI) (`SPEC-009` · `🧠 developer`)
@@ -23,7 +22,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
 - [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
 
-### ✅ Completadas (36)
+### ✅ Completadas (37)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -53,6 +52,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-030**](tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md) — Documentar cierre de Etapa 7 y control del proyecto (Configuración y 3 Temas) (`SPEC-007` · `🧠 documenter`)
 - [**TASK-031**](tasks/TASK-031-implementar-gitpreferences-rama-principal-rebase-merge-auto-upstream-init-en-backend-e-ipc.md) — Implementar GitPreferences (rama principal, rebase/merge, auto-upstream, init) en backend e IPC (`SPEC-007` · `🧠 developer`)
 - [**TASK-032**](tasks/TASK-032-implementar-plantillas-pr-est-ndar-repo-y-comparaci-n-base-head-con-git2.md) — Implementar plantillas PR estándar/repo y comparación base..head con git2 (`SPEC-008` · `🧠 developer`)
+- [**TASK-033**](tasks/TASK-033-extender-sidecar-ia-local-para-rellenar-plantillas-de-pull-request-feature-fix-hotfix-update-.md) — Extender Sidecar IA Local para rellenar plantillas de Pull Request (Feature/Fix/Hotfix/Update) (`SPEC-008` · `🧠 developer`)
 - [**TASK-040**](tasks/TASK-040-implementar-gesti-n-de-remotes-gitignore-untrack-y-purga-de-historial-en-backend-e-ipc.md) — Implementar gestión de Remotes, .gitignore + Untrack y Purga de Historial en backend e IPC (`SPEC-010` · `🧠 developer`)
 - [**TASK-041**](tasks/TASK-041-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-publish-repository.md) — Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo Publish Repository (`SPEC-010` · `🧠 developer`)
 - [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) — Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI (`SPEC-010` · `🧠 developer`)
@@ -98,7 +98,6 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-033**](tasks/TASK-033-extender-sidecar-ia-local-para-rellenar-plantillas-de-pull-request-feature-fix-hotfix-update-.md) | Extender Sidecar IA Local para rellenar plantillas de Pull Request (Feature/Fix/Hotfix/Update) | `SPEC-008` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-034**](tasks/TASK-034-construir-pullrequestmodal-con-ia-y-editor-de-plantillas-pr-en-configuraci-n.md) | Construir PullRequestModal con ✨ IA y editor de plantillas PR en Configuración | `SPEC-008` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-035**](tasks/TASK-035-documentar-cierre-de-etapa-8-y-control-del-proyecto-plantillas-pr-con-ia-.md) | Documentar cierre de Etapa 8 y control del proyecto (Plantillas PR con IA) | `SPEC-008` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-036**](tasks/TASK-036-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-backend-y-ui-.md) | Implementar Undo seguro e historial corto vía Git Reflog (backend y UI) | `SPEC-009` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
@@ -106,7 +105,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | 📥 `pending` | `pnpm --dir apps/desktop build` |
 | [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (36)
+### ✅ Tareas Completadas (37)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -139,6 +138,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-030**](tasks/TASK-030-documentar-cierre-de-etapa-7-y-control-del-proyecto-configuraci-n-y-3-temas-.md) | Documentar cierre de Etapa 7 y control del proyecto (Configuración y 3 Temas) | `SPEC-007` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-031**](tasks/TASK-031-implementar-gitpreferences-rama-principal-rebase-merge-auto-upstream-init-en-backend-e-ipc.md) | Implementar GitPreferences (rama principal, rebase/merge, auto-upstream, init) en backend e IPC | `SPEC-007` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-032**](tasks/TASK-032-implementar-plantillas-pr-est-ndar-repo-y-comparaci-n-base-head-con-git2.md) | Implementar plantillas PR estándar/repo y comparación base..head con git2 | `SPEC-008` | `developer` | ✅ `passed` | `cargo test --offline` |
+| [**TASK-033**](tasks/TASK-033-extender-sidecar-ia-local-para-rellenar-plantillas-de-pull-request-feature-fix-hotfix-update-.md) | Extender Sidecar IA Local para rellenar plantillas de Pull Request (Feature/Fix/Hotfix/Update) | `SPEC-008` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-040**](tasks/TASK-040-implementar-gesti-n-de-remotes-gitignore-untrack-y-purga-de-historial-en-backend-e-ipc.md) | Implementar gestión de Remotes, .gitignore + Untrack y Purga de Historial en backend e IPC | `SPEC-010` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-041**](tasks/TASK-041-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-publish-repository.md) | Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo Publish Repository | `SPEC-010` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) | Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI | `SPEC-010` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
@@ -152,13 +152,15 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-039**](changes/CHANGE-039-mejorar-legibilidad-de-ai-commit-curaci-n-anti-slugs-prompt-few-shot-sanitizador-de-scopes-y-selector-r-pido-espa-ol-english-es-en-.md): Mejorar legibilidad de ✨ AI Commit: curación anti-slugs, prompt few-shot, sanitizador de scopes y selector rápido Español/English (ES/EN)
+- [**CHANGE-038**](changes/CHANGE-038-extender-sidecar-ia-local-con-generate-pr-draft-para-rellenar-plantillas-de-pull-request-y-exponer-tauri-ipc-task-033-.md): Extender Sidecar IA Local con generate_pr_draft para rellenar plantillas de Pull Request y exponer Tauri IPC (TASK-033)
 - [**CHANGE-037**](changes/CHANGE-037-corregir-resoluci-n-de-binarios-llama-server-cuando-la-ltima-release-de-llama-cpp-sigue-compilando-en-ci-task-024-.md): Corregir resolución de binarios llama-server cuando la última release de llama.cpp sigue compilando en CI (TASK-024)
 - [**CHANGE-036**](changes/CHANGE-036-implementar-plantillas-pr-est-ndar-repo-custom-normalizador-de-urls-web-pr-mr-y-comparaci-n-base-head-con-git2-task-032-.md): Implementar plantillas PR estándar/repo/custom, normalizador de URLs web PR/MR y comparación base..head con git2 (TASK-032)
 - [**CHANGE-035**](changes/CHANGE-035-documentar-cierre-de-etapa-6-ia-local-sidecar-on-demand-y-merge-conflicts-y-cerrar-spec-006-task-027-.md): Documentar cierre de Etapa 6 (IA Local Sidecar On-Demand y Merge Conflicts) y cerrar SPEC-006 (TASK-027)
+
+### 📦 Historial Anterior (34 cambios)
 - [**CHANGE-034**](changes/CHANGE-034-construir-conflictresolverview-interactivo-con-acciones-1-clic-suggest-ai-merge-editable-y-mark-resolved-stage-en-el-inspector-task-026-.md): Construir ConflictResolverView interactivo con acciones 1-clic, ✨ Suggest AI Merge editable y Mark Resolved & Stage en el Inspector (TASK-026)
 - [**CHANGE-033**](changes/CHANGE-033-integrar-selector-interno-de-modelos-ia-local-1-5b-0-5b-con-progreso-en-vivo-estado-del-motor-en-settingsmodal-y-bot-n-ai-commit-en-stagingpanel-task-025-.md): Integrar selector interno de modelos IA Local (1.5B/0.5B) con progreso en vivo, estado del motor en SettingsModal y botón ✨ AI Commit en StagingPanel (TASK-025)
-
-### 📦 Historial Anterior (32 cambios)
 - [**CHANGE-032**](changes/CHANGE-032-implementar-crates-infra-ai-con-sidecar-llama-server-on-demand-auto-apagado-150s-descarga-interna-en-streaming-y-tauri-ipc-task-024-.md): Implementar crates/infra-ai con Sidecar llama-server On-Demand (auto-apagado 150s), descarga interna en streaming y Tauri IPC (TASK-024)
 - [**CHANGE-031**](changes/CHANGE-031-documentar-cierre-de-etapa-11-consola-de-procesos-en-vivo-y-rescate-de-rama-protegida-y-cerrar-spec-011-task-046-.md): Documentar cierre de Etapa 11 (Consola de Procesos en Vivo y Rescate de Rama Protegida) y cerrar SPEC-011 (TASK-046)
 - [**CHANGE-030**](changes/CHANGE-030-construir-consola-en-vivo-activitylogdrawer-j-protectedbranchrescuemodal-y-protecci-n-preventiva-de-rama-principal-en-ui-task-045-.md): Construir consola en vivo ActivityLogDrawer (⌘J), ProtectedBranchRescueModal y protección preventiva de rama principal en UI (TASK-045)

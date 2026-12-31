@@ -5,7 +5,7 @@ title: >-
   (Feature/Fix/Hotfix/Update)
 specId: SPEC-008
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-024

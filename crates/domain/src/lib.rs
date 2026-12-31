@@ -7,8 +7,8 @@ pub mod process_log;
 pub mod pull_request;
 
 pub use ai::{
-    AiDownloadProgress, AiDownloadStage, AiModelSpec, AiModelTier, AiRuntimeState, AiRuntimeStatus,
-    ConflictResolutionSuggestion, DEFAULT_AI_IDLE_TIMEOUT_SECS,
+    AiDownloadProgress, AiDownloadStage, AiModelSpec, AiModelTier, AiOutputLanguage,
+    AiRuntimeState, AiRuntimeStatus, ConflictResolutionSuggestion, DEFAULT_AI_IDLE_TIMEOUT_SECS,
 };
 pub use conflict::{
     ConflictBlock, ConflictResolutionChoice, ConflictResolutionResult, FileConflictsReport,

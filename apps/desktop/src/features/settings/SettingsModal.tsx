@@ -13,6 +13,7 @@ import { THEME_OPTIONS, type AppTheme } from "../../shared/theme";
 import type {
   AiDownloadProgress,
   AiModelTier,
+  AiOutputLanguage,
   AiRuntimeStatus,
   GitPreferences,
   GitProfile,
@@ -93,6 +94,7 @@ interface SettingsModalProps {
   aiDownloadProgress: AiDownloadProgress | null;
   aiDownloading: boolean;
   onSelectAiTier: (tier: AiModelTier) => Promise<void>;
+  onSelectAiLanguage: (language: AiOutputLanguage) => Promise<void>;
   onDownloadAiTier: (tier: AiModelTier) => Promise<void>;
   onStopAiEngine: () => Promise<void>;
   busy?: boolean;
@@ -120,6 +122,7 @@ export function SettingsModal({
   aiDownloadProgress,
   aiDownloading,
   onSelectAiTier,
+  onSelectAiLanguage,
   onDownloadAiTier,
   onStopAiEngine,
   busy = false,
@@ -830,6 +833,7 @@ export function SettingsModal({
                   downloadProgress={aiDownloadProgress}
                   downloading={aiDownloading}
                   onSelectTier={onSelectAiTier}
+                  onSelectLanguage={onSelectAiLanguage}
                   onDownloadTier={onDownloadAiTier}
                   onStopEngine={onStopAiEngine}
                 />

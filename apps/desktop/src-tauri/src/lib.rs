@@ -86,12 +86,18 @@ pub fn run() {
             commands::rescue_protected_branch_push,
             commands::ai_get_status,
             commands::ai_set_tier,
+            commands::ai_set_language,
             commands::ai_download_setup,
             commands::ai_stop_engine,
             commands::ai_generate_commit_message,
             commands::ai_suggest_conflict_resolution,
             commands::get_file_conflicts,
             commands::resolve_conflict_block,
+            commands::list_pr_templates,
+            commands::save_custom_pr_template,
+            commands::delete_custom_pr_template,
+            commands::compare_pr_branches,
+            commands::ai_generate_pr_draft,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

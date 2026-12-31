@@ -4,7 +4,9 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   AiDownloadProgress,
   AiModelTier,
+  AiOutputLanguage,
   AiRuntimeStatus,
+  BranchComparison,
   CommandOutput,
   ConflictResolutionChoice,
   ConflictResolutionResult,
@@ -13,8 +15,10 @@ import type {
   CreatedRemoteRepo,
   DiffFile,
   FileConflictsReport,
+  GeneratedPrDraft,
   GitPreferences,
   GitProfile,
+  PrTemplate,
   ProcessLogEntry,
   ProtectedBranchRescueResult,
   RecentRepository,
@@ -207,6 +211,8 @@ export const gitApi = {
   aiGetStatus: () => invoke<AiRuntimeStatus>("ai_get_status"),
   aiSetTier: (tier: AiModelTier) =>
     invoke<AiRuntimeStatus>("ai_set_tier", { tier }),
+  aiSetLanguage: (language: AiOutputLanguage) =>
+    invoke<AiRuntimeStatus>("ai_set_language", { language }),
   aiDownloadSetup: (tier: AiModelTier) =>
     invoke<AiRuntimeStatus>("ai_download_setup", { tier }),
   aiStopEngine: () => invoke<AiRuntimeStatus>("ai_stop_engine"),
@@ -237,6 +243,41 @@ export const gitApi = {
       blockIndex,
       choice,
       autoStageWhenClear,
+    }),
+
+  // Pull Request Templates & Local AI Composer (SPEC-008)
+  listPrTemplates: (repoPath: string | null = null) =>
+    invoke<PrTemplate[]>("list_pr_templates", { repoPath }),
+  saveCustomPrTemplate: (
+    template: PrTemplate,
+    repoPath: string | null = null
+  ) =>
+    invoke<PrTemplate[]>("save_custom_pr_template", { template, repoPath }),
+  deleteCustomPrTemplate: (
+    templateId: string,
+    repoPath: string | null = null
+  ) =>
+    invoke<PrTemplate[]>("delete_custom_pr_template", {
+      templateId,
+      repoPath,
+    }),
+  comparePrBranches: (repoPath: string, baseRef: string, headRef: string) =>
+    invoke<BranchComparison>("compare_pr_branches", {
+      repoPath,
+      baseRef,
+      headRef,
+    }),
+  aiGeneratePrDraft: (
+    repoPath: string,
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) =>
+    invoke<GeneratedPrDraft>("ai_generate_pr_draft", {
+      repoPath,
+      baseRef,
+      headRef,
+      template,
     }),
 
   // Events

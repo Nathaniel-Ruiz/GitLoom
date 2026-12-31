@@ -4,8 +4,8 @@ use std::sync::Arc;
 use application::slices::{
     activity_log::ActivityLogSlice, ai::AiSlice, branches::BranchesSlice, commits::CommitsSlice,
     conflicts::ConflictsSlice, diff::DiffSlice, graph::GraphSlice, preferences::PreferencesSlice,
-    profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
-    staging::StagingSlice, stash::StashSlice,
+    profiles::ProfilesSlice, pull_request::PullRequestSlice, remotes::RemotesSlice,
+    repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
 use application::{
     AiAssistantPort, ConfigStorePort, GitCommandPort, GitQueryPort, ProcessLogPort,
@@ -32,6 +32,7 @@ pub struct AppState {
     pub remotes: RemotesSlice,
     pub profiles: Arc<ProfilesSlice>,
     pub preferences: PreferencesSlice,
+    pub pull_requests: Arc<PullRequestSlice>,
     pub activity_log: ActivityLogSlice,
     pub ai: Arc<AiSlice>,
     pub conflicts: Arc<ConflictsSlice>,
@@ -59,11 +60,13 @@ impl AppState {
         let repo_files: Arc<dyn RepoFilePort> = Arc::new(LocalRepoFileAdapter::new());
 
         let initial_ai_tier = config.load_preferred_ai_tier().unwrap_or_default();
+        let initial_ai_lang = config.load_preferred_ai_language().unwrap_or_default();
         let ai_manager = Arc::new(LlamaSidecarManager::new(
             ai_root_dir,
             initial_ai_tier,
             Some(logger_port.clone()),
         ));
+        let _ = ai_manager.set_preferred_language(initial_ai_lang);
         let ai_port: Arc<dyn AiAssistantPort> = ai_manager.clone();
 
         let ai = Arc::new(AiSlice::with_config(
@@ -76,6 +79,7 @@ impl AppState {
             commands.clone(),
             ai_port,
         ));
+        let pull_requests = Arc::new(PullRequestSlice::new(queries.clone(), config.clone()));
 
         Self {
             repository: RepositorySlice::new(queries.clone(), config.clone()),
@@ -95,6 +99,7 @@ impl AppState {
             ),
             profiles,
             preferences: PreferencesSlice::new(config),
+            pull_requests,
             activity_log: ActivityLogSlice::new(logger_port),
             ai,
             conflicts,

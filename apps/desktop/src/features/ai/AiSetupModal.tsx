@@ -3,6 +3,7 @@ import { Sparkles, X } from "lucide-react";
 import type {
   AiDownloadProgress,
   AiModelTier,
+  AiOutputLanguage,
   AiRuntimeStatus,
 } from "../../shared/types";
 import { AiModelManagerSection } from "./AiModelManagerSection";
@@ -15,6 +16,7 @@ interface AiSetupModalProps {
   continueLabel?: string;
   onClose: () => void;
   onSelectTier: (tier: AiModelTier) => Promise<void>;
+  onSelectLanguage: (language: AiOutputLanguage) => Promise<void>;
   onDownloadTier: (tier: AiModelTier) => Promise<void>;
   onStopEngine: () => Promise<void>;
   onContinueReady?: () => void;
@@ -28,6 +30,7 @@ export function AiSetupModal({
   continueLabel,
   onClose,
   onSelectTier,
+  onSelectLanguage,
   onDownloadTier,
   onStopEngine,
   onContinueReady,
@@ -99,6 +102,7 @@ export function AiSetupModal({
             downloadProgress={downloadProgress}
             downloading={downloading}
             onSelectTier={onSelectTier}
+            onSelectLanguage={onSelectLanguage}
             onDownloadTier={onDownloadTier}
             onStopEngine={onStopEngine}
             continueLabel={continueLabel}

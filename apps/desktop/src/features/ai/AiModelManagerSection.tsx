@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Cpu,
   Download,
+  Languages,
   Loader2,
   Moon,
   Sparkles,
@@ -12,6 +13,7 @@ import type {
   AiDownloadProgress,
   AiModelSpec,
   AiModelTier,
+  AiOutputLanguage,
   AiRuntimeStatus,
 } from "../../shared/types";
 
@@ -47,6 +49,7 @@ interface AiModelManagerSectionProps {
   downloadProgress: AiDownloadProgress | null;
   downloading: boolean;
   onSelectTier: (tier: AiModelTier) => Promise<void>;
+  onSelectLanguage: (language: AiOutputLanguage) => Promise<void>;
   onDownloadTier: (tier: AiModelTier) => Promise<void>;
   onStopEngine: () => Promise<void>;
   continueLabel?: string;
@@ -58,6 +61,7 @@ export function AiModelManagerSection({
   downloadProgress,
   downloading,
   onSelectTier,
+  onSelectLanguage,
   onDownloadTier,
   onStopEngine,
   continueLabel,
@@ -68,6 +72,8 @@ export function AiModelManagerSection({
 
   const catalog = status?.catalog?.length ? status.catalog : FALLBACK_CATALOG;
   const preferredTier: AiModelTier = status?.preferredTier ?? "light";
+  const preferredLanguage: AiOutputLanguage =
+    status?.preferredLanguage ?? "spanish";
   const installedTiers = status?.installedTiers ?? [];
   const sidecarInstalled = status?.sidecarInstalled ?? false;
   const preferredReady =
@@ -145,6 +151,51 @@ export function AiModelManagerSection({
             Dormir ahora (Liberar RAM)
           </button>
         )}
+      </div>
+
+      {/* Commit Output Language Selector (No Spanglish) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-2 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <Languages className="h-4 w-4 shrink-0 text-[var(--accent-sky-fg)]" />
+          <div>
+            <span className="block text-xs font-semibold text-tx-primary">
+              Idioma de redacción para ✨ AI Commit
+            </span>
+            <span className="block text-[11px] text-tx-muted">
+              Fija un solo idioma natural (sin mezclar Spanglish ni copiar slugs de archivos).
+            </span>
+          </div>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Idioma de redacción de commits"
+          className="inline-flex rounded-lg border border-border-subtle bg-surface-0 p-0.5 text-xs"
+        >
+          {(
+            [
+              { id: "spanish" as const, label: "Español (ES)" },
+              { id: "english" as const, label: "English (EN)" },
+            ] as const
+          ).map((opt) => {
+            const active = preferredLanguage === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => void onSelectLanguage(opt.id)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "bg-surface-3 text-[var(--accent-emerald-fg)]"
+                    : "text-tx-muted hover:text-tx-primary"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Model Tier Picker (1.5B Recommended vs 0.5B Ultralight) */}

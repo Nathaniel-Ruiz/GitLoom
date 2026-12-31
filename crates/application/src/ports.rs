@@ -1,11 +1,12 @@
 use std::path::Path;
 
 use domain::{
-    AiModelTier, AiRuntimeStatus, BranchComparison, BranchInfo, CommandOutput, CommitSummary,
-    ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo,
-    DiffFile, DomainError, DomainResult, GitExecutionAuth, GitPreferences, GitProfile,
-    MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource, ProcessLogStatus, PullStrategy,
-    RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, BranchInfo, CommandOutput,
+    CommitSummary, ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
+    CreatedRemoteRepo, DiffFile, DomainError, DomainResult, GeneratedPrDraft, GitExecutionAuth,
+    GitPreferences, GitProfile, MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource,
+    ProcessLogStatus, PullStrategy, RecentRepository, RemoteInfo, RepoSummary, ResetMode,
+    StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -163,6 +164,15 @@ pub trait ConfigStorePort: Send + Sync {
     fn save_preferred_ai_tier(&self, tier: AiModelTier) -> DomainResult<AiModelTier> {
         Ok(tier)
     }
+    fn load_preferred_ai_language(&self) -> DomainResult<AiOutputLanguage> {
+        Ok(AiOutputLanguage::default())
+    }
+    fn save_preferred_ai_language(
+        &self,
+        language: AiOutputLanguage,
+    ) -> DomainResult<AiOutputLanguage> {
+        Ok(language)
+    }
     fn list_custom_pr_templates(&self) -> DomainResult<Vec<PrTemplate>> {
         Ok(vec![])
     }
@@ -206,6 +216,9 @@ pub trait RepoFilePort: Send + Sync {
 pub trait AiAssistantPort: Send + Sync {
     fn status(&self) -> DomainResult<AiRuntimeStatus>;
     fn set_preferred_tier(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
+    fn set_preferred_language(&self, _language: AiOutputLanguage) -> DomainResult<AiRuntimeStatus> {
+        self.status()
+    }
     fn download_model(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
     fn stop_engine(&self) -> DomainResult<AiRuntimeStatus>;
     fn generate_commit_message(
@@ -218,6 +231,15 @@ pub trait AiAssistantPort: Send + Sync {
         file_path: &str,
         block: &ConflictBlock,
     ) -> DomainResult<ConflictResolutionSuggestion>;
+    fn generate_pr_draft(
+        &self,
+        _template: &PrTemplate,
+        _comparison: &BranchComparison,
+    ) -> DomainResult<GeneratedPrDraft> {
+        Err(DomainError::AiError(
+            "generate_pr_draft is not implemented for this AI adapter".into(),
+        ))
+    }
 }
 
 /// Outbound observability port for streaming and querying live Git, API, and Local AI process logs.

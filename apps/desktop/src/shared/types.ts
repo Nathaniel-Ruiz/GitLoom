@@ -236,6 +236,8 @@ export function isProtectedBranchPushError(raw: string): boolean {
 
 export type AiModelTier = "light" | "ultralight";
 
+export type AiOutputLanguage = "spanish" | "english";
+
 export interface AiModelSpec {
   tier: AiModelTier;
   label: string;
@@ -255,6 +257,7 @@ export type AiRuntimeState =
 
 export interface AiRuntimeStatus {
   preferredTier: AiModelTier;
+  preferredLanguage: AiOutputLanguage;
   state: AiRuntimeState;
   sidecarInstalled: boolean;
   installedTiers: AiModelTier[];
@@ -310,4 +313,44 @@ export interface ConflictResolutionResult {
 export interface ConflictResolutionSuggestion {
   resolvedContent: string;
   explanation: string;
+}
+
+// ── Pull Request Templates & Local AI Composer (SPEC-008) ───────────────────
+
+export type PrChangeKind = "feature" | "fix" | "hotfix" | "update" | "custom";
+
+export type PrTemplateSource = "builtin" | "repository" | "user";
+
+export interface PrTemplate {
+  id: string;
+  name: string;
+  kind: PrChangeKind;
+  source: PrTemplateSource;
+  bodyMarkdown: string;
+  isBuiltin: boolean;
+}
+
+export interface PrChangedFile {
+  path: string;
+  oldPath: string | null;
+  status: FileChangeStatus;
+  additions: number;
+  deletions: number;
+}
+
+export interface BranchComparison {
+  baseRef: string;
+  headRef: string;
+  mergeBaseOid: string | null;
+  commits: CommitSummary[];
+  files: PrChangedFile[];
+  totalAdditions: number;
+  totalDeletions: number;
+  diffExcerpt: string;
+  compareWebUrl: string | null;
+}
+
+export interface GeneratedPrDraft {
+  title: string;
+  bodyMarkdown: string;
 }

@@ -2,10 +2,11 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    AiModelTier, AiRuntimeStatus, CommandOutput, CommitGraph, ConflictResolutionChoice,
-    ConflictResolutionResult, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
-    CreatedRemoteRepo, DiffFile, FileConflictsReport, GitPreferences, GitProfile, ProcessLogEntry,
-    ProtectedBranchRescueResult, RecentRepository, ResetMode,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, CommandOutput, CommitGraph,
+    ConflictResolutionChoice, ConflictResolutionResult, ConflictResolutionSuggestion,
+    CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile, FileConflictsReport, GeneratedPrDraft,
+    GitPreferences, GitProfile, PrTemplate, ProcessLogEntry, ProtectedBranchRescueResult,
+    RecentRepository, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -559,6 +560,14 @@ pub fn ai_set_tier(
 }
 
 #[tauri::command]
+pub fn ai_set_language(
+    state: State<'_, AppState>,
+    language: AiOutputLanguage,
+) -> CmdResult<AiRuntimeStatus> {
+    state.ai.set_preferred_language(language).map_err(map_err)
+}
+
+#[tauri::command]
 pub async fn ai_download_setup(
     state: State<'_, AppState>,
     tier: AiModelTier,
@@ -638,4 +647,95 @@ pub fn resolve_conflict_block(
             auto_stage_when_clear,
         )
         .map_err(map_err)
+}
+
+// ── Pull Request Templates & Local AI Composer (SPEC-008) ───────────────────
+
+#[tauri::command]
+pub fn list_pr_templates(
+    state: State<'_, AppState>,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn save_custom_pr_template(
+    state: State<'_, AppState>,
+    template: PrTemplate,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    state
+        .pull_requests
+        .save_custom_template(template)
+        .map_err(map_err)?;
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_custom_pr_template(
+    state: State<'_, AppState>,
+    template_id: String,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    state
+        .pull_requests
+        .delete_custom_template(&template_id)
+        .map_err(map_err)?;
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn compare_pr_branches(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_ref: String,
+    head_ref: String,
+) -> CmdResult<BranchComparison> {
+    let path = PathBuf::from(repo_path);
+    state
+        .pull_requests
+        .compare_branches(&path, &base_ref, &head_ref)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_generate_pr_draft(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_ref: String,
+    head_ref: String,
+    template: PrTemplate,
+) -> CmdResult<GeneratedPrDraft> {
+    let pull_requests = state.pull_requests.clone();
+    let ai = state.ai.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        let comparison = pull_requests.compare_branches(&path, &base_ref, &head_ref)?;
+        ai.generate_pr_draft(&template, &comparison)
+    })
+    .await
+    .map_err(map_err)?
+    .map_err(map_err)
 }

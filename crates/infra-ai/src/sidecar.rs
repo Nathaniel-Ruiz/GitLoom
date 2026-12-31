@@ -9,16 +9,18 @@ use std::time::{Duration, Instant};
 
 use application::{AiAssistantPort, ProcessLogPort};
 use domain::{
-    AiDownloadProgress, AiDownloadStage, AiModelTier, AiRuntimeState, AiRuntimeStatus,
-    ConflictBlock, ConflictResolutionSuggestion, DEFAULT_AI_IDLE_TIMEOUT_SECS, DomainError,
-    DomainResult, ProcessLogSource, ProcessLogStatus,
+    AiDownloadProgress, AiDownloadStage, AiModelTier, AiOutputLanguage, AiRuntimeState,
+    AiRuntimeStatus, BranchComparison, ConflictBlock, ConflictResolutionSuggestion,
+    DEFAULT_AI_IDLE_TIMEOUT_SECS, DomainError, DomainResult, GeneratedPrDraft, PrTemplate,
+    ProcessLogSource, ProcessLogStatus,
 };
 
 use crate::downloader::{
     download_and_extract_llama_sidecar, sidecar_binary_filename, stream_download_to_file,
 };
 use crate::openai_client::{
-    build_commit_prompts, build_conflict_prompts, chat_completion, parse_conflict_ai_reply,
+    build_commit_prompts, build_conflict_prompts, build_pr_draft_prompts, chat_completion,
+    parse_conflict_ai_reply, parse_pr_draft_ai_reply,
 };
 
 type ProgressCallback = Arc<dyn Fn(AiDownloadProgress) + Send + Sync>;
@@ -47,6 +49,7 @@ impl RunningSidecar {
 
 struct SharedEngineState {
     preferred_tier: AiModelTier,
+    preferred_language: AiOutputLanguage,
     downloading: bool,
     running: Option<RunningSidecar>,
 }
@@ -84,6 +87,7 @@ impl LlamaSidecarManager {
     ) -> Self {
         let state = Arc::new(Mutex::new(SharedEngineState {
             preferred_tier: initial_tier,
+            preferred_language: AiOutputLanguage::default(),
             downloading: false,
             running: None,
         }));
@@ -217,6 +221,7 @@ impl LlamaSidecarManager {
 
         AiRuntimeStatus {
             preferred_tier: guard.preferred_tier,
+            preferred_language: guard.preferred_language,
             state,
             sidecar_installed,
             installed_tiers,
@@ -509,6 +514,12 @@ impl AiAssistantPort for LlamaSidecarManager {
         Ok(self.snapshot_status(&mut guard))
     }
 
+    fn set_preferred_language(&self, language: AiOutputLanguage) -> DomainResult<AiRuntimeStatus> {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.preferred_language = language;
+        Ok(self.snapshot_status(&mut guard))
+    }
+
     fn download_model(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus> {
         {
             let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -613,15 +624,20 @@ impl AiAssistantPort for LlamaSidecarManager {
         staged_diff_excerpt: &str,
         branch_name: Option<&str>,
     ) -> DomainResult<String> {
+        let language = {
+            let guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            guard.preferred_language
+        };
         let (endpoint, tier) = self.ensure_engine_endpoint()?;
-        let (system, user) = build_commit_prompts(staged_diff_excerpt, branch_name);
+        let (system, user) = build_commit_prompts(staged_diff_excerpt, branch_name, language);
 
         let log_id = self.logger.as_ref().map(|l| {
             l.record_start(
                 ProcessLogSource::LocalAi,
                 "POST /v1/chat/completions (commit)",
                 &format!(
-                    "POST {endpoint}/v1/chat/completions (task=commit, tier={})",
+                    "POST {endpoint}/v1/chat/completions (task=commit, lang={}, tier={})",
+                    language.as_code(),
                     tier.as_slug()
                 ),
                 None,
@@ -629,7 +645,7 @@ impl AiAssistantPort for LlamaSidecarManager {
         });
         let started = Instant::now();
 
-        let res = chat_completion(&endpoint, &system, &user, 180);
+        let res = chat_completion(&endpoint, &system, &user, 220);
         self.touch_last_used();
         let duration_ms = started.elapsed().as_millis() as u64;
 
@@ -696,6 +712,70 @@ impl AiAssistantPort for LlamaSidecarManager {
                     );
                 }
                 Ok(suggestion)
+            }
+            Err(err) => {
+                if let (Some(l), Some(id)) = (&self.logger, log_id) {
+                    l.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        duration_ms,
+                        None,
+                        String::new(),
+                        err.to_string(),
+                    );
+                }
+                Err(err)
+            }
+        }
+    }
+
+    fn generate_pr_draft(
+        &self,
+        template: &PrTemplate,
+        comparison: &BranchComparison,
+    ) -> DomainResult<GeneratedPrDraft> {
+        let (endpoint, tier) = self.ensure_engine_endpoint()?;
+        let (system, user) = build_pr_draft_prompts(template, comparison);
+
+        let log_id = self.logger.as_ref().map(|l| {
+            l.record_start(
+                ProcessLogSource::LocalAi,
+                "POST /v1/chat/completions (pr-draft)",
+                &format!(
+                    "POST {endpoint}/v1/chat/completions (task=pr-draft, {} -> {}, template={}, tier={})",
+                    comparison.head_ref,
+                    comparison.base_ref,
+                    template.id,
+                    tier.as_slug()
+                ),
+                None,
+            )
+        });
+        let started = Instant::now();
+
+        let raw_reply = chat_completion(&endpoint, &system, &user, 768);
+        self.touch_last_used();
+        let duration_ms = started.elapsed().as_millis() as u64;
+
+        match raw_reply {
+            Ok(raw) => {
+                let draft = parse_pr_draft_ai_reply(
+                    &raw,
+                    &comparison.head_ref,
+                    &comparison.commits,
+                    template.kind,
+                );
+                if let (Some(l), Some(id)) = (&self.logger, log_id) {
+                    l.record_finish(
+                        id,
+                        ProcessLogStatus::Success,
+                        duration_ms,
+                        Some(200),
+                        format!("Title: {}", draft.title),
+                        String::new(),
+                    );
+                }
+                Ok(draft)
             }
             Err(err) => {
                 if let (Some(l), Some(id)) = (&self.logger, log_id) {
