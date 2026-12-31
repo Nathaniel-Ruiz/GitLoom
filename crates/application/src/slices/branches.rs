@@ -2,8 +2,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use domain::{
-    CommandOutput, DomainError, DomainResult, GitPreferences, MergeStrategy,
-    ProtectedBranchRescueResult,
+    BatchDeleteBranchesResult, CommandOutput, DomainError, DomainResult, GitPreferences,
+    MergeStrategy, ProtectedBranchRescueResult, RepoInsights,
 };
 
 use crate::ports::{ConfigStorePort, GitCommandPort, GitQueryPort};
@@ -183,5 +183,78 @@ impl BranchesSlice {
             reset_to_ref,
             pushed,
         })
+    }
+
+    pub fn compute_insights(
+        &self,
+        repo_path: &Path,
+        base_branch: Option<&str>,
+        max_commits: usize,
+    ) -> DomainResult<RepoInsights> {
+        let Some(queries) = self.queries.as_ref() else {
+            return Err(DomainError::GitRead(
+                "GitQueryPort is not configured on BranchesSlice".into(),
+            ));
+        };
+        let pref_default = self.current_preferences().default_branch_name;
+        let requested_base = base_branch
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| pref_default.trim());
+        queries.compute_repo_insights(
+            repo_path,
+            Some(requested_base),
+            max_commits.clamp(50, 2_500),
+        )
+    }
+
+    pub fn delete_local_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        force: bool,
+    ) -> DomainResult<CommandOutput> {
+        let clean = Self::validate_branch_name(branch_name)?;
+        let pref_default = self.current_preferences().default_branch_name;
+        if !force
+            && (clean.eq_ignore_ascii_case("main")
+                || clean.eq_ignore_ascii_case("master")
+                || clean.eq_ignore_ascii_case(pref_default.trim()))
+        {
+            return Err(DomainError::InvalidInput(format!(
+                "Refusing to delete primary branch '{clean}'"
+            )));
+        }
+        self.commands.delete_local_branch(repo_path, clean, force)
+    }
+
+    pub fn delete_merged_branches(
+        &self,
+        repo_path: &Path,
+        branch_names: &[String],
+    ) -> DomainResult<BatchDeleteBranchesResult> {
+        let pref_default = self.current_preferences().default_branch_name;
+        let mut deleted = Vec::new();
+        let mut failed = Vec::new();
+
+        for raw in branch_names {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if trimmed.eq_ignore_ascii_case("main")
+                || trimmed.eq_ignore_ascii_case("master")
+                || trimmed.eq_ignore_ascii_case(pref_default.trim())
+            {
+                failed.push(format!("{trimmed} (protected primary branch)"));
+                continue;
+            }
+            match self.delete_local_branch(repo_path, trimmed, false) {
+                Ok(_) => deleted.push(trimmed.to_string()),
+                Err(err) => failed.push(format!("{trimmed}: {err}")),
+            }
+        }
+
+        Ok(BatchDeleteBranchesResult { deleted, failed })
     }
 }

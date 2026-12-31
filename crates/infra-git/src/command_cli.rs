@@ -686,6 +686,16 @@ impl GitCommandPort for GitCliCommandAdapter {
         self.run_git(repo_path, &["branch", "-f", branch_name, target_ref])
     }
 
+    fn delete_local_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        force: bool,
+    ) -> DomainResult<CommandOutput> {
+        let flag = if force { "-D" } else { "-d" };
+        self.run_git(repo_path, &["branch", flag, branch_name])
+    }
+
     fn merge_branch(
         &self,
         repo_path: &Path,

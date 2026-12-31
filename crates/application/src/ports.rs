@@ -5,8 +5,8 @@ use domain::{
     CommitSummary, ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
     CreatedRemoteRepo, DiffFile, DomainError, DomainResult, GeneratedPrDraft, GitExecutionAuth,
     GitPreferences, GitProfile, MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource,
-    ProcessLogStatus, PullStrategy, RecentRepository, ReflogEntry, RemoteInfo, RepoSummary,
-    ResetMode, StashEntry, WorkingTreeStatus,
+    ProcessLogStatus, PullStrategy, RecentRepository, ReflogEntry, RemoteInfo, RepoInsights,
+    RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -42,6 +42,16 @@ pub trait GitQueryPort: Send + Sync {
     }
     fn list_reflog(&self, _repo_path: &Path, _limit: usize) -> DomainResult<Vec<ReflogEntry>> {
         Ok(vec![])
+    }
+    fn compute_repo_insights(
+        &self,
+        _repo_path: &Path,
+        _base_branch: Option<&str>,
+        _max_commits: usize,
+    ) -> DomainResult<RepoInsights> {
+        Err(DomainError::GitRead(
+            "compute_repo_insights is not implemented for this query adapter".into(),
+        ))
     }
 }
 
@@ -86,6 +96,16 @@ pub trait GitCommandPort: Send + Sync {
     ) -> DomainResult<CommandOutput> {
         Err(DomainError::GitCommand(
             "force_move_branch is not implemented for this adapter".into(),
+        ))
+    }
+    fn delete_local_branch(
+        &self,
+        _repo_path: &Path,
+        _branch_name: &str,
+        _force: bool,
+    ) -> DomainResult<CommandOutput> {
+        Err(DomainError::GitCommand(
+            "delete_local_branch is not implemented for this adapter".into(),
         ))
     }
     fn merge_branch(

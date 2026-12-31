@@ -6,6 +6,7 @@ import type {
   AiModelTier,
   AiOutputLanguage,
   AiRuntimeStatus,
+  BatchDeleteBranchesResult,
   BranchComparison,
   CommandOutput,
   ConflictResolutionChoice,
@@ -23,6 +24,7 @@ import type {
   ProtectedBranchRescueResult,
   RecentRepository,
   ReflogEntry,
+  RepoInsights,
   RepoSnapshot,
   ResetMode,
 } from "./types";
@@ -67,6 +69,16 @@ export const gitApi = {
     invoke<DiffFile>("get_working_file_diff", { repoPath, filePath, staged }),
   getReflog: (repoPath: string, limit = 40) =>
     invoke<ReflogEntry[]>("get_reflog", { repoPath, limit }),
+  getRepoInsights: (
+    repoPath: string,
+    baseBranch: string | null = null,
+    maxCommits = 800
+  ) =>
+    invoke<RepoInsights>("get_repo_insights", {
+      repoPath,
+      baseBranch,
+      maxCommits,
+    }),
 
   // Commands
   stageFile: (repoPath: string, filePath: string) =>
@@ -123,6 +135,17 @@ export const gitApi = {
     invoke<CommandOutput>("merge_branch", { repoPath, branchName }),
   rebaseBranch: (repoPath: string, ontoBranch: string) =>
     invoke<CommandOutput>("rebase_branch", { repoPath, ontoBranch }),
+  deleteLocalBranch: (repoPath: string, branchName: string, force = false) =>
+    invoke<CommandOutput>("delete_local_branch", {
+      repoPath,
+      branchName,
+      force,
+    }),
+  deleteMergedBranches: (repoPath: string, branchNames: string[]) =>
+    invoke<BatchDeleteBranchesResult>("delete_merged_branches", {
+      repoPath,
+      branchNames,
+    }),
   cherryPick: (repoPath: string, oid: string) =>
     invoke<CommandOutput>("cherry_pick", { repoPath, oid }),
   resetToCommit: (repoPath: string, oid: string, mode: ResetMode) =>

@@ -2,11 +2,11 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, CommandOutput, CommitGraph,
-    ConflictResolutionChoice, ConflictResolutionResult, ConflictResolutionSuggestion,
-    CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile, FileConflictsReport, GeneratedPrDraft,
-    GitPreferences, GitProfile, PrTemplate, ProcessLogEntry, ProtectedBranchRescueResult,
-    RecentRepository, ReflogEntry, ResetMode,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BatchDeleteBranchesResult, BranchComparison,
+    CommandOutput, CommitGraph, ConflictResolutionChoice, ConflictResolutionResult,
+    ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
+    FileConflictsReport, GeneratedPrDraft, GitPreferences, GitProfile, PrTemplate, ProcessLogEntry,
+    ProtectedBranchRescueResult, RecentRepository, ReflogEntry, RepoInsights, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -278,6 +278,47 @@ pub fn rebase_branch(
     state
         .branches
         .rebase_branch(&path, &onto_branch)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_repo_insights(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_branch: Option<String>,
+    max_commits: Option<usize>,
+) -> CmdResult<RepoInsights> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .compute_insights(&path, base_branch.as_deref(), max_commits.unwrap_or(800))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_local_branch(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_name: String,
+    force: Option<bool>,
+) -> CmdResult<CommandOutput> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .delete_local_branch(&path, &branch_name, force.unwrap_or(false))
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_merged_branches(
+    state: State<'_, AppState>,
+    repo_path: String,
+    branch_names: Vec<String>,
+) -> CmdResult<BatchDeleteBranchesResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .delete_merged_branches(&path, &branch_names)
         .map_err(map_err)
 }
 

@@ -3,7 +3,7 @@ id: TASK-037
 title: Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas
 specId: SPEC-009
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-031

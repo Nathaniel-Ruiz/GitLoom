@@ -13,9 +13,16 @@ export default defineConfig({
     target: "esnext",
     rollupOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          "ui-icons": ["lucide-react"],
+        manualChunks(id) {
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
+            return "react-vendor";
+          }
+          if (id.includes("node_modules/lucide-react")) {
+            return "ui-icons";
+          }
+          if (id.includes("node_modules/@tauri-apps")) {
+            return "tauri-vendor";
+          }
         },
       },
     },
