@@ -3,7 +3,7 @@ id: TASK-035
 title: Documentar cierre de Etapa 8 y control del proyecto (Plantillas PR con IA)
 specId: SPEC-008
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-034

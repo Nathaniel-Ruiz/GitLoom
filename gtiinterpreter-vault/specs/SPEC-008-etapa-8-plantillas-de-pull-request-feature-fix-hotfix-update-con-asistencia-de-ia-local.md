@@ -3,7 +3,7 @@ id: SPEC-008
 title: >-
   Etapa 8 — Plantillas de Pull Request (Feature, Fix, Hotfix, Update) con
   Asistencia de IA Local
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

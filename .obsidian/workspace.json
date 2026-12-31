@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-041-documentar-cierre-de-etapa-8-plantillas-pr-con-ia-local-y-cerrar-spec-008-task-035-.md",
+    "gtiinterpreter-vault/docs/etapa-8-pr-templates-ia.md",
     "gtiinterpreter-vault/changes/CHANGE-040-construir-pullrequestmodal-con-ia-local-apertura-nativa-de-pr-en-navegador-y-editor-de-plantillas-pr-en-configuraci-n.md",
     "apps/desktop/dist/assets/index-Dyh835bS.js",
     "apps/desktop/dist/assets/index-CaW7zir-.css",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/changes/CHANGE-026-construir-publishrepomodal-url-manual-api-purgehistorymodal-gestor-de-remotes-en-sidebar-y-acciones-gitignore-en-stagingpanel-task-042-.md",
     "gtiinterpreter-vault/changes/CHANGE-025-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-dual-publish-repository-task-041-.md",
     "gtiinterpreter-vault/changes/CHANGE-024-implementar-gesti-n-de-remotes-list-add-set-url-remove-gitignore-untrack-y-purga-segura-de-historial-en-backend-e-ipc-task-040-.md",
-    "gtiinterpreter-vault/changes/CHANGE-023-documentar-cierre-de-etapa-7-configuraci-n-gitpreferences-y-3-temas-y-cerrar-spec-007-task-030-.md",
-    "gtiinterpreter-vault/docs/etapa-7-configuracion-y-temas.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]
