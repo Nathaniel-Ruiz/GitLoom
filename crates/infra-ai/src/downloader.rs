@@ -9,8 +9,8 @@ use domain::{
 };
 use serde_json::Value;
 
-const LLAMA_CPP_LATEST_RELEASE_API: &str =
-    "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest";
+const LLAMA_CPP_RELEASES_API: &str =
+    "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10";
 const STREAM_CHUNK_SIZE: usize = 64 * 1024;
 const PROGRESS_EMIT_INTERVAL: Duration = Duration::from_millis(80);
 
@@ -132,28 +132,54 @@ pub fn stream_download_to_file(
     Ok(())
 }
 
-/// Resolves the best prebuilt `llama.cpp` release asset URL for `(os, arch)` from GitHub's release JSON.
-pub fn select_llama_release_asset_url(release_json: &Value, os: &str, arch: &str) -> Option<(String, String)> {
-    let assets = release_json.get("assets")?.as_array()?;
-
+/// Resolves the best prebuilt `llama.cpp` release asset URL for `(os, arch)`.
+/// Accepts either a list of recent releases (`/releases?per_page=10`) or a single release object,
+/// automatically skipping brand-new rolling tags whose CI matrix has not uploaded this OS/arch binary yet.
+pub fn select_llama_release_asset_url(
+    releases_json: &Value,
+    os: &str,
+    arch: &str,
+) -> Option<(String, String)> {
     let wanted_tokens: &[&str] = match (os, arch) {
         ("macos", "aarch64") => &["macos-arm64"],
         ("macos", "x86_64") => &["macos-x64"],
         ("windows", "x86_64") => &["win-cpu-x64", "win-x64"],
         ("windows", "aarch64") => &["win-cpu-arm64", "win-arm64"],
         ("linux", "x86_64") => &["ubuntu-x64", "linux-x64"],
+        ("linux", "aarch64") => &["ubuntu-arm64", "linux-arm64"],
         _ => return None,
     };
 
-    for token in wanted_tokens {
-        for asset in assets {
-            let name = asset.get("name").and_then(Value::as_str).unwrap_or("");
-            let lower = name.to_ascii_lowercase();
-            let is_archive = lower.ends_with(".tar.gz") || lower.ends_with(".zip");
-            let is_cudart_only = lower.starts_with("cudart-");
-            if is_archive && !is_cudart_only && lower.contains(token) {
-                if let Some(url) = asset.get("browser_download_url").and_then(Value::as_str) {
-                    return Some((name.to_string(), url.to_string()));
+    let release_objects: Vec<&Value> = if let Some(arr) = releases_json.as_array() {
+        arr.iter().collect()
+    } else {
+        vec![releases_json]
+    };
+
+    for release_obj in release_objects {
+        if release_obj
+            .get("draft")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let Some(assets) = release_obj.get("assets").and_then(Value::as_array) else {
+            continue;
+        };
+
+        for token in wanted_tokens {
+            for asset in assets {
+                let name = asset.get("name").and_then(Value::as_str).unwrap_or("");
+                let lower = name.to_ascii_lowercase();
+                let is_archive = lower.ends_with(".tar.gz")
+                    || lower.ends_with(".tgz")
+                    || lower.ends_with(".zip");
+                let is_cudart_only = lower.starts_with("cudart-");
+                if is_archive && !is_cudart_only && lower.contains(token) {
+                    if let Some(url) = asset.get("browser_download_url").and_then(Value::as_str) {
+                        return Some((name.to_string(), url.to_string()));
+                    }
                 }
             }
         }
@@ -176,12 +202,12 @@ pub fn download_and_extract_llama_sidecar(
         ))
     })?;
 
-    let release_resp = ureq::get(LLAMA_CPP_LATEST_RELEASE_API)
+    let release_resp = ureq::get(LLAMA_CPP_RELEASES_API)
         .set("User-Agent", "GitLoom-Desktop")
         .set("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| {
-            DomainError::AiError(format!("Failed querying llama.cpp latest release: {e}"))
+            DomainError::AiError(format!("Failed querying llama.cpp releases: {e}"))
         })?;
     let release_text = release_resp.into_string().map_err(|e| {
         DomainError::AiError(format!("Failed reading llama.cpp release metadata: {e}"))
@@ -233,8 +259,19 @@ pub fn download_and_extract_llama_sidecar(
     for src in files_to_copy {
         if let Some(fname) = src.file_name() {
             let dst = bin_dir.join(fname);
-            // Copy files (or recreate symlinks on Unix by copying target bytes so dylib sonames resolve cleanly)
             let _ = fs::remove_file(&dst);
+
+            #[cfg(unix)]
+            if let Ok(meta) = fs::symlink_metadata(&src)
+                && meta.file_type().is_symlink()
+                && let Ok(link_target) = fs::read_link(&src)
+                && let Some(target_name) = link_target.file_name()
+            {
+                if std::os::unix::fs::symlink(target_name, &dst).is_ok() {
+                    continue;
+                }
+            }
+
             fs::copy(&src, &dst).map_err(|e| {
                 DomainError::AiError(format!(
                     "Failed installing sidecar runtime file '{}': {e}",

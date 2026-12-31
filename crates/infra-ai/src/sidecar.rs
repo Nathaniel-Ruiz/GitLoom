@@ -756,6 +756,36 @@ mod tests {
         let (_, linux_url) =
             select_llama_release_asset_url(&fake_release, "linux", "x86_64").unwrap();
         assert_eq!(linux_url, "https://example.com/ubuntu-x64.tar.gz");
+
+        // Regression test: when the newest rolling release tag (`b13845`) is still building in CI
+        // and only has `cudart-*` uploaded so far, fall back seamlessly to the previous complete release (`b13844`).
+        let rolling_releases = json!([
+            {
+                "tag_name": "b13845",
+                "draft": false,
+                "assets": [
+                    {
+                        "name": "cudart-llama-b13845-bin-ubuntu-cuda-12.8-x64.tar.gz",
+                        "browser_download_url": "https://example.com/b13845/cudart.tar.gz"
+                    }
+                ]
+            },
+            {
+                "tag_name": "b13844",
+                "draft": false,
+                "assets": [
+                    {
+                        "name": "llama-b13844-bin-macos-arm64.tar.gz",
+                        "browser_download_url": "https://example.com/b13844/macos-arm64.tar.gz"
+                    }
+                ]
+            }
+        ]);
+
+        let (fallback_name, fallback_url) =
+            select_llama_release_asset_url(&rolling_releases, "macos", "aarch64").unwrap();
+        assert_eq!(fallback_name, "llama-b13844-bin-macos-arm64.tar.gz");
+        assert_eq!(fallback_url, "https://example.com/b13844/macos-arm64.tar.gz");
     }
 
     #[test]

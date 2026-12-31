@@ -1,13 +1,18 @@
 use std::collections::HashMap;
+use std::fs;
 use std::path::Path;
 
 use application::GitQueryPort;
 use domain::{
-    BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine, DiffLineKind, DomainError,
-    DomainResult, FileChange, FileChangeStatus, RefKind, RemoteInfo, RepoSummary, StashEntry,
-    WorkingTreeStatus,
+    BranchComparison, BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine,
+    DiffLineKind, DomainError, DomainResult, FileChange, FileChangeStatus, PrChangedFile,
+    PrTemplate, PrTemplateSource, RefKind, RemoteInfo, RepoSummary, StashEntry, WorkingTreeStatus,
+    build_new_pr_web_url, infer_pr_kind_from_name, normalize_remote_web_url,
 };
-use git2::{BranchType, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status, StatusOptions};
+use git2::{
+    BranchType, Commit, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status,
+    StatusOptions,
+};
 
 #[derive(Debug, Default)]
 pub struct Git2QueryAdapter;
@@ -231,6 +236,101 @@ impl Git2QueryAdapter {
         .map_err(|e| DomainError::GitRead(e.to_string()))?;
 
         Ok(files)
+    }
+
+    fn resolve_commit<'a>(repo: &'a Repository, spec: &str) -> DomainResult<Commit<'a>> {
+        let trimmed = spec.trim();
+        let candidates = [
+            trimmed.to_string(),
+            format!("refs/heads/{trimmed}"),
+            format!("refs/remotes/{trimmed}"),
+            format!("refs/remotes/origin/{trimmed}"),
+        ];
+
+        for cand in &candidates {
+            if let Ok(obj) = repo.revparse_single(cand)
+                && let Ok(commit) = obj.peel_to_commit()
+            {
+                return Ok(commit);
+            }
+        }
+
+        Err(DomainError::InvalidInput(format!(
+            "Could not resolve branch or commit reference '{trimmed}'"
+        )))
+    }
+
+    fn build_compact_diff_excerpt(files: &[DiffFile], max_chars: usize) -> String {
+        const LOCKFILES: &[&str] = &[
+            "pnpm-lock.yaml",
+            "package-lock.json",
+            "yarn.lock",
+            "bun.lock",
+            "Cargo.lock",
+            "poetry.lock",
+            "uv.lock",
+        ];
+
+        let is_lock = |path: &str| -> bool {
+            let base = path.rsplit('/').next().unwrap_or(path);
+            LOCKFILES.contains(&base)
+        };
+
+        let only_locks = files.iter().all(|f| is_lock(&f.path));
+        let mut out = String::with_capacity(max_chars.min(2048));
+
+        for file in files {
+            if out.len() >= max_chars {
+                out.push_str("\n[... remaining diff omitted]\n");
+                break;
+            }
+            if !only_locks && is_lock(&file.path) {
+                out.push_str(&format!(
+                    "--- {} (lockfile +{} / -{})\n",
+                    file.path, file.additions, file.deletions
+                ));
+                continue;
+            }
+            if file.is_binary {
+                out.push_str(&format!("--- {} [binary file]\n", file.path));
+                continue;
+            }
+
+            let hdr = format!(
+                "=== {} (+{} / -{}) ===\n",
+                file.path, file.additions, file.deletions
+            );
+            if out.len() + hdr.len() > max_chars {
+                break;
+            }
+            out.push_str(&hdr);
+
+            for hunk in &file.hunks {
+                if out.len() >= max_chars {
+                    break;
+                }
+                out.push_str(&hunk.header);
+                out.push('\n');
+                for (idx, line) in hunk.lines.iter().enumerate() {
+                    if idx >= 45 || out.len() >= max_chars {
+                        out.push_str("  ... [hunk truncated]\n");
+                        break;
+                    }
+                    let prefix = match line.kind {
+                        DiffLineKind::Addition => '+',
+                        DiffLineKind::Deletion => '-',
+                        DiffLineKind::Context => ' ',
+                        DiffLineKind::Header => '@',
+                    };
+                    let row = format!("{prefix}{}\n", line.content);
+                    if out.len() + row.len() > max_chars {
+                        break;
+                    }
+                    out.push_str(&row);
+                }
+            }
+        }
+        out
     }
 }
 
@@ -568,6 +668,233 @@ impl GitQueryPort for Git2QueryAdapter {
                 hunks: Vec::new(),
             })
         }
+    }
+
+    fn compare_branches(
+        &self,
+        repo_path: &Path,
+        base_ref: &str,
+        head_ref: &str,
+    ) -> DomainResult<BranchComparison> {
+        let repo = Self::open_repo(repo_path)?;
+        let refs_map = Self::collect_refs(&repo);
+
+        let base_commit = Self::resolve_commit(&repo, base_ref)?;
+        let head_commit = Self::resolve_commit(&repo, head_ref)?;
+        let merge_base_oid = repo.merge_base(base_commit.id(), head_commit.id()).ok();
+
+        // Walk exclusive commits in `base..head` (newest first, capped at 200)
+        let mut revwalk = repo
+            .revwalk()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        revwalk
+            .set_sorting(Sort::TOPOLOGICAL | Sort::TIME)
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        revwalk
+            .push(head_commit.id())
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+        revwalk
+            .hide(base_commit.id())
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        let mut commits = Vec::new();
+        for oid_res in revwalk.take(200) {
+            let oid = oid_res.map_err(|e| DomainError::GitRead(e.to_string()))?;
+            let commit = repo
+                .find_commit(oid)
+                .map_err(|e| DomainError::GitRead(e.to_string()))?;
+            let oid_str = oid.to_string();
+            let short_oid = oid_str.chars().take(7).collect();
+            let summary = commit.summary().unwrap_or("(no message)").to_string();
+            let body = commit
+                .body()
+                .map(str::trim)
+                .filter(|b| !b.is_empty())
+                .map(str::to_string);
+            let author = commit.author();
+            let parents = commit.parent_ids().map(|p| p.to_string()).collect();
+            let refs = refs_map.get(&oid).cloned().unwrap_or_default();
+
+            commits.push(CommitSummary {
+                oid: oid_str,
+                short_oid,
+                message_summary: summary,
+                message_body: body,
+                author_name: author.name().unwrap_or("Unknown").to_string(),
+                author_email: author.email().unwrap_or("").to_string(),
+                timestamp: commit.time().seconds(),
+                parents,
+                refs,
+            });
+        }
+
+        // Compute tree diff from merge-base (3-dot GitHub/GitLab PR semantics) or base tree fallback
+        let origin_tree = merge_base_oid
+            .and_then(|mb| repo.find_commit(mb).ok())
+            .and_then(|c| c.tree().ok())
+            .or_else(|| base_commit.tree().ok());
+        let head_tree = head_commit
+            .tree()
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        let mut diff_opts = DiffOptions::new();
+        diff_opts.context_lines(2);
+        let diff = repo
+            .diff_tree_to_tree(origin_tree.as_ref(), Some(&head_tree), Some(&mut diff_opts))
+            .map_err(|e| DomainError::GitRead(e.to_string()))?;
+
+        let parsed_files = Self::parse_diff(&diff)?;
+        let diff_excerpt = Self::build_compact_diff_excerpt(&parsed_files, 4_500);
+
+        let mut total_additions = 0usize;
+        let mut total_deletions = 0usize;
+        let files: Vec<PrChangedFile> = parsed_files
+            .into_iter()
+            .map(|df| {
+                total_additions += df.additions;
+                total_deletions += df.deletions;
+                PrChangedFile {
+                    path: df.path,
+                    old_path: df.old_path,
+                    status: df.status,
+                    additions: df.additions,
+                    deletions: df.deletions,
+                }
+            })
+            .collect();
+
+        let compare_web_url = self
+            .remote_web_url(repo_path)
+            .ok()
+            .flatten()
+            .map(|web| build_new_pr_web_url(&web, base_ref, head_ref));
+
+        Ok(BranchComparison {
+            base_ref: base_ref.to_string(),
+            head_ref: head_ref.to_string(),
+            merge_base_oid: merge_base_oid.map(|o| o.to_string()),
+            commits,
+            files,
+            total_additions,
+            total_deletions,
+            diff_excerpt,
+            compare_web_url,
+        })
+    }
+
+    fn discover_repo_pr_templates(&self, repo_path: &Path) -> DomainResult<Vec<PrTemplate>> {
+        let repo = Self::open_repo(repo_path)?;
+        let Some(workdir) = repo.workdir() else {
+            return Ok(vec![]);
+        };
+
+        let mut discovered: Vec<PrTemplate> = Vec::new();
+        let mut seen_paths = std::collections::HashSet::new();
+
+        let single_candidates = [
+            (".github/pull_request_template.md", "Repositorio (.github)"),
+            (".github/PULL_REQUEST_TEMPLATE.md", "Repositorio (.github)"),
+            ("pull_request_template.md", "Repositorio (raíz)"),
+            ("docs/pull_request_template.md", "Repositorio (docs)"),
+        ];
+
+        for (rel, label) in single_candidates {
+            let full = workdir.join(rel);
+            if full.is_file() {
+                if let Ok(canon) = full.canonicalize()
+                    && !seen_paths.insert(canon)
+                {
+                    continue;
+                }
+                if let Ok(raw) = fs::read_to_string(&full) {
+                    let trimmed = raw.trim();
+                    if !trimmed.is_empty() {
+                        discovered.push(PrTemplate {
+                            id: format!("repo-{}", rel.replace(['/', '.'], "-")),
+                            name: format!("Plantilla del {label}"),
+                            kind: infer_pr_kind_from_name(rel),
+                            source: PrTemplateSource::Repository,
+                            body_markdown: trimmed.to_string(),
+                            is_builtin: false,
+                        });
+                    }
+                }
+            }
+        }
+
+        let template_dirs = [
+            (".github/PULL_REQUEST_TEMPLATE", "GitHub"),
+            (".github/pull_request_template", "GitHub"),
+            (".gitlab/merge_request_templates", "GitLab"),
+        ];
+
+        for (dir_rel, provider_label) in template_dirs {
+            let dir_full = workdir.join(dir_rel);
+            if !dir_full.is_dir() {
+                continue;
+            }
+            let Ok(entries) = fs::read_dir(&dir_full) else {
+                continue;
+            };
+            let mut md_files: Vec<_> = entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.is_file()
+                        && p.extension()
+                            .and_then(|ext| ext.to_str())
+                            .map(|ext| ext.eq_ignore_ascii_case("md"))
+                            .unwrap_or(false)
+                })
+                .collect();
+            md_files.sort();
+
+            for file_path in md_files {
+                if let Ok(canon) = file_path.canonicalize()
+                    && !seen_paths.insert(canon)
+                {
+                    continue;
+                }
+                let stem = file_path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("template");
+                if let Ok(raw) = fs::read_to_string(&file_path) {
+                    let trimmed = raw.trim();
+                    if !trimmed.is_empty() {
+                        discovered.push(PrTemplate {
+                            id: format!(
+                                "repo-{}-{}",
+                                provider_label.to_ascii_lowercase(),
+                                stem.to_ascii_lowercase().replace(' ', "-")
+                            ),
+                            name: format!("Repo ({provider_label}): {stem}"),
+                            kind: infer_pr_kind_from_name(stem),
+                            source: PrTemplateSource::Repository,
+                            body_markdown: trimmed.to_string(),
+                            is_builtin: false,
+                        });
+                    }
+                }
+            }
+        }
+
+        Ok(discovered)
+    }
+
+    fn remote_web_url(&self, repo_path: &Path) -> DomainResult<Option<String>> {
+        let remotes = self.list_remotes(repo_path)?;
+        for remote in remotes {
+            let candidate = if !remote.push_url.is_empty() {
+                &remote.push_url
+            } else {
+                &remote.fetch_url
+            };
+            if let Some(web) = normalize_remote_web_url(candidate) {
+                return Ok(Some(web));
+            }
+        }
+        Ok(None)
     }
 }
 

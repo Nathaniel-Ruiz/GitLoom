@@ -6,7 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::ConfigStorePort;
 use domain::{
-    AiModelTier, DomainError, DomainResult, GitPreferences, GitProfile, RecentRepository,
+    AiModelTier, DomainError, DomainResult, GitPreferences, GitProfile, PrTemplate,
+    RecentRepository,
 };
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +25,8 @@ struct StoredConfig {
     preferences: GitPreferences,
     #[serde(default)]
     preferred_ai_tier: AiModelTier,
+    #[serde(default)]
+    custom_pr_templates: Vec<PrTemplate>,
 }
 
 pub struct JsonConfigStore {
@@ -174,12 +177,42 @@ impl ConfigStorePort for JsonConfigStore {
         self.write_unlocked(&config)?;
         Ok(tier)
     }
+
+    fn list_custom_pr_templates(&self) -> DomainResult<Vec<PrTemplate>> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let config = self.read_unlocked()?;
+        Ok(config.custom_pr_templates)
+    }
+
+    fn save_custom_pr_template(&self, template: PrTemplate) -> DomainResult<Vec<PrTemplate>> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = self.read_unlocked().unwrap_or_default();
+        if let Some(existing) = config
+            .custom_pr_templates
+            .iter_mut()
+            .find(|t| t.id == template.id)
+        {
+            *existing = template;
+        } else {
+            config.custom_pr_templates.push(template);
+        }
+        self.write_unlocked(&config)?;
+        Ok(config.custom_pr_templates)
+    }
+
+    fn delete_custom_pr_template(&self, template_id: &str) -> DomainResult<Vec<PrTemplate>> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut config = self.read_unlocked().unwrap_or_default();
+        config.custom_pr_templates.retain(|t| t.id != template_id);
+        self.write_unlocked(&config)?;
+        Ok(config.custom_pr_templates)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use domain::{GitProvider, ProfileAuthMode};
+    use domain::{GitProvider, PrChangeKind, PrTemplateSource, ProfileAuthMode};
 
     #[test]
     fn persists_profiles_and_repo_bindings_without_plain_text_secrets() {
@@ -206,6 +239,20 @@ mod tests {
             store.load_preferred_ai_tier().unwrap(),
             AiModelTier::Ultralight
         );
+
+        store
+            .save_custom_pr_template(PrTemplate {
+                id: "custom-qa".into(),
+                name: "QA Checklist".into(),
+                kind: PrChangeKind::Custom,
+                source: PrTemplateSource::User,
+                body_markdown: "## QA\n- [ ] Tested".into(),
+                is_builtin: false,
+            })
+            .unwrap();
+        assert_eq!(store.list_custom_pr_templates().unwrap().len(), 1);
+        store.delete_custom_pr_template("custom-qa").unwrap();
+        assert!(store.list_custom_pr_templates().unwrap().is_empty());
 
         let profile = GitProfile {
             id: "personal".into(),

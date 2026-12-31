@@ -5,8 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::slices::{
     activity_log::ActivityLogSlice, branches::BranchesSlice, commits::CommitsSlice,
-    preferences::PreferencesSlice, profiles::ProfilesSlice, remotes::RemotesSlice,
-    repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
+    preferences::PreferencesSlice, profiles::ProfilesSlice, pull_request::PullRequestSlice,
+    remotes::RemotesSlice, repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
 use application::{
     ConfigStorePort, GitCommandPort, GitQueryPort, ProcessLogPort, RemoteHostingPort,
@@ -14,8 +14,9 @@ use application::{
 };
 use domain::{
     CreateRemoteRepoRequest, CreatedRemoteRepo, DomainResult, GitPreferences, GitProfile,
-    GitProvider, MergeStrategy, ProcessLogSource, ProcessLogStatus, ProfileAuthMode, PullStrategy,
-    RecentRepository, RemoteTransport, ResetMode, is_protected_branch_push_error,
+    GitProvider, MergeStrategy, PrChangeKind, PrTemplate, PrTemplateSource, ProcessLogSource,
+    ProcessLogStatus, ProfileAuthMode, PullStrategy, RecentRepository, RemoteTransport, ResetMode,
+    is_protected_branch_push_error,
 };
 use infra_storage::JsonConfigStore;
 use std::collections::HashMap;
@@ -987,6 +988,141 @@ fn process_logger_streams_real_git_events_and_rescues_protected_branch_push() {
     assert!(!live_statuses.lock().unwrap().is_empty());
     log_slice.clear_logs();
     assert!(log_slice.list_logs(None).is_empty());
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn pull_request_templates_and_branch_comparison_roundtrip() {
+    let base = temp_repo_dir("pr-templates-compare");
+    let cfg_file = base.join("config.json");
+    let work_dir = base.join("repo");
+    fs::create_dir_all(&work_dir).unwrap();
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(cfg_file));
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let branches_slice = BranchesSlice::with_config(commands.clone(), config.clone());
+    let remotes_slice = RemotesSlice::new(commands.clone());
+    let pr_slice = PullRequestSlice::new(queries, config);
+
+    repo_slice
+        .init_and_open(&work_dir, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.name", "PR Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.email", "pr@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    remotes_slice
+        .add_remote(&work_dir, "origin", "git@github.com:Nathaniel-Ruiz/GitLoom.git")
+        .unwrap();
+
+    // Baseline commit on `main` including `.github/pull_request_template.md` and `.gitlab/merge_request_templates/Hotfix.md`
+    fs::create_dir_all(work_dir.join(".github")).unwrap();
+    fs::write(
+        work_dir.join(".github/pull_request_template.md"),
+        "## Repo Summary\n\n## Test Plan\n",
+    )
+    .unwrap();
+    fs::create_dir_all(work_dir.join(".gitlab/merge_request_templates")).unwrap();
+    fs::write(
+        work_dir.join(".gitlab/merge_request_templates/Hotfix.md"),
+        "## Incident\n\n## Rollback\n",
+    )
+    .unwrap();
+    fs::write(work_dir.join("src_main.rs"), "fn main() {\n    println!(\"v1\");\n}\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice.commit(&work_dir, "chore: initial main").unwrap();
+
+    // Create feature branch with 2 exclusive commits + noisy lockfile
+    branches_slice
+        .create_branch(&work_dir, "feat/pr-composer", true, None)
+        .unwrap();
+    fs::write(
+        work_dir.join("src_main.rs"),
+        "fn main() {\n    println!(\"v2\");\n    println!(\"pr ready\");\n}\n",
+    )
+    .unwrap();
+    fs::write(work_dir.join("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "feat(pr): add branch comparison")
+        .unwrap();
+
+    fs::write(work_dir.join("pr_helper.rs"), "pub fn helper() -> bool { true }\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "test(pr): add pr helper test")
+        .unwrap();
+
+    // Save a custom user PR template
+    pr_slice
+        .save_custom_template(PrTemplate {
+            id: "user-security".into(),
+            name: "Security Review".into(),
+            kind: PrChangeKind::Custom,
+            source: PrTemplateSource::User,
+            body_markdown: "## Threat Model\n- [ ] Audited".into(),
+            is_builtin: false,
+        })
+        .unwrap();
+
+    // 2 repo templates + 4 builtin templates + 1 custom user template = 7 templates
+    let templates = pr_slice.list_templates(Some(&work_dir)).unwrap();
+    assert_eq!(templates.len(), 7);
+    assert_eq!(
+        templates
+            .iter()
+            .filter(|t| t.source == PrTemplateSource::Repository)
+            .count(),
+        2
+    );
+    assert!(
+        templates
+            .iter()
+            .any(|t| t.source == PrTemplateSource::Repository && t.kind == PrChangeKind::Hotfix)
+    );
+
+    // Compare `main..feat/pr-composer`
+    let cmp = pr_slice
+        .compare_branches(&work_dir, "main", "feat/pr-composer")
+        .unwrap();
+    assert_eq!(cmp.commits.len(), 2);
+    assert_eq!(cmp.commits[0].message_summary, "test(pr): add pr helper test");
+    assert_eq!(cmp.commits[1].message_summary, "feat(pr): add branch comparison");
+    assert_eq!(cmp.files.len(), 3);
+    assert_eq!(cmp.total_additions, 4);
+    assert_eq!(cmp.total_deletions, 1);
+    assert!(cmp.diff_excerpt.contains("src_main.rs"));
+    assert!(cmp.diff_excerpt.contains("pnpm-lock.yaml (lockfile"));
+    assert_eq!(
+        cmp.compare_web_url.as_deref(),
+        Some("https://github.com/Nathaniel-Ruiz/GitLoom/compare/main...feat/pr-composer?expand=1")
+    );
 
     let _ = fs::remove_dir_all(&base);
 }

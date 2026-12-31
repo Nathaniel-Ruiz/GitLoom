@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use domain::{
-    AiModelTier, AiRuntimeStatus, BranchInfo, CommandOutput, CommitSummary, ConflictBlock,
-    ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    DomainError, DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy,
-    ProcessLogEntry, ProcessLogSource, ProcessLogStatus, PullStrategy, RecentRepository,
-    RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    AiModelTier, AiRuntimeStatus, BranchComparison, BranchInfo, CommandOutput, CommitSummary,
+    ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo,
+    DiffFile, DomainError, DomainResult, GitExecutionAuth, GitPreferences, GitProfile,
+    MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource, ProcessLogStatus, PullStrategy,
+    RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -23,6 +23,22 @@ pub trait GitQueryPort: Send + Sync {
         file_path: &str,
         staged: bool,
     ) -> DomainResult<DiffFile>;
+    fn compare_branches(
+        &self,
+        _repo_path: &Path,
+        _base_ref: &str,
+        _head_ref: &str,
+    ) -> DomainResult<BranchComparison> {
+        Err(DomainError::GitRead(
+            "compare_branches is not implemented for this query adapter".into(),
+        ))
+    }
+    fn discover_repo_pr_templates(&self, _repo_path: &Path) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
+    }
+    fn remote_web_url(&self, _repo_path: &Path) -> DomainResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// CQRS Write Port: repository mutations & remote commands (implemented via `git` CLI
@@ -146,6 +162,15 @@ pub trait ConfigStorePort: Send + Sync {
     }
     fn save_preferred_ai_tier(&self, tier: AiModelTier) -> DomainResult<AiModelTier> {
         Ok(tier)
+    }
+    fn list_custom_pr_templates(&self) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
+    }
+    fn save_custom_pr_template(&self, template: PrTemplate) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![template])
+    }
+    fn delete_custom_pr_template(&self, _template_id: &str) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
     }
 }
 

@@ -7,6 +7,7 @@ pub mod diff;
 pub mod graph;
 pub mod preferences;
 pub mod profiles;
+pub mod pull_request;
 pub mod remotes;
 pub mod repository;
 pub mod staging;

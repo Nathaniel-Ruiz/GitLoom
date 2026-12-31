@@ -4,6 +4,7 @@ pub mod error;
 pub mod graph;
 pub mod model;
 pub mod process_log;
+pub mod pull_request;
 
 pub use ai::{
     AiDownloadProgress, AiDownloadStage, AiModelSpec, AiModelTier, AiRuntimeState, AiRuntimeStatus,
@@ -19,4 +20,8 @@ pub use model::*;
 pub use process_log::{
     ProcessLogEntry, ProcessLogSource, ProcessLogStatus, ProtectedBranchRescueResult,
     is_protected_branch_push_error,
+};
+pub use pull_request::{
+    BranchComparison, GeneratedPrDraft, PrChangeKind, PrChangedFile, PrTemplate, PrTemplateSource,
+    build_new_pr_web_url, builtin_pr_templates, infer_pr_kind_from_name, normalize_remote_web_url,
 };
