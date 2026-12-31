@@ -26,6 +26,7 @@ import {
   Settings,
   ShieldAlert,
   Terminal,
+  Undo2,
   UserCog,
   X,
 } from "lucide-react";
@@ -56,6 +57,7 @@ import {
 } from "./features/settings/SettingsModal";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { StagingPanel } from "./features/staging/StagingPanel";
+import { ReflogUndoModal } from "./features/undo/ReflogUndoModal";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
@@ -78,7 +80,9 @@ import {
   type PrTemplate,
   type ProcessLogEntry,
   type RecentRepository,
+  type ReflogEntry,
   type RepoSnapshot,
+  type ResetMode,
   type StashEntry,
 } from "./shared/types";
 
@@ -283,6 +287,9 @@ export function App() {
     headRef: string;
     template: PrTemplate;
   } | null>(null);
+
+  // Safe Undo & Git Reflog state (SPEC-009)
+  const [reflogModalOpen, setReflogModalOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -846,6 +853,17 @@ export function App() {
     await runMutation(
       () => gitApi.resetToCommit(snapshot.summary.path, target.oid, "hard"),
       `Hard reset branch to ${target.shortOid}`
+    );
+  };
+
+  const handleRestoreReflogEntry = async (
+    entry: ReflogEntry,
+    mode: ResetMode
+  ): Promise<boolean> => {
+    if (!snapshot) return false;
+    return runMutation(
+      () => gitApi.resetToCommit(snapshot.summary.path, entry.newOid, mode),
+      `Restaurado HEAD a HEAD@{${entry.index}} (${entry.shortNewOid} · ${mode})`
     );
   };
 
@@ -1928,6 +1946,16 @@ export function App() {
           >
             <GitPullRequestArrow className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
             PR
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setReflogModalOpen(true)}
+            title="Undo seguro e historial reciente de HEAD (Git Reflog)"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+          >
+            <Undo2 className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
+            Undo
           </button>
           <button
             type="button"
@@ -3030,6 +3058,19 @@ export function App() {
         busy={busy}
         onClose={() => setRescueTarget(null)}
         onConfirmRescue={handleConfirmProtectedRescue}
+      />
+
+      <ReflogUndoModal
+        open={reflogModalOpen}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        currentBranch={snapshot.summary.currentBranch}
+        pendingCount={pendingCount}
+        busy={busy}
+        onClose={() => setReflogModalOpen(false)}
+        onRestoreEntry={handleRestoreReflogEntry}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
+        onNotify={(kind, text) => setNotice({ kind, text })}
       />
 
       {/* Native <dialog>: Preventive Main Branch Commit Guard */}

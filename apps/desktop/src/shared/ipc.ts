@@ -22,6 +22,7 @@ import type {
   ProcessLogEntry,
   ProtectedBranchRescueResult,
   RecentRepository,
+  ReflogEntry,
   RepoSnapshot,
   ResetMode,
 } from "./types";
@@ -64,6 +65,8 @@ export const gitApi = {
     invoke<DiffFile[]>("get_commit_diff", { repoPath, oid }),
   getWorkingFileDiff: (repoPath: string, filePath: string, staged: boolean) =>
     invoke<DiffFile>("get_working_file_diff", { repoPath, filePath, staged }),
+  getReflog: (repoPath: string, limit = 40) =>
+    invoke<ReflogEntry[]>("get_reflog", { repoPath, limit }),
 
   // Commands
   stageFile: (repoPath: string, filePath: string) =>

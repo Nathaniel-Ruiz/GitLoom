@@ -11,5 +11,13 @@ export default defineConfig({
   },
   build: {
     target: "esnext",
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom"],
+          "ui-icons": ["lucide-react"],
+        },
+      },
+    },
   },
 });

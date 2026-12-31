@@ -117,6 +117,17 @@ export interface StashEntry {
   oid: string;
 }
 
+export interface ReflogEntry {
+  index: number;
+  oldOid: string;
+  newOid: string;
+  shortNewOid: string;
+  action: string;
+  message: string;
+  committerName: string;
+  timestamp: number;
+}
+
 export interface RepoSnapshot {
   summary: RepoSummary;
   branches: BranchInfo[];

@@ -86,6 +86,42 @@ pub struct StashEntry {
     pub oid: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReflogEntry {
+    pub index: usize,
+    pub old_oid: String,
+    pub new_oid: String,
+    pub short_new_oid: String,
+    pub action: String,
+    pub message: String,
+    pub committer_name: String,
+    pub timestamp: i64,
+}
+
+/// Splits a raw Git reflog line (e.g. `"commit (amend): fix header"`) into `(action, message)`.
+pub fn parse_reflog_action_and_message(raw: &str) -> (String, String) {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return ("HEAD".to_string(), "(no reflog message)".to_string());
+    }
+    if let Some((prefix, rest)) = trimmed.split_once(':') {
+        let clean_action = prefix.trim();
+        let clean_msg = rest.trim();
+        if !clean_action.is_empty() && clean_action.len() <= 36 {
+            return (
+                clean_action.to_string(),
+                if clean_msg.is_empty() {
+                    trimmed.to_string()
+                } else {
+                    clean_msg.to_string()
+                },
+            );
+        }
+    }
+    ("HEAD".to_string(), trimmed.to_string())
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum RefKind {
@@ -332,5 +368,36 @@ impl Default for GitPreferences {
             auto_stash: true,
             protect_main_branch: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_standard_git_reflog_actions_and_messages() {
+        assert_eq!(
+            parse_reflog_action_and_message("commit: feat(ui): add undo button"),
+            ("commit".to_string(), "feat(ui): add undo button".to_string())
+        );
+        assert_eq!(
+            parse_reflog_action_and_message("commit (amend): fix typo in modal"),
+            (
+                "commit (amend)".to_string(),
+                "fix typo in modal".to_string()
+            )
+        );
+        assert_eq!(
+            parse_reflog_action_and_message("reset: moving to HEAD@{1}"),
+            ("reset".to_string(), "moving to HEAD@{1}".to_string())
+        );
+        assert_eq!(
+            parse_reflog_action_and_message("checkout: moving from main to feat/reflog"),
+            (
+                "checkout".to_string(),
+                "moving from main to feat/reflog".to_string()
+            )
+        );
     }
 }

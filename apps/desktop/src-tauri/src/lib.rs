@@ -61,6 +61,7 @@ pub fn run() {
             commands::rebase_branch,
             commands::cherry_pick,
             commands::reset_to_commit,
+            commands::get_reflog,
             commands::stash_save,
             commands::stash_apply,
             commands::stash_pop,

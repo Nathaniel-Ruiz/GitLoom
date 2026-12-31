@@ -5,8 +5,8 @@ use domain::{
     CommitSummary, ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
     CreatedRemoteRepo, DiffFile, DomainError, DomainResult, GeneratedPrDraft, GitExecutionAuth,
     GitPreferences, GitProfile, MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource,
-    ProcessLogStatus, PullStrategy, RecentRepository, RemoteInfo, RepoSummary, ResetMode,
-    StashEntry, WorkingTreeStatus,
+    ProcessLogStatus, PullStrategy, RecentRepository, ReflogEntry, RemoteInfo, RepoSummary,
+    ResetMode, StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -39,6 +39,9 @@ pub trait GitQueryPort: Send + Sync {
     }
     fn remote_web_url(&self, _repo_path: &Path) -> DomainResult<Option<String>> {
         Ok(None)
+    }
+    fn list_reflog(&self, _repo_path: &Path, _limit: usize) -> DomainResult<Vec<ReflogEntry>> {
+        Ok(vec![])
     }
 }
 

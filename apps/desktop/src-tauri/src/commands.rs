@@ -6,7 +6,7 @@ use domain::{
     ConflictResolutionChoice, ConflictResolutionResult, ConflictResolutionSuggestion,
     CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile, FileConflictsReport, GeneratedPrDraft,
     GitPreferences, GitProfile, PrTemplate, ProcessLogEntry, ProtectedBranchRescueResult,
-    RecentRepository, ResetMode,
+    RecentRepository, ReflogEntry, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -302,6 +302,19 @@ pub fn reset_to_commit(
     state
         .commits
         .reset_to_commit(&path, &oid, mode)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_reflog(
+    state: State<'_, AppState>,
+    repo_path: String,
+    limit: Option<usize>,
+) -> CmdResult<Vec<ReflogEntry>> {
+    let path = PathBuf::from(repo_path);
+    state
+        .commits
+        .list_reflog(&path, limit.unwrap_or(40))
         .map_err(map_err)
 }
 

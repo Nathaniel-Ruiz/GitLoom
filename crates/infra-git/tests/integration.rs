@@ -1126,3 +1126,97 @@ fn pull_request_templates_and_branch_comparison_roundtrip() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn reflog_list_and_safe_undo_roundtrip() {
+    let dir = temp_repo_dir("reflog-safe-undo");
+    fs::create_dir_all(&dir).unwrap();
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config);
+    let staging_slice = StagingSlice::new(commands.clone());
+    let commits_slice = CommitsSlice::with_queries(commands.clone(), queries);
+
+    repo_slice
+        .init_and_open(&dir, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.name", "Reflog Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "user.email", "reflog@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    // Commit 1 (baseline)
+    fs::write(dir.join("notes.txt"), "line 1\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice.commit(&dir, "feat: add first note").unwrap();
+    let first_oid = repo_slice
+        .snapshot(&dir, 10)
+        .unwrap()
+        .summary
+        .head_oid
+        .unwrap();
+
+    // Commit 2 (accidental commit we want to undo safely)
+    fs::write(dir.join("notes.txt"), "line 1\nline 2 (draft)\n").unwrap();
+    staging_slice.stage_all(&dir).unwrap();
+    staging_slice
+        .commit(&dir, "wip: accidental premature commit")
+        .unwrap();
+
+    // Inspect HEAD reflog: HEAD@{0} is the accidental commit, HEAD@{1} is `first_oid`
+    let reflog = commits_slice.list_reflog(&dir, 20).unwrap();
+    assert!(reflog.len() >= 2, "Expected at least 2 reflog entries");
+    assert_eq!(reflog[0].index, 0);
+    assert!(reflog[0].action.starts_with("commit"));
+    assert_eq!(reflog[0].message, "wip: accidental premature commit");
+    assert_eq!(reflog[1].index, 1);
+    assert_eq!(reflog[1].new_oid, first_oid);
+    assert_eq!(reflog[1].short_new_oid.len(), 7);
+
+    // Safe Undo to HEAD@{1} using Soft reset: restores HEAD to `first_oid` while keeping `notes.txt` staged!
+    commits_slice
+        .reset_to_commit(&dir, &reflog[1].new_oid, ResetMode::Soft)
+        .unwrap();
+
+    let after_undo = repo_slice.snapshot(&dir, 10).unwrap();
+    assert_eq!(
+        after_undo.summary.head_oid.as_deref(),
+        Some(first_oid.as_str())
+    );
+    assert_eq!(after_undo.status.staged.len(), 1);
+    assert_eq!(after_undo.status.staged[0].path, "notes.txt");
+    assert_eq!(
+        fs::read_to_string(dir.join("notes.txt")).unwrap(),
+        "line 1\nline 2 (draft)\n"
+    );
+
+    // And the reset itself was recorded as the newest reflog entry!
+    let updated_reflog = commits_slice.list_reflog(&dir, 20).unwrap();
+    assert_eq!(updated_reflog[0].action, "reset");
+    assert_eq!(updated_reflog[0].new_oid, first_oid);
+
+    let _ = fs::remove_dir_all(&dir);
+}

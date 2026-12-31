@@ -6,8 +6,9 @@ use application::GitQueryPort;
 use domain::{
     BranchComparison, BranchInfo, CommitRef, CommitSummary, DiffFile, DiffHunk, DiffLine,
     DiffLineKind, DomainError, DomainResult, FileChange, FileChangeStatus, PrChangedFile,
-    PrTemplate, PrTemplateSource, RefKind, RemoteInfo, RepoSummary, StashEntry, WorkingTreeStatus,
-    build_new_pr_web_url, infer_pr_kind_from_name, normalize_remote_web_url,
+    PrTemplate, PrTemplateSource, RefKind, ReflogEntry, RemoteInfo, RepoSummary, StashEntry,
+    WorkingTreeStatus, build_new_pr_web_url, infer_pr_kind_from_name, normalize_remote_web_url,
+    parse_reflog_action_and_message,
 };
 use git2::{
     BranchType, Commit, Delta, Diff, DiffFormat, DiffOptions, Oid, Repository, Sort, Status,
@@ -895,6 +896,38 @@ impl GitQueryPort for Git2QueryAdapter {
             }
         }
         Ok(None)
+    }
+
+    fn list_reflog(&self, repo_path: &Path, limit: usize) -> DomainResult<Vec<ReflogEntry>> {
+        let repo = Self::open_repo(repo_path)?;
+        let Ok(reflog) = repo.reflog("HEAD") else {
+            return Ok(vec![]);
+        };
+
+        let mut entries = Vec::new();
+        for (index, entry) in reflog.iter().enumerate().take(limit.max(1)) {
+            let old_oid = entry.id_old().to_string();
+            let new_oid = entry.id_new().to_string();
+            let short_new_oid = new_oid.chars().take(7).collect();
+            let raw_msg = entry.message().unwrap_or("");
+            let (action, message) = parse_reflog_action_and_message(raw_msg);
+            let committer = entry.committer();
+            let committer_name = committer.name().unwrap_or("Unknown").to_string();
+            let timestamp = committer.when().seconds();
+
+            entries.push(ReflogEntry {
+                index,
+                old_oid,
+                new_oid,
+                short_new_oid,
+                action,
+                message,
+                committer_name,
+                timestamp,
+            });
+        }
+
+        Ok(entries)
     }
 }
 
