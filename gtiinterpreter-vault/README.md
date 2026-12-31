@@ -2,7 +2,7 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `42 / 46 tareas` (91%) · **En curso:** `0` · **Pendientes:** `4` · **Specs:** `9 completadas · 2 aprobadas · 0 draft` · **Último cambio:** `CHANGE-044`
+> **Progreso:** `43 / 46 tareas` (93%) · **En curso:** `0` · **Pendientes:** `3` · **Specs:** `10 completadas · 1 aprobadas · 0 draft` · **Último cambio:** `CHANGE-045`
 
 ---
 
@@ -11,13 +11,12 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ### 🚧 En Progreso (0)
 - *(Sin tareas en progreso)*
 
-### 📥 Pendiente / Backlog (4)
+### 📥 Pendiente / Backlog (3)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
 - [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
-- [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
 
-### ✅ Completadas (42)
+### ✅ Completadas (43)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -53,6 +52,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-036**](tasks/TASK-036-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-backend-y-ui-.md) — Implementar Undo seguro e historial corto vía Git Reflog (backend y UI) (`SPEC-009` · `🧠 developer`)
 - [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) — Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas (`SPEC-009` · `🧠 developer`)
 - [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) — Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones (`SPEC-009` · `🧠 developer`)
+- [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) — Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) (`SPEC-009` · `🧠 documenter`)
 - [**TASK-040**](tasks/TASK-040-implementar-gesti-n-de-remotes-gitignore-untrack-y-purga-de-historial-en-backend-e-ipc.md) — Implementar gestión de Remotes, .gitignore + Untrack y Purga de Historial en backend e IPC (`SPEC-010` · `🧠 developer`)
 - [**TASK-041**](tasks/TASK-041-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-publish-repository.md) — Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo Publish Repository (`SPEC-010` · `🧠 developer`)
 - [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) — Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI (`SPEC-010` · `🧠 developer`)
@@ -75,7 +75,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**SPEC-006**](specs/SPEC-006-etapa-6-ia-local-on-demand-sidecar-llama-server-1-5b-0-5b-para-commits-y-merge-conflicts-.md) | Etapa 6 — IA Local On-Demand (Sidecar llama-server 1.5B/0.5B para Commits y Merge Conflicts) | ✅ `completed` | `architect` | — | `TASK-023`, `TASK-024`, `TASK-025`, `TASK-026`, `TASK-027` |
 | [**SPEC-007**](specs/SPEC-007-etapa-7-m-dulo-de-configuraci-n-proveedores-git-y-sistema-de-temas-oscuro-gris-y-claro-.md) | Etapa 7 — Módulo de Configuración (Preferencias Git, Proveedores y 3 Temas: Oscuro, Gris y Claro) | ✅ `completed` | `architect` | — | `TASK-028`, `TASK-029`, `TASK-030`, `TASK-031` |
 | [**SPEC-008**](specs/SPEC-008-etapa-8-plantillas-de-pull-request-feature-fix-hotfix-update-con-asistencia-de-ia-local.md) | Etapa 8 — Plantillas de Pull Request (Feature, Fix, Hotfix, Update) con Asistencia de IA Local | ✅ `completed` | `architect` | — | `TASK-032`, `TASK-033`, `TASK-034`, `TASK-035` |
-| [**SPEC-009**](specs/SPEC-009-etapa-9-productividad-pro-undo-v-a-reflog-command-palette-k-y-estad-sticas-limpieza-de-ramas-.md) | Etapa 9 — Productividad Pro (Undo vía Reflog, Command Palette ⌘K y Estadísticas + Limpieza de Ramas) | 📋 `approved` | `architect` | — | `TASK-036`, `TASK-037`, `TASK-038`, `TASK-039` |
+| [**SPEC-009**](specs/SPEC-009-etapa-9-productividad-pro-undo-v-a-reflog-command-palette-k-y-estad-sticas-limpieza-de-ramas-.md) | Etapa 9 — Productividad Pro (Undo vía Reflog, Command Palette ⌘K y Estadísticas + Limpieza de Ramas) | ✅ `completed` | `architect` | — | `TASK-036`, `TASK-037`, `TASK-038`, `TASK-039` |
 | [**SPEC-010**](specs/SPEC-010-etapa-10-publicaci-n-remota-url-manual-creaci-n-api-e-higiene-de-archivos-gitignore-y-purga-de-historial-.md) | Etapa 10 — Publicación Remota (URL Manual / Creación API) e Higiene de Archivos (.gitignore y Purga de Historial) | ✅ `completed` | `architect` | `SPEC-005`, `SPEC-007` | `TASK-040`, `TASK-041`, `TASK-042`, `TASK-043` |
 | [**SPEC-011**](specs/SPEC-011-etapa-11-consola-de-procesos-en-vivo-activity-log-y-rescate-de-rama-protegida-gh013-pr-requerido-.md) | Etapa 11 — Consola de Procesos en Vivo (Activity Log) y Rescate de Rama Protegida (GH013 / PR Requerido) | ✅ `completed` | `architect` | — | `TASK-044`, `TASK-045`, `TASK-046` |
 
@@ -98,9 +98,8 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
-| [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (42)
+### ✅ Tareas Completadas (43)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -139,6 +138,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-036**](tasks/TASK-036-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-backend-y-ui-.md) | Implementar Undo seguro e historial corto vía Git Reflog (backend y UI) | `SPEC-009` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-037**](tasks/TASK-037-implementar-estad-sticas-heatmap-y-limpieza-de-ramas-ya-mergeadas.md) | Implementar Estadísticas (Heatmap) y limpieza de ramas ya mergeadas | `SPEC-009` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-038**](tasks/TASK-038-construir-command-palette-universal-k-para-ramas-temas-repos-y-acciones.md) | Construir Command Palette universal (⌘K) para ramas, temas, repos y acciones | `SPEC-009` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
+| [**TASK-039**](tasks/TASK-039-documentar-cierre-de-etapa-9-y-control-del-proyecto-undo-insights-y-k-.md) | Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K) | `SPEC-009` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-040**](tasks/TASK-040-implementar-gesti-n-de-remotes-gitignore-untrack-y-purga-de-historial-en-backend-e-ipc.md) | Implementar gestión de Remotes, .gitignore + Untrack y Purga de Historial en backend e IPC | `SPEC-010` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-041**](tasks/TASK-041-implementar-creaci-n-autom-tica-de-repo-remoto-v-a-api-github-gitlab-bitbucket-y-flujo-publish-repository.md) | Implementar creación automática de repo remoto vía API (GitHub/GitLab/Bitbucket) y flujo Publish Repository | `SPEC-010` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-042**](tasks/TASK-042-construir-publishrepomodal-url-manual-api-gestor-de-remotes-y-acciones-gitignore-purge-history-en-ui.md) | Construir PublishRepoModal (URL Manual / API), gestor de Remotes y acciones .gitignore + Purge History en UI | `SPEC-010` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
@@ -152,13 +152,14 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-045**](changes/CHANGE-045-documentar-cierre-de-etapa-9-productividad-pro-undo-reflog-insights-heatmap-y-k-y-cerrar-spec-009-task-039-.md): Documentar cierre de Etapa 9 (Productividad Pro: Undo Reflog, Insights/Heatmap y ⌘K) y cerrar SPEC-009 (TASK-039)
 - [**CHANGE-044**](changes/CHANGE-044-construir-command-palette-universal-k-ctrl-k-para-acciones-ramas-temas-perfiles-y-repositorios-recientes-task-038-.md): Construir Command Palette universal (⌘K / Ctrl+K) para acciones, ramas, temas, perfiles y repositorios recientes (TASK-038)
 - [**CHANGE-043**](changes/CHANGE-043-implementar-estad-sticas-del-repositorio-heatmap-svg-autores-archivos-frecuentes-y-limpieza-segura-de-ramas-fusionadas-task-037-.md): Implementar Estadísticas del Repositorio (Heatmap SVG, autores, archivos frecuentes) y limpieza segura de ramas fusionadas (TASK-037)
 - [**CHANGE-042**](changes/CHANGE-042-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-en-backend-e-interfaz-task-036-.md): Implementar Undo seguro e historial corto vía Git Reflog en backend e interfaz (TASK-036)
 - [**CHANGE-041**](changes/CHANGE-041-documentar-cierre-de-etapa-8-plantillas-pr-con-ia-local-y-cerrar-spec-008-task-035-.md): Documentar cierre de Etapa 8 (Plantillas PR con IA Local) y cerrar SPEC-008 (TASK-035)
-- [**CHANGE-040**](changes/CHANGE-040-construir-pullrequestmodal-con-ia-local-apertura-nativa-de-pr-en-navegador-y-editor-de-plantillas-pr-en-configuraci-n.md): Construir PullRequestModal con ✨ IA Local, apertura nativa de PR en navegador y editor de plantillas PR en Configuración
 
-### 📦 Historial Anterior (39 cambios)
+### 📦 Historial Anterior (40 cambios)
+- [**CHANGE-040**](changes/CHANGE-040-construir-pullrequestmodal-con-ia-local-apertura-nativa-de-pr-en-navegador-y-editor-de-plantillas-pr-en-configuraci-n.md): Construir PullRequestModal con ✨ IA Local, apertura nativa de PR en navegador y editor de plantillas PR en Configuración
 - [**CHANGE-039**](changes/CHANGE-039-mejorar-legibilidad-de-ai-commit-curaci-n-anti-slugs-prompt-few-shot-sanitizador-de-scopes-y-selector-r-pido-espa-ol-english-es-en-.md): Mejorar legibilidad de ✨ AI Commit: curación anti-slugs, prompt few-shot, sanitizador de scopes y selector rápido Español/English (ES/EN)
 - [**CHANGE-038**](changes/CHANGE-038-extender-sidecar-ia-local-con-generate-pr-draft-para-rellenar-plantillas-de-pull-request-y-exponer-tauri-ipc-task-033-.md): Extender Sidecar IA Local con generate_pr_draft para rellenar plantillas de Pull Request y exponer Tauri IPC (TASK-033)
 - [**CHANGE-037**](changes/CHANGE-037-corregir-resoluci-n-de-binarios-llama-server-cuando-la-ltima-release-de-llama-cpp-sigue-compilando-en-ci-task-024-.md): Corregir resolución de binarios llama-server cuando la última release de llama.cpp sigue compilando en CI (TASK-024)

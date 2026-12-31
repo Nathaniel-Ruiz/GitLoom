@@ -193,6 +193,8 @@
   },
   "active": "844b8b7fbfa5d46e",
   "lastOpenFiles": [
+    "gtiinterpreter-vault/changes/CHANGE-045-documentar-cierre-de-etapa-9-productividad-pro-undo-reflog-insights-heatmap-y-k-y-cerrar-spec-009-task-039-.md",
+    "gtiinterpreter-vault/docs/etapa-9-productividad-pro.md",
     "gtiinterpreter-vault/changes/CHANGE-044-construir-command-palette-universal-k-ctrl-k-para-acciones-ramas-temas-perfiles-y-repositorios-recientes-task-038-.md",
     "apps/desktop/dist/assets/index-1clHbvwS.js",
     "apps/desktop/dist/assets/tauri-vendor-siqipA5x.js",
@@ -227,8 +229,6 @@
     "gtiinterpreter-vault/tasks/TASK-044-implementar-processlogport-en-tiempo-real-git-api-ia-y-rescate-de-rama-protegida-en-backend-e-ipc.md",
     "gtiinterpreter-vault/specs/SPEC-011-etapa-11-consola-de-procesos-en-vivo-activity-log-y-rescate-de-rama-protegida-gh013-pr-requerido-.md",
     "gtiinterpreter-vault/changes/CHANGE-028-definir-cat-logo-ia-local-1-5b-0-5b-parser-puro-de-conflictos-puertos-aiassistantport-repofileport-y-slices-aislice-conflictsslice-task-023-.md",
-    "gtiinterpreter-vault/changes/CHANGE-027-documentar-cierre-de-etapa-10-publicaci-n-remota-e-higiene-gitignore-historial-y-cerrar-spec-010-task-043-.md",
-    "gtiinterpreter-vault/docs/etapa-10-publicacion-e-higiene.md",
     "apps/desktop/dist/assets/logo-DymmCXOb.png",
     "Sin título.canvas"
   ]

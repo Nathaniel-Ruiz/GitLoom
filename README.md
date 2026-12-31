@@ -14,7 +14,7 @@ Personal, lightweight Git desktop client built with **Tauri v2**, **Rust**, **Re
   - `GitCommandPort` → writes & remote operations via `git` CLI (`crates/infra-git/src/command_cli.rs`) so your SSH keys, credential helpers, GPG signing, and hooks work out of the box.
 - **Vertical Slices**:
   - Backend: `crates/application/src/slices/` (`repository`, `graph`, `diff`, `staging`, `branches`, `commits`, `stash`, `remotes`, `profiles`, `preferences`, `activity_log`, `ai`, `conflicts`, `pull_request`).
-  - Frontend: `apps/desktop/src/features/` (`sidebar`, `graph`, `staging`, `diff`, `profiles`, `settings`, `remotes`, `logs`, `branches`, `ai`, `conflicts`, `pr`).
+  - Frontend: `apps/desktop/src/features/` (`sidebar`, `graph`, `staging`, `diff`, `profiles`, `settings`, `remotes`, `logs`, `branches`, `ai`, `conflicts`, `pr`, `undo`, `insights`, `palette`).
 
 ## Workspace Layout
 
@@ -56,7 +56,7 @@ Tracked in [`gtiinterpreter-vault/README.md`](gtiinterpreter-vault/README.md):
 - [x] **Etapa 11 (`SPEC-011`)** — Consola de Procesos en Vivo (**`>_ Procesos`** con `⌘J`, streaming `process:log` sanitizado de Git/API/IA con `stdout`/`stderr` y duración) + **Rescate Quirúrgico en 1 Clic de Rama Protegida** (`GH013` / PR requerido) y protección local de rama principal. Ver [`etapa-11-consola-procesos-y-ramas-protegidas.md`](gtiinterpreter-vault/docs/etapa-11-consola-procesos-y-ramas-protegidas.md).
 - [x] **Etapa 6 (`SPEC-006`)** — IA Local On-Demand (Sidecar `llama-server` con auto-apagado tras 150s de inactividad, descarga interna en 1 clic `1.5B` Recomendado / `0.5B` Ultraligero, `✨ AI Commit` y resolución asistida de Merge Conflicts). Ver [`etapa-6-ia-local-sidecar.md`](gtiinterpreter-vault/docs/etapa-6-ia-local-sidecar.md).
 - [x] **Etapa 8 (`SPEC-008`)** — Plantillas de Pull Request (**Feature**, **Fix**, **Hotfix**, **Update/Refactor**, custom y autodetección `.github`/`.gitlab`) con comparación `base..head` vía `git2`, redacción asistida por IA Local (`ES | EN`) y apertura directa en navegador. Ver [`etapa-8-pr-templates-ia.md`](gtiinterpreter-vault/docs/etapa-8-pr-templates-ia.md).
-- [ ] **Etapa 9 (`SPEC-009`)** — Productividad Pro: **`↶ Undo` seguro vía Git Reflog**, **Command Palette (`⌘K`)** y **Estadísticas / Heatmap + Limpieza de ramas ya mergeadas**.
+- [x] **Etapa 9 (`SPEC-009`)** — Productividad Pro: **`↶ Undo` seguro vía Git Reflog**, **Command Palette (`⌘K` / `Ctrl+K`)** y **Estadísticas (Heatmap SVG, autores, archivos frecuentes) + Limpieza segura de ramas ya mergeadas (`git branch -d`)**. Ver [`etapa-9-productividad-pro.md`](gtiinterpreter-vault/docs/etapa-9-productividad-pro.md).
 - [ ] **Etapa 4 (`SPEC-004`)** — Empaquetado final y distribución multiplataforma (macOS `.app`/`.dmg`, Windows `.msi`/`.exe` y Linux `.AppImage`/`.deb`).
 
 ## V2 Ideas (Future Roadmap)

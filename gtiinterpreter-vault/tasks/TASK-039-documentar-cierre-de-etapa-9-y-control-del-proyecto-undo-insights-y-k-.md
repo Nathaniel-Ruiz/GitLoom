@@ -3,7 +3,7 @@ id: TASK-039
 title: 'Documentar cierre de Etapa 9 y control del proyecto (Undo, Insights y ⌘K)'
 specId: SPEC-009
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-038
