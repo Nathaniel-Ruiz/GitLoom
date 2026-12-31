@@ -2,21 +2,19 @@
 
 Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa como índice general, matriz de trazabilidad y tablero visual de progreso.
 
-> **Progreso:** `43 / 46 tareas` (93%) · **En curso:** `0` · **Pendientes:** `3` · **Specs:** `10 completadas · 1 aprobadas · 0 draft` · **Último cambio:** `CHANGE-045`
+> **Progreso:** `44 / 46 tareas` (96%) · **En curso:** `1` · **Pendientes:** `1` · **Specs:** `10 completadas · 1 aprobadas · 0 draft` · **Último cambio:** `CHANGE-046`
 
 ---
 
 ## 📌 1. Tablero Kanban de Tareas
 
-### 🚧 En Progreso (0)
-- *(Sin tareas en progreso)*
-
-### 📥 Pendiente / Backlog (3)
+### 🚧 En Progreso (1)
 - [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) — Compilar GitLoom.app/.dmg en macOS y documentar instalación local (`SPEC-004` · `🧠 qa`)
-- [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
+
+### 📥 Pendiente / Backlog (1)
 - [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) — Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom (`SPEC-004` · `🧠 documenter`)
 
-### ✅ Completadas (43)
+### ✅ Completadas (44)
 - [**TASK-001**](tasks/TASK-001-extender-motor-de-grafos-en-domain-con-hasincoming-y-tests.md) — Extender motor de grafos en domain con hasIncoming y tests (`SPEC-001` · `🧠 developer`)
 - [**TASK-002**](tasks/TASK-002-redise-ar-commitgraphview-estilo-gitkraken-refs-avatares-y-codos-90-.md) — Rediseñar CommitGraphView estilo GitKraken (refs, avatares y codos 90°) (`SPEC-001` · `🧠 developer`)
 - [**TASK-003**](tasks/TASK-003-agregar-virtual-scrolling-y-scroll-horizontal-al-grafo-de-commits.md) — Agregar virtual scrolling y scroll horizontal al grafo de commits (`SPEC-001` · `🧠 developer`)
@@ -28,6 +26,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 - [**TASK-009**](tasks/TASK-009-hacer-paneles-redimensionables-y-agregar-atajos-de-teclado-globales.md) — Hacer paneles redimensionables y agregar atajos de teclado globales (`SPEC-003` · `🧠 developer`)
 - [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) — Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en DiffViewer (`SPEC-003` · `🧠 developer`)
 - [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) — Configurar perfil release en Cargo.toml y optimizar asset del logo web (`SPEC-004` · `🧠 developer`)
+- [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) — Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release (`SPEC-004` · `🧠 developer`)
 - [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) — Documentar cierre de Etapa 1 y control del proyecto (Grafo) (`SPEC-001` · `🧠 documenter`)
 - [**TASK-015**](tasks/TASK-015-documentar-cierre-de-etapa-2-y-control-del-proyecto-operaciones-git-.md) — Documentar cierre de Etapa 2 y control del proyecto (Operaciones Git) (`SPEC-002` · `🧠 documenter`)
 - [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) — Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) (`SPEC-003` · `🧠 documenter`)
@@ -95,11 +94,10 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 📥 `pending` | `pnpm --dir apps/desktop tauri build` |
-| [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-012**](tasks/TASK-012-compilar-gitloom-app-dmg-en-macos-y-documentar-instalaci-n-local.md) | Compilar GitLoom.app/.dmg en macOS y documentar instalación local | `SPEC-004` | `qa` | 🚧 `running` | `pnpm --dir apps/desktop tauri build` |
 | [**TASK-017**](tasks/TASK-017-documentar-cierre-de-etapa-4-y-auditor-a-final-del-proyecto-gitloom.md) | Documentar cierre de Etapa 4 y auditoría final del proyecto GitLoom | `SPEC-004` | `documenter` | 📥 `pending` | `cargo test --offline && pnpm --dir apps/desktop build` |
 
-### ✅ Tareas Completadas (43)
+### ✅ Tareas Completadas (44)
 
 | Tarea | Título | Spec Base | Cerebro | Estado | Test Command |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -114,6 +112,7 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 | [**TASK-009**](tasks/TASK-009-hacer-paneles-redimensionables-y-agregar-atajos-de-teclado-globales.md) | Hacer paneles redimensionables y agregar atajos de teclado globales | `SPEC-003` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-010**](tasks/TASK-010-agregar-vista-side-by-side-y-resaltado-de-sintaxis-ligero-en-diffviewer.md) | Agregar Diff colapsable, vista Side-by-Side y resaltado de sintaxis en DiffViewer | `SPEC-003` | `developer` | ✅ `passed` | `pnpm --dir apps/desktop build` |
 | [**TASK-011**](tasks/TASK-011-configurar-perfil-release-en-cargo-toml-y-optimizar-asset-del-logo-web.md) | Configurar perfil release en Cargo.toml y optimizar asset del logo web | `SPEC-004` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
+| [**TASK-013**](tasks/TASK-013-endurecimiento-multiplataforma-windows-linux-y-github-actions-de-release.md) | Endurecimiento multiplataforma (Windows/Linux) y GitHub Actions de release | `SPEC-004` | `developer` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-014**](tasks/TASK-014-documentar-cierre-de-etapa-1-y-control-del-proyecto-grafo-.md) | Documentar cierre de Etapa 1 y control del proyecto (Grafo) | `SPEC-001` | `documenter` | ✅ `passed` | `cargo test --offline -p domain && pnpm --dir apps/desktop build` |
 | [**TASK-015**](tasks/TASK-015-documentar-cierre-de-etapa-2-y-control-del-proyecto-operaciones-git-.md) | Documentar cierre de Etapa 2 y control del proyecto (Operaciones Git) | `SPEC-002` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
 | [**TASK-016**](tasks/TASK-016-documentar-cierre-de-etapa-3-y-control-del-proyecto-watcher-y-ux-.md) | Documentar cierre de Etapa 3 y control del proyecto (Watcher y UX) | `SPEC-003` | `documenter` | ✅ `passed` | `cargo test --offline && pnpm --dir apps/desktop build` |
@@ -152,13 +151,14 @@ Bienvenido al espacio de trabajo central de **Anvil v2**. Este documento actúa 
 ## 📝 5. Historial de Cambios Auditados (`changes/`)
 
 ### 🆕 Cambios Recientes (5)
+- [**CHANGE-046**](changes/CHANGE-046-endurecimiento-multiplataforma-windows-create-no-window-atajos-din-micos-ctrl-y-github-actions-de-release-task-013-.md): Endurecimiento multiplataforma (Windows CREATE_NO_WINDOW, atajos dinámicos ⌘/Ctrl) y GitHub Actions de release (TASK-013)
 - [**CHANGE-045**](changes/CHANGE-045-documentar-cierre-de-etapa-9-productividad-pro-undo-reflog-insights-heatmap-y-k-y-cerrar-spec-009-task-039-.md): Documentar cierre de Etapa 9 (Productividad Pro: Undo Reflog, Insights/Heatmap y ⌘K) y cerrar SPEC-009 (TASK-039)
 - [**CHANGE-044**](changes/CHANGE-044-construir-command-palette-universal-k-ctrl-k-para-acciones-ramas-temas-perfiles-y-repositorios-recientes-task-038-.md): Construir Command Palette universal (⌘K / Ctrl+K) para acciones, ramas, temas, perfiles y repositorios recientes (TASK-038)
 - [**CHANGE-043**](changes/CHANGE-043-implementar-estad-sticas-del-repositorio-heatmap-svg-autores-archivos-frecuentes-y-limpieza-segura-de-ramas-fusionadas-task-037-.md): Implementar Estadísticas del Repositorio (Heatmap SVG, autores, archivos frecuentes) y limpieza segura de ramas fusionadas (TASK-037)
 - [**CHANGE-042**](changes/CHANGE-042-implementar-undo-seguro-e-historial-corto-v-a-git-reflog-en-backend-e-interfaz-task-036-.md): Implementar Undo seguro e historial corto vía Git Reflog en backend e interfaz (TASK-036)
-- [**CHANGE-041**](changes/CHANGE-041-documentar-cierre-de-etapa-8-plantillas-pr-con-ia-local-y-cerrar-spec-008-task-035-.md): Documentar cierre de Etapa 8 (Plantillas PR con IA Local) y cerrar SPEC-008 (TASK-035)
 
-### 📦 Historial Anterior (40 cambios)
+### 📦 Historial Anterior (41 cambios)
+- [**CHANGE-041**](changes/CHANGE-041-documentar-cierre-de-etapa-8-plantillas-pr-con-ia-local-y-cerrar-spec-008-task-035-.md): Documentar cierre de Etapa 8 (Plantillas PR con IA Local) y cerrar SPEC-008 (TASK-035)
 - [**CHANGE-040**](changes/CHANGE-040-construir-pullrequestmodal-con-ia-local-apertura-nativa-de-pr-en-navegador-y-editor-de-plantillas-pr-en-configuraci-n.md): Construir PullRequestModal con ✨ IA Local, apertura nativa de PR en navegador y editor de plantillas PR en Configuración
 - [**CHANGE-039**](changes/CHANGE-039-mejorar-legibilidad-de-ai-commit-curaci-n-anti-slugs-prompt-few-shot-sanitizador-de-scopes-y-selector-r-pido-espa-ol-english-es-en-.md): Mejorar legibilidad de ✨ AI Commit: curación anti-slugs, prompt few-shot, sanitizador de scopes y selector rápido Español/English (ES/EN)
 - [**CHANGE-038**](changes/CHANGE-038-extender-sidecar-ia-local-con-generate-pr-draft-para-rellenar-plantillas-de-pull-request-y-exponer-tauri-ipc-task-033-.md): Extender Sidecar IA Local con generate_pr_draft para rellenar plantillas de Pull Request y exponer Tauri IPC (TASK-033)

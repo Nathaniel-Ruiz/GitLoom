@@ -814,8 +814,10 @@ pub fn open_external_url(url: String) -> CmdResult<()> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         std::process::Command::new("rundll32")
             .args(["url.dll,FileProtocolHandler", trimmed])
+            .creation_flags(0x0800_0000)
             .spawn()
             .map_err(map_err)?;
     }

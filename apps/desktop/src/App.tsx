@@ -78,6 +78,7 @@ import { ReflogUndoModal } from "./features/undo/ReflogUndoModal";
 import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
+import { IS_MAC, formatShortcut } from "./shared/platform";
 import { THEME_OPTIONS, useTheme } from "./shared/theme";
 import {
   isProtectedBranchPushError,
@@ -1562,7 +1563,7 @@ export function App() {
           title: "Refresh Repository",
           subtitle: `Recargar estado de ${snapshot.summary.name}`,
           keywords: "refresh reload actualizar",
-          shortcut: "⌘R",
+          shortcut: formatShortcut("R"),
           icon: <RefreshCw className="h-3.5 w-3.5" />,
           disabled: busy,
           onSelect: () => void refreshRepo(),
@@ -1611,7 +1612,7 @@ export function App() {
           title: "Create New Branch...",
           subtitle: `Desde ${snapshot.summary.currentBranch ?? "HEAD"}`,
           keywords: "branch create nueva rama",
-          shortcut: "⌘B",
+          shortcut: formatShortcut("B"),
           icon: <GitBranchPlus className="h-3.5 w-3.5" />,
           disabled: busy,
           onSelect: () => openBranchModal(null),
@@ -1671,7 +1672,7 @@ export function App() {
             : "Abrir Consola de Procesos en Vivo",
           subtitle: "Ver comandos Git, API e IA Local en tiempo real",
           keywords: "logs console terminal procesos stdout stderr",
-          shortcut: "⌘J",
+          shortcut: formatShortcut("J"),
           icon: <Terminal className="h-3.5 w-3.5" />,
           onSelect: () => toggleLogDrawer(),
         }
@@ -1705,7 +1706,7 @@ export function App() {
         title: "Configuración: Apariencia & Temas",
         subtitle: "Alternar entre tema Oscuro, Gris y Claro",
         keywords: "settings preferences configuracion apariencia",
-        shortcut: "⌘,",
+        shortcut: formatShortcut(","),
         icon: <Settings className="h-3.5 w-3.5" />,
         onSelect: () => openSettings("appearance"),
       },
@@ -1889,17 +1890,22 @@ export function App() {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open Command Palette"
-                title="Command Palette (⌘K)"
+                title={`Command Palette (${formatShortcut("K")})`}
                 className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-0 px-2 py-1 text-[11px] font-medium text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
               >
-                <Command className="h-3 w-3" />
-                K
+                {IS_MAC ? (
+                  <>
+                    <Command className="h-3 w-3" />K
+                  </>
+                ) : (
+                  <span>Ctrl+K</span>
+                )}
               </button>
               <button
                 type="button"
                 onClick={() => openSettings("appearance")}
                 aria-label="Open Settings"
-                title="Settings (⌘,)"
+                title={`Settings (${formatShortcut(",")})`}
                 className="rounded-lg border border-border-subtle bg-surface-0 p-1.5 text-tx-muted transition-colors hover:bg-surface-hover hover:text-tx-primary"
               >
                 <Settings className="h-4 w-4" />
@@ -2294,7 +2300,7 @@ export function App() {
             type="button"
             disabled={busy}
             onClick={() => openBranchModal(null)}
-            title="Create new branch (⌘B)"
+            title={`Create new branch (${formatShortcut("B")})`}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <GitBranchPlus className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
@@ -2348,7 +2354,7 @@ export function App() {
             disabled={busy}
             onClick={() => void refreshRepo()}
             aria-label="Refresh repository"
-            title="Refresh (⌘R)"
+            title={`Refresh (${formatShortcut("R")})`}
             className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
@@ -2375,7 +2381,7 @@ export function App() {
                   }
                 }
               }}
-              placeholder="Filter commits... (⌘F)"
+              placeholder={`Filter commits... (${formatShortcut("F")})`}
               aria-label="Filter commits"
               className="w-full rounded-lg border border-border-subtle bg-surface-0 py-1.5 pr-2.5 pl-8 text-xs text-tx-primary placeholder:text-tx-dim focus:border-sky-500/60 focus:outline-none"
             />
@@ -2385,11 +2391,17 @@ export function App() {
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open Command Palette"
-            title="Command Palette universal (⌘K)"
+            title={`Command Palette universal (${formatShortcut("K")})`}
             className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-2 px-2 py-1.5 font-mono-code text-[11px] font-medium text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
           >
-            <Command className="h-3 w-3 text-[var(--accent-emerald-fg)]" />
-            <span>K</span>
+            {IS_MAC ? (
+              <>
+                <Command className="h-3 w-3 text-[var(--accent-emerald-fg)]" />
+                <span>K</span>
+              </>
+            ) : (
+              <span>Ctrl+K</span>
+            )}
           </button>
 
           <button
@@ -2419,7 +2431,7 @@ export function App() {
             aria-pressed={logDrawerOpen}
             onClick={toggleLogDrawer}
             aria-label="Toggle Process Logs"
-            title="Consola de Procesos en Vivo (⌘J)"
+            title={`Consola de Procesos en Vivo (${formatShortcut("J")})`}
             className={`relative flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
               logDrawerOpen
                 ? "border-[var(--accent-sky-border)] bg-[var(--accent-sky-bg)] text-[var(--accent-sky-fg)]"
@@ -2441,7 +2453,7 @@ export function App() {
             type="button"
             onClick={() => openSettings("appearance")}
             aria-label="Open Settings"
-            title="Settings (⌘,)"
+            title={`Settings (${formatShortcut(",")})`}
             className="rounded-lg border border-border-subtle bg-surface-2 p-1.5 text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary"
           >
             <Settings className="h-3.5 w-3.5" />
@@ -3314,7 +3326,7 @@ export function App() {
                       { kind: "separator" as const, id: "sep-theme-settings" },
                       {
                         id: "open-settings",
-                        label: "Open Settings (⌘,)...",
+                        label: `Open Settings (${formatShortcut(",")})...`,
                         icon: <Settings className="h-3.5 w-3.5 text-tx-muted" />,
                         onSelect: () => openSettings("appearance"),
                       },

@@ -113,6 +113,11 @@ impl GitCliCommandAdapter {
         let mut cmd = Command::new("git");
         cmd.current_dir(repo_path);
         cmd.env("GIT_TERMINAL_PROMPT", "0");
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
         cmd
     }
 

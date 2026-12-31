@@ -3,7 +3,7 @@ id: TASK-012
 title: Compilar GitLoom.app/.dmg en macOS y documentar instalación local
 specId: SPEC-004
 assignedBrain: qa
-status: pending
+status: running
 testCommand: pnpm --dir apps/desktop tauri build
 dependencies:
   - TASK-011
