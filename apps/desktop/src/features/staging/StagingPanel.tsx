@@ -1,6 +1,19 @@
-import { useState } from "react";
-import { CheckCircle2, Minus, Plus, RotateCcw, ShieldAlert } from "lucide-react";
-import type { FileChange, FileChangeStatus, WorkingTreeStatus } from "../../shared/types";
+import { useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Loader2,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import type {
+  AiOutputLanguage,
+  FileChange,
+  FileChangeStatus,
+  WorkingTreeStatus,
+} from "../../shared/types";
 
 function statusBadge(status: FileChangeStatus): { label: string; className: string } {
   switch (status) {
@@ -39,6 +52,10 @@ interface StagingPanelProps {
   selectedFile: { path: string; staged: boolean } | null;
   lastCommitMessage: string | null;
   busy: boolean;
+  aiGenerating?: boolean;
+  aiReady?: boolean;
+  aiLanguage?: AiOutputLanguage;
+  aiDraftMessage?: { seq: number; text: string } | null;
   onSelectFile: (file: FileChange) => void;
   onStage: (path: string) => void;
   onUnstage: (path: string) => void;
@@ -47,6 +64,8 @@ interface StagingPanelProps {
   onRequestDiscard: (file: FileChange) => void;
   onFileContextMenu?: (file: FileChange, x: number, y: number) => void;
   onOpenPurgeHistory?: () => void;
+  onRequestAiCommit?: () => void;
+  onToggleAiLanguage?: () => void;
   onCommit: (message: string, amend: boolean) => Promise<boolean>;
 }
 
@@ -55,6 +74,10 @@ export function StagingPanel({
   selectedFile,
   lastCommitMessage,
   busy,
+  aiGenerating = false,
+  aiReady = false,
+  aiLanguage = "spanish",
+  aiDraftMessage = null,
   onSelectFile,
   onStage,
   onUnstage,
@@ -63,15 +86,28 @@ export function StagingPanel({
   onRequestDiscard,
   onFileContextMenu,
   onOpenPurgeHistory,
+  onRequestAiCommit,
+  onToggleAiLanguage,
   onCommit,
 }: StagingPanelProps) {
   const [message, setMessage] = useState("");
   const [amend, setAmend] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastAppliedSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (aiDraftMessage && aiDraftMessage.seq !== lastAppliedSeqRef.current) {
+      lastAppliedSeqRef.current = aiDraftMessage.seq;
+      setMessage(aiDraftMessage.text);
+      textareaRef.current?.focus();
+    }
+  }, [aiDraftMessage]);
 
   const canCommit =
     (amend ? lastCommitMessage !== null : status.staged.length > 0) &&
     message.trim().length > 0 &&
-    !busy;
+    !busy &&
+    !aiGenerating;
 
   const handleToggleAmend = (checked: boolean) => {
     setAmend(checked);
@@ -215,25 +251,71 @@ export function StagingPanel({
         onSubmit={handleSubmit}
         className="shrink-0 border-t border-border-subtle bg-surface-1 p-3 space-y-2"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <label className="flex items-center gap-1.5 text-[11px] text-tx-secondary select-none">
             <input
               type="checkbox"
               name="amendCommit"
               checked={amend}
-              disabled={busy || lastCommitMessage === null}
+              disabled={busy || aiGenerating || lastCommitMessage === null}
               onChange={(e) => handleToggleAmend(e.target.checked)}
               className="rounded border-border-strong"
             />
             <span>Amend last commit</span>
           </label>
-          {amend && (
-            <span className="rounded bg-[var(--accent-amber-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-amber-fg)]">
-              Amending HEAD
-            </span>
-          )}
+
+          <div className="flex items-center gap-1.5">
+            {amend && (
+              <span className="rounded bg-[var(--accent-amber-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-amber-fg)]">
+                Amending HEAD
+              </span>
+            )}
+            {onRequestAiCommit && (
+              <div className="inline-flex items-center">
+                {onToggleAiLanguage && (
+                  <button
+                    type="button"
+                    disabled={busy || aiGenerating}
+                    onClick={onToggleAiLanguage}
+                    title={`Idioma actual de IA: ${
+                      aiLanguage === "spanish" ? "Español" : "English"
+                    } (clic para alternar)`}
+                    className="rounded-l-md border border-r-0 border-border-subtle bg-surface-2 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-tx-secondary transition-colors hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
+                  >
+                    {aiLanguage === "spanish" ? "ES" : "EN"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy || aiGenerating || (status.staged.length === 0 && aiReady)}
+                  onClick={onRequestAiCommit}
+                  title={
+                    !aiReady
+                      ? "Configurar y descargar IA Local en 1 clic (1.5B Recomendado / 0.5B Ultraligero)"
+                      : status.staged.length === 0
+                        ? "Haz stage de al menos un archivo para generar un Conventional Commit con IA Local"
+                        : `Generar Conventional Commit en ${
+                            aiLanguage === "spanish" ? "Español" : "English"
+                          } con IA 100% Local`
+                  }
+                  className={`inline-flex items-center gap-1 border border-[var(--accent-emerald-border)] bg-[var(--accent-emerald-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-emerald-fg)] transition-colors hover:opacity-90 disabled:opacity-40 ${
+                    onToggleAiLanguage ? "rounded-r-md" : "rounded-md"
+                  }`}
+                >
+                  {aiGenerating ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  <span>{aiGenerating ? "Generando..." : "AI Commit"}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
+
         <textarea
+          ref={textareaRef}
           name="commitMessage"
           value={message}
           onChange={(e) => setMessage(e.target.value)}

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/domain",
     "crates/application",
+    "crates/infra-ai",
     "crates/infra-git",
     "crates/infra-storage",
     "apps/desktop/src-tauri",
@@ -15,6 +16,7 @@ edition = "2024"
 [workspace.dependencies]
 domain = { path = "crates/domain" }
 application = { path = "crates/application" }
+infra-ai = { path = "crates/infra-ai" }
 infra-git = { path = "crates/infra-git" }
 infra-storage = { path = "crates/infra-storage" }
 

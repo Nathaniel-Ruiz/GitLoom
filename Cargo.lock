@@ -1088,6 +1088,7 @@ version = "0.1.0"
 dependencies = [
  "application",
  "domain",
+ "infra-ai",
  "infra-git",
  "infra-storage",
  "notify",
@@ -1478,6 +1479,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
 dependencies = [
  "cfb",
+]
+
+[[package]]
+name = "infra-ai"
+version = "0.1.0"
+dependencies = [
+ "application",
+ "domain",
+ "serde",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]

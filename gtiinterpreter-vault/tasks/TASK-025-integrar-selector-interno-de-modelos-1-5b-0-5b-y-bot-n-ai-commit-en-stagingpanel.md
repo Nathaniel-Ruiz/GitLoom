@@ -5,7 +5,7 @@ title: >-
   StagingPanel
 specId: SPEC-006
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-024

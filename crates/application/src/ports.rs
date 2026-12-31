@@ -1,10 +1,12 @@
 use std::path::Path;
 
 use domain::{
-    AiModelTier, AiRuntimeStatus, BranchInfo, CommandOutput, CommitSummary, ConflictBlock,
-    ConflictResolutionSuggestion, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    DomainResult, GitExecutionAuth, GitPreferences, GitProfile, MergeStrategy, PullStrategy,
-    RecentRepository, RemoteInfo, RepoSummary, ResetMode, StashEntry, WorkingTreeStatus,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, BranchInfo, CommandOutput,
+    CommitSummary, ConflictBlock, ConflictResolutionSuggestion, CreateRemoteRepoRequest,
+    CreatedRemoteRepo, DiffFile, DomainError, DomainResult, GeneratedPrDraft, GitExecutionAuth,
+    GitPreferences, GitProfile, MergeStrategy, PrTemplate, ProcessLogEntry, ProcessLogSource,
+    ProcessLogStatus, PullStrategy, RecentRepository, RemoteInfo, RepoSummary, ResetMode,
+    StashEntry, WorkingTreeStatus,
 };
 
 /// CQRS Read Port: fast, side-effect-free repository inspection (implemented via `git2`).
@@ -22,6 +24,22 @@ pub trait GitQueryPort: Send + Sync {
         file_path: &str,
         staged: bool,
     ) -> DomainResult<DiffFile>;
+    fn compare_branches(
+        &self,
+        _repo_path: &Path,
+        _base_ref: &str,
+        _head_ref: &str,
+    ) -> DomainResult<BranchComparison> {
+        Err(DomainError::GitRead(
+            "compare_branches is not implemented for this query adapter".into(),
+        ))
+    }
+    fn discover_repo_pr_templates(&self, _repo_path: &Path) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
+    }
+    fn remote_web_url(&self, _repo_path: &Path) -> DomainResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// CQRS Write Port: repository mutations & remote commands (implemented via `git` CLI
@@ -57,6 +75,16 @@ pub trait GitCommandPort: Send + Sync {
         start_point: Option<&str>,
     ) -> DomainResult<CommandOutput>;
     fn checkout_branch(&self, repo_path: &Path, branch_name: &str) -> DomainResult<CommandOutput>;
+    fn force_move_branch(
+        &self,
+        _repo_path: &Path,
+        _branch_name: &str,
+        _target_ref: &str,
+    ) -> DomainResult<CommandOutput> {
+        Err(DomainError::GitCommand(
+            "force_move_branch is not implemented for this adapter".into(),
+        ))
+    }
     fn merge_branch(
         &self,
         repo_path: &Path,
@@ -136,6 +164,24 @@ pub trait ConfigStorePort: Send + Sync {
     fn save_preferred_ai_tier(&self, tier: AiModelTier) -> DomainResult<AiModelTier> {
         Ok(tier)
     }
+    fn load_preferred_ai_language(&self) -> DomainResult<AiOutputLanguage> {
+        Ok(AiOutputLanguage::default())
+    }
+    fn save_preferred_ai_language(
+        &self,
+        language: AiOutputLanguage,
+    ) -> DomainResult<AiOutputLanguage> {
+        Ok(language)
+    }
+    fn list_custom_pr_templates(&self) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
+    }
+    fn save_custom_pr_template(&self, template: PrTemplate) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![template])
+    }
+    fn delete_custom_pr_template(&self, _template_id: &str) -> DomainResult<Vec<PrTemplate>> {
+        Ok(vec![])
+    }
 }
 
 /// Secure OS-native credential vault port (e.g. macOS Keychain, Windows Credential Manager, Linux Secret Service).
@@ -170,6 +216,9 @@ pub trait RepoFilePort: Send + Sync {
 pub trait AiAssistantPort: Send + Sync {
     fn status(&self) -> DomainResult<AiRuntimeStatus>;
     fn set_preferred_tier(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
+    fn set_preferred_language(&self, _language: AiOutputLanguage) -> DomainResult<AiRuntimeStatus> {
+        self.status()
+    }
     fn download_model(&self, tier: AiModelTier) -> DomainResult<AiRuntimeStatus>;
     fn stop_engine(&self) -> DomainResult<AiRuntimeStatus>;
     fn generate_commit_message(
@@ -182,4 +231,35 @@ pub trait AiAssistantPort: Send + Sync {
         file_path: &str,
         block: &ConflictBlock,
     ) -> DomainResult<ConflictResolutionSuggestion>;
+    fn generate_pr_draft(
+        &self,
+        _template: &PrTemplate,
+        _comparison: &BranchComparison,
+    ) -> DomainResult<GeneratedPrDraft> {
+        Err(DomainError::AiError(
+            "generate_pr_draft is not implemented for this AI adapter".into(),
+        ))
+    }
+}
+
+/// Outbound observability port for streaming and querying live Git, API, and Local AI process logs.
+pub trait ProcessLogPort: Send + Sync {
+    fn record_start(
+        &self,
+        source: ProcessLogSource,
+        title: &str,
+        command: &str,
+        repo_path: Option<&Path>,
+    ) -> u64;
+    fn record_finish(
+        &self,
+        entry_id: u64,
+        status: ProcessLogStatus,
+        duration_ms: u64,
+        exit_code: Option<i32>,
+        stdout: String,
+        stderr: String,
+    );
+    fn list_entries(&self, repo_path: Option<&Path>) -> Vec<ProcessLogEntry>;
+    fn clear_entries(&self);
 }

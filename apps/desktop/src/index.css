@@ -221,3 +221,110 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Native switch control focus contrast & disclosure summary marker cleanup */
+input[type="checkbox"][switch] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+input[type="checkbox"][switch]:focus-visible {
+  outline: 2px solid var(--accent-sky-fg);
+  outline-offset: 3px;
+}
+
+.log-entry-details > summary {
+  list-style: none;
+}
+
+.log-entry-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-entry-details[open] > summary .log-chevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .log-entry-details > summary .log-chevron {
+    transition: rotate 0.16s ease-out;
+  }
+}
+
+/* Native accessible <progress> styling for internal AI downloads */
+progress.ai-progress-bar {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  container-type: inline-size;
+  --progress-bar-radius: 9999px;
+  --progress-bar-track: var(--surface-0);
+  --progress-bar-fill: var(--accent);
+  --progress-bar-indeterminate-size: 32%;
+  --progress-bar-indeterminate-animation-duration: 1.4s;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--progress-bar-radius);
+  background: var(--progress-bar-track);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.ai-progress-bar {
+    --progress-bar-indeterminate-animation-duration: 8s;
+  }
+}
+
+progress.ai-progress-bar:indeterminate {
+  --progress-bar-animation: progress-bar-indeterminate
+    var(--progress-bar-indeterminate-animation-duration) infinite linear;
+}
+
+progress.ai-progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.ai-progress-bar::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s ease-out;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress.ai-progress-bar::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s ease-out;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+@keyframes progress-bar-indeterminate {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+/* Container-query size-aware layout for Merge Conflict Inspector pane */
+.conflict-pane-container {
+  container-type: inline-size;
+}
+
+.conflict-sides-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+@container (min-width: 520px) {
+  .conflict-sides-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

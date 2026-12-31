@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 application.workspace = true
 domain.workspace = true
+infra-ai.workspace = true
 infra-git.workspace = true
 infra-storage.workspace = true
 notify = "8"

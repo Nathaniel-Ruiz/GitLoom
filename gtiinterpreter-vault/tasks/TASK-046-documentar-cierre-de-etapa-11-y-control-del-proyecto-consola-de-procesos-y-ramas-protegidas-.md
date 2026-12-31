@@ -5,7 +5,7 @@ title: >-
   Ramas Protegidas)
 specId: SPEC-011
 assignedBrain: documenter
-status: pending
+status: passed
 testCommand: cargo test --offline && pnpm --dir apps/desktop build
 dependencies:
   - TASK-044

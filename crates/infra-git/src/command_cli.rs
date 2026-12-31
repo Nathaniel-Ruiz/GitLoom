@@ -3,12 +3,12 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use application::{AuthResolverPort, GitCommandPort};
+use application::{AuthResolverPort, GitCommandPort, ProcessLogPort};
 use domain::{
-    CommandOutput, DomainError, DomainResult, GitExecutionAuth, MergeStrategy, PullStrategy,
-    ResetMode,
+    CommandOutput, DomainError, DomainResult, GitExecutionAuth, MergeStrategy, ProcessLogSource,
+    ProcessLogStatus, PullStrategy, ResetMode,
 };
 
 /// RAII guard for an ephemeral `GIT_ASKPASS` helper script.
@@ -71,12 +71,14 @@ impl Drop for EphemeralAskPass {
 #[derive(Default)]
 pub struct GitCliCommandAdapter {
     auth_resolver: Option<Arc<dyn AuthResolverPort>>,
+    logger: Option<Arc<dyn ProcessLogPort>>,
 }
 
 impl std::fmt::Debug for GitCliCommandAdapter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("GitCliCommandAdapter")
             .field("has_auth_resolver", &self.auth_resolver.is_some())
+            .field("has_logger", &self.logger.is_some())
             .finish()
     }
 }
@@ -85,13 +87,20 @@ impl GitCliCommandAdapter {
     pub fn new() -> Self {
         Self {
             auth_resolver: None,
+            logger: None,
         }
     }
 
     pub fn with_auth_resolver(resolver: Arc<dyn AuthResolverPort>) -> Self {
         Self {
             auth_resolver: Some(resolver),
+            logger: None,
         }
+    }
+
+    pub fn with_process_logger(mut self, logger: Arc<dyn ProcessLogPort>) -> Self {
+        self.logger = Some(logger);
+        self
     }
 
     fn resolve_repo_auth(&self, repo_path: &Path) -> Option<GitExecutionAuth> {
@@ -107,26 +116,114 @@ impl GitCliCommandAdapter {
         cmd
     }
 
-    fn collect_output(mut cmd: Command) -> DomainResult<CommandOutput> {
-        let output = cmd
-            .output()
-            .map_err(|e| DomainError::GitCommand(format!("Failed to execute git: {e}")))?;
+    fn is_internal_probe(args: &[&str]) -> bool {
+        matches!(
+            args,
+            ["show-ref", "--verify", "--quiet", ..]
+                | ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]
+                | ["remote", "get-url", ..]
+                | ["remote"]
+                | ["status", "--porcelain"]
+                | ["for-each-ref", ..]
+        )
+    }
 
-        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    fn format_git_display(args: &[&str]) -> (String, String) {
+        let sub = args.first().copied().unwrap_or("command");
+        let title = format!("git {sub}");
+        let formatted_args: Vec<String> = args
+            .iter()
+            .map(|a| {
+                if a.is_empty() || a.contains(char::is_whitespace) {
+                    format!("\"{}\"", a.replace('"', "\\\""))
+                } else {
+                    (*a).to_string()
+                }
+            })
+            .collect();
+        let command = format!("git {}", formatted_args.join(" "));
+        (title, command)
+    }
 
-        if output.status.success() {
-            Ok(CommandOutput { stdout, stderr })
+    fn collect_output_logged(
+        &self,
+        repo_path: &Path,
+        mut cmd: Command,
+        args_for_log: &[&str],
+    ) -> DomainResult<CommandOutput> {
+        let should_log = !Self::is_internal_probe(args_for_log);
+        let log_id = if should_log {
+            self.logger.as_ref().map(|logger| {
+                let (title, command_str) = Self::format_git_display(args_for_log);
+                logger.record_start(
+                    ProcessLogSource::Git,
+                    &title,
+                    &command_str,
+                    Some(repo_path),
+                )
+            })
         } else {
-            let detail = if !stderr.is_empty() { stderr } else { stdout };
-            Err(DomainError::GitCommand(detail))
+            None
+        };
+
+        let started = Instant::now();
+        let output_res = cmd.output();
+        let duration_ms = started.elapsed().as_millis() as u64;
+
+        match output_res {
+            Ok(output) => {
+                let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                let exit_code = output.status.code();
+
+                if output.status.success() {
+                    if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                        logger.record_finish(
+                            id,
+                            ProcessLogStatus::Success,
+                            duration_ms,
+                            exit_code,
+                            stdout.clone(),
+                            stderr.clone(),
+                        );
+                    }
+                    Ok(CommandOutput { stdout, stderr })
+                } else {
+                    if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                        logger.record_finish(
+                            id,
+                            ProcessLogStatus::Error,
+                            duration_ms,
+                            exit_code,
+                            stdout.clone(),
+                            stderr.clone(),
+                        );
+                    }
+                    let detail = if !stderr.is_empty() { stderr } else { stdout };
+                    Err(DomainError::GitCommand(detail))
+                }
+            }
+            Err(err) => {
+                let msg = format!("Failed to execute git: {err}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        duration_ms,
+                        None,
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                Err(DomainError::GitCommand(msg))
+            }
         }
     }
 
     fn run_git(&self, repo_path: &Path, args: &[&str]) -> DomainResult<CommandOutput> {
         let mut cmd = Self::base_command(repo_path);
         cmd.args(args);
-        Self::collect_output(cmd)
+        self.collect_output_logged(repo_path, cmd, args)
     }
 
     fn run_git_with_identity(
@@ -142,7 +239,7 @@ impl GitCliCommandAdapter {
                 .arg(format!("user.email={}", auth.git_email));
         }
         cmd.args(args);
-        Self::collect_output(cmd)
+        self.collect_output_logged(repo_path, cmd, args)
     }
 
     fn run_git_remote(&self, repo_path: &Path, args: &[&str]) -> DomainResult<CommandOutput> {
@@ -172,7 +269,7 @@ impl GitCliCommandAdapter {
         }
 
         cmd.args(args);
-        Self::collect_output(cmd)
+        self.collect_output_logged(repo_path, cmd, args)
     }
 
     fn run_git_with_stdin(
@@ -181,34 +278,108 @@ impl GitCliCommandAdapter {
         args: &[&str],
         stdin_data: &str,
     ) -> DomainResult<CommandOutput> {
-        let mut child = Self::base_command(repo_path)
+        let log_id = self.logger.as_ref().map(|logger| {
+            let (title, command_str) = Self::format_git_display(args);
+            logger.record_start(
+                ProcessLogSource::Git,
+                &title,
+                &command_str,
+                Some(repo_path),
+            )
+        });
+        let started = Instant::now();
+
+        let mut child = match Self::base_command(repo_path)
             .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| DomainError::GitCommand(format!("Failed to spawn git: {e}")))?;
+        {
+            Ok(c) => c,
+            Err(e) => {
+                let msg = format!("Failed to spawn git: {e}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        started.elapsed().as_millis() as u64,
+                        None,
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                return Err(DomainError::GitCommand(msg));
+            }
+        };
 
         if let Some(mut stdin) = child.stdin.take() {
             let mut payload = stdin_data.to_string();
             if !payload.ends_with('\n') {
                 payload.push('\n');
             }
-            stdin
-                .write_all(payload.as_bytes())
-                .map_err(|e| DomainError::GitCommand(format!("Failed to write patch to git: {e}")))?;
+            if let Err(e) = stdin.write_all(payload.as_bytes()) {
+                let msg = format!("Failed to write patch to git: {e}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        started.elapsed().as_millis() as u64,
+                        None,
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                return Err(DomainError::GitCommand(msg));
+            }
         }
 
-        let output = child
-            .wait_with_output()
-            .map_err(|e| DomainError::GitCommand(format!("Failed waiting on git: {e}")))?;
+        let output = match child.wait_with_output() {
+            Ok(o) => o,
+            Err(e) => {
+                let msg = format!("Failed waiting on git: {e}");
+                if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                    logger.record_finish(
+                        id,
+                        ProcessLogStatus::Error,
+                        started.elapsed().as_millis() as u64,
+                        None,
+                        String::new(),
+                        msg.clone(),
+                    );
+                }
+                return Err(DomainError::GitCommand(msg));
+            }
+        };
 
+        let duration_ms = started.elapsed().as_millis() as u64;
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let exit_code = output.status.code();
 
         if output.status.success() {
+            if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                logger.record_finish(
+                    id,
+                    ProcessLogStatus::Success,
+                    duration_ms,
+                    exit_code,
+                    stdout.clone(),
+                    stderr.clone(),
+                );
+            }
             Ok(CommandOutput { stdout, stderr })
         } else {
+            if let (Some(logger), Some(id)) = (&self.logger, log_id) {
+                logger.record_finish(
+                    id,
+                    ProcessLogStatus::Error,
+                    duration_ms,
+                    exit_code,
+                    stdout.clone(),
+                    stderr.clone(),
+                );
+            }
             let detail = if !stderr.is_empty() { stderr } else { stdout };
             Err(DomainError::GitCommand(detail))
         }
@@ -393,23 +564,25 @@ impl GitCommandPort for GitCliCommandAdapter {
             false
         };
 
+        let filter_args = [
+            "filter-branch",
+            "--force",
+            "--index-filter",
+            "git rm -rf --cached --ignore-unmatch -- \"$GITLOOM_PURGE_PATH\"",
+            "--prune-empty",
+            "--tag-name-filter",
+            "cat",
+            "--",
+            "--branches",
+            "--tags",
+        ];
         let mut filter_cmd = Self::base_command(repo_path);
         filter_cmd
             .env("FILTER_BRANCH_SQUELCH_WARNING", "1")
             .env("GITLOOM_PURGE_PATH", file_path)
-            .args([
-                "filter-branch",
-                "--force",
-                "--index-filter",
-                "git rm -rf --cached --ignore-unmatch -- \"$GITLOOM_PURGE_PATH\"",
-                "--prune-empty",
-                "--tag-name-filter",
-                "cat",
-                "--",
-                "--branches",
-                "--tags",
-            ]);
-        let filter_res = Self::collect_output(filter_cmd);
+            .args(filter_args);
+        let filter_res =
+            self.collect_output_logged(repo_path, filter_cmd, &["filter-branch", "--force", file_path]);
 
         // Clean up backup refs under refs/original/* so `git log --all` no longer references the secret.
         if let Ok(orig_refs) = self.run_git(
@@ -502,6 +675,15 @@ impl GitCommandPort for GitCliCommandAdapter {
         }
 
         self.run_git(repo_path, &["switch", branch_name])
+    }
+
+    fn force_move_branch(
+        &self,
+        repo_path: &Path,
+        branch_name: &str,
+        target_ref: &str,
+    ) -> DomainResult<CommandOutput> {
+        self.run_git(repo_path, &["branch", "-f", branch_name, target_ref])
     }
 
     fn merge_branch(

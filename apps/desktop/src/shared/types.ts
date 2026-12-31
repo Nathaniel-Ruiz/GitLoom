@@ -187,4 +187,170 @@ export interface GitPreferences {
   autoPruneOnFetch: boolean;
   autoSetUpstreamOnPush: boolean;
   autoStash: boolean;
+  protectMainBranch: boolean;
+}
+
+export type ProcessLogSource = "git" | "hostingApi" | "localAi";
+
+export type ProcessLogStatus = "running" | "success" | "error";
+
+export interface ProcessLogEntry {
+  id: number;
+  timestampMs: number;
+  source: ProcessLogSource;
+  title: string;
+  command: string;
+  repoPath: string | null;
+  status: ProcessLogStatus;
+  durationMs: number | null;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+export interface ProtectedBranchRescueResult {
+  newBranch: string;
+  protectedBranch: string;
+  resetToRef: string | null;
+  pushed: boolean;
+}
+
+export function isProtectedBranchPushError(raw: string): boolean {
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("push cannot contain secrets") ||
+    lower.includes("secret-scanning/unblock-secret")
+  ) {
+    return false;
+  }
+  return (
+    lower.includes("changes must be made through a pull request") ||
+    lower.includes("protected branch hook declined") ||
+    lower.includes("not allowed to push code to protected branches") ||
+    lower.includes("pushing to a protected branch") ||
+    (lower.includes("gh013") && lower.includes("repository rule violations"))
+  );
+}
+
+// ── Local AI On-Demand Sidecar & Merge Conflicts (SPEC-006) ─────────────────
+
+export type AiModelTier = "light" | "ultralight";
+
+export type AiOutputLanguage = "spanish" | "english";
+
+export interface AiModelSpec {
+  tier: AiModelTier;
+  label: string;
+  modelFilename: string;
+  downloadUrl: string;
+  approxDiskMb: number;
+  approxRamMb: number;
+  recommended: boolean;
+  description: string;
+}
+
+export type AiRuntimeState =
+  | "notInstalled"
+  | "downloading"
+  | "sleeping"
+  | "running";
+
+export interface AiRuntimeStatus {
+  preferredTier: AiModelTier;
+  preferredLanguage: AiOutputLanguage;
+  state: AiRuntimeState;
+  sidecarInstalled: boolean;
+  installedTiers: AiModelTier[];
+  activeTier: AiModelTier | null;
+  endpoint: string | null;
+  idleTimeoutSecs: number;
+  catalog: AiModelSpec[];
+}
+
+export type AiDownloadStage = "sidecar" | "model" | "complete";
+
+export interface AiDownloadProgress {
+  tier: AiModelTier;
+  stage: AiDownloadStage;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  percent: number;
+  message: string;
+}
+
+export interface ConflictBlock {
+  index: number;
+  id: string;
+  startLine: number;
+  endLine: number;
+  oursLabel: string;
+  theirsLabel: string;
+  baseContent: string | null;
+  oursContent: string;
+  theirsContent: string;
+  contextBefore: string;
+  contextAfter: string;
+}
+
+export interface FileConflictsReport {
+  filePath: string;
+  blocks: ConflictBlock[];
+  totalLines: number;
+}
+
+export type ConflictResolutionChoice =
+  | { kind: "ours" }
+  | { kind: "theirs" }
+  | { kind: "both" }
+  | { kind: "custom"; value: string };
+
+export interface ConflictResolutionResult {
+  filePath: string;
+  remainingConflicts: number;
+  staged: boolean;
+}
+
+export interface ConflictResolutionSuggestion {
+  resolvedContent: string;
+  explanation: string;
+}
+
+// ── Pull Request Templates & Local AI Composer (SPEC-008) ───────────────────
+
+export type PrChangeKind = "feature" | "fix" | "hotfix" | "update" | "custom";
+
+export type PrTemplateSource = "builtin" | "repository" | "user";
+
+export interface PrTemplate {
+  id: string;
+  name: string;
+  kind: PrChangeKind;
+  source: PrTemplateSource;
+  bodyMarkdown: string;
+  isBuiltin: boolean;
+}
+
+export interface PrChangedFile {
+  path: string;
+  oldPath: string | null;
+  status: FileChangeStatus;
+  additions: number;
+  deletions: number;
+}
+
+export interface BranchComparison {
+  baseRef: string;
+  headRef: string;
+  mergeBaseOid: string | null;
+  commits: CommitSummary[];
+  files: PrChangedFile[];
+  totalAdditions: number;
+  totalDeletions: number;
+  diffExcerpt: string;
+  compareWebUrl: string | null;
+}
+
+export interface GeneratedPrDraft {
+  title: string;
+  bodyMarkdown: string;
 }

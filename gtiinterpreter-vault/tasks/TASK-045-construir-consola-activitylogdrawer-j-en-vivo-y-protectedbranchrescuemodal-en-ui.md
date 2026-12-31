@@ -5,7 +5,7 @@ title: >-
   en UI
 specId: SPEC-011
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-044

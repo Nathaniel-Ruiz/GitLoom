@@ -25,12 +25,25 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  Terminal,
   UserCog,
   X,
 } from "lucide-react";
 import logoUrl from "./assets/logo.png";
+import { AI_TIER_STORAGE_KEY } from "./features/ai/AiModelManagerSection";
+import { AiSetupModal } from "./features/ai/AiSetupModal";
+import {
+  ProtectedBranchRescueModal,
+  suggestBranchNameFromMessage,
+} from "./features/branches/ProtectedBranchRescueModal";
+import { ConflictResolverView } from "./features/conflicts/ConflictResolverView";
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
+import { ActivityLogDrawer } from "./features/logs/ActivityLogDrawer";
+import {
+  PullRequestModal,
+  type PullRequestDraftTrigger,
+} from "./features/pr/PullRequestModal";
 import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
 import {
   PublishRepoModal,
@@ -47,16 +60,26 @@ import { ContextMenu, type ContextMenuEntry } from "./shared/ContextMenu";
 import { PaneResizer } from "./shared/PaneResizer";
 import { gitApi } from "./shared/ipc";
 import { THEME_OPTIONS, useTheme } from "./shared/theme";
-import type {
-  BranchInfo,
-  CommitSummary,
-  DiffFile,
-  FileChange,
-  GitPreferences,
-  GitProfile,
-  RecentRepository,
-  RepoSnapshot,
-  StashEntry,
+import {
+  isProtectedBranchPushError,
+  type AiDownloadProgress,
+  type AiModelTier,
+  type AiOutputLanguage,
+  type AiRuntimeStatus,
+  type BranchInfo,
+  type CommitSummary,
+  type ConflictResolutionChoice,
+  type ConflictResolutionSuggestion,
+  type DiffFile,
+  type FileChange,
+  type FileConflictsReport,
+  type GitPreferences,
+  type GitProfile,
+  type PrTemplate,
+  type ProcessLogEntry,
+  type RecentRepository,
+  type RepoSnapshot,
+  type StashEntry,
 } from "./shared/types";
 
 const DEFAULT_GIT_PREFERENCES: GitPreferences = {
@@ -66,6 +89,7 @@ const DEFAULT_GIT_PREFERENCES: GitPreferences = {
   autoPruneOnFetch: true,
   autoSetUpstreamOnPush: true,
   autoStash: true,
+  protectMainBranch: false,
 };
 
 function extractExtensionPattern(filePath: string): string | null {
@@ -183,6 +207,82 @@ export function App() {
     useState<PublishModalTab>("connect");
   const [purgeModalOpen, setPurgeModalOpen] = useState(false);
   const [purgeInitialPath, setPurgeInitialPath] = useState("");
+  const [processLogs, setProcessLogs] = useState<ProcessLogEntry[]>([]);
+  const [logDrawerOpen, setLogDrawerOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("gitloom.logDrawerOpen") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [unseenLogErrors, setUnseenLogErrors] = useState(0);
+  const logDrawerOpenRef = useRef(logDrawerOpen);
+  logDrawerOpenRef.current = logDrawerOpen;
+
+  const [rescueTarget, setRescueTarget] = useState<{
+    protectedBranch: string;
+    errorDetail: string;
+    suggestedBranchName: string;
+  } | null>(null);
+
+  const protectMainCommitDialogRef = useRef<HTMLDialogElement>(null);
+  const protectMainCommitTitleId = useId();
+  const [pendingMainCommit, setPendingMainCommit] = useState<{
+    branchName: string;
+    message: string;
+    suggestedBranch: string;
+  } | null>(null);
+  const pendingMainCommitResolverRef = useRef<((committed: boolean) => void) | null>(
+    null
+  );
+
+  // Local AI On-Demand Sidecar state (SPEC-006)
+  const [aiStatus, setAiStatus] = useState<AiRuntimeStatus | null>(null);
+  const [aiDownloadProgress, setAiDownloadProgress] =
+    useState<AiDownloadProgress | null>(null);
+  const [aiDownloading, setAiDownloading] = useState(false);
+  const [aiGeneratingCommit, setAiGeneratingCommit] = useState(false);
+  const [aiSetupModalOpen, setAiSetupModalOpen] = useState(false);
+  const [pendingAiCommitAfterSetup, setPendingAiCommitAfterSetup] =
+    useState(false);
+  const [aiDraftMessage, setAiDraftMessage] = useState<{
+    seq: number;
+    text: string;
+  } | null>(null);
+
+  // Merge Conflict Resolver state (SPEC-006)
+  const [conflictReport, setConflictReport] =
+    useState<FileConflictsReport | null>(null);
+  const [conflictLoading, setConflictLoading] = useState(false);
+  const [conflictViewMode, setConflictViewMode] = useState<"resolver" | "diff">(
+    "resolver"
+  );
+  const [suggestingConflictBlock, setSuggestingConflictBlock] = useState<
+    number | null
+  >(null);
+  const [pendingAiConflictAfterSetup, setPendingAiConflictAfterSetup] =
+    useState<{ filePath: string; blockIndex: number } | null>(null);
+  const [aiConflictSuggestionEvent, setAiConflictSuggestionEvent] = useState<{
+    seq: number;
+    filePath: string;
+    blockIndex: number;
+    suggestion: ConflictResolutionSuggestion;
+  } | null>(null);
+
+  // Pull Request Composer & Local AI Template Assistant state (SPEC-008)
+  const [prModalOpen, setPrModalOpen] = useState(false);
+  const [prInitialHeadBranch, setPrInitialHeadBranch] = useState<string | null>(
+    null
+  );
+  const [prTemplatesRefreshToken, setPrTemplatesRefreshToken] = useState(0);
+  const [aiGeneratingPr, setAiGeneratingPr] = useState(false);
+  const [aiPrDraftEvent, setAiPrDraftEvent] =
+    useState<PullRequestDraftTrigger | null>(null);
+  const [pendingAiPrAfterSetup, setPendingAiPrAfterSetup] = useState<{
+    baseRef: string;
+    headRef: string;
+    template: PrTemplate;
+  } | null>(null);
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
     | { kind: "branch"; branch: BranchInfo; x: number; y: number }
@@ -227,6 +327,21 @@ export function App() {
     }
   }, []);
 
+  const loadAiStatus = useCallback(async () => {
+    try {
+      const st = await gitApi.aiGetStatus();
+      setAiStatus(st);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, st.preferredTier);
+      } catch {
+        // Ignore storage quota errors
+      }
+      return st;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const openSettings = useCallback((tab: SettingsTabId = "appearance") => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -267,13 +382,125 @@ export function App() {
     }
   }, [inspectorWidth]);
 
+  const toggleLogDrawer = useCallback(() => {
+    setLogDrawerOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setUnseenLogErrors(0);
+      }
+      try {
+        window.localStorage.setItem("gitloom.logDrawerOpen", String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const openLogDrawer = useCallback(() => {
+    setLogDrawerOpen(true);
+    setUnseenLogErrors(0);
+    try {
+      window.localStorage.setItem("gitloom.logDrawerOpen", "true");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   useEffect(() => {
     void loadRecent();
     void loadProfiles();
     void loadPreferences();
-  }, [loadRecent, loadProfiles, loadPreferences]);
+    void loadAiStatus();
+  }, [loadRecent, loadProfiles, loadPreferences, loadAiStatus]);
+
+  // Subscribe to real-time `ai:download-progress` events
+  useEffect(() => {
+    let disposed = false;
+    let unlistenFn: (() => void) | null = null;
+
+    void gitApi
+      .onAiDownloadProgress((progress) => {
+        if (!disposed) {
+          setAiDownloadProgress(progress);
+        }
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+
+    return () => {
+      disposed = true;
+      unlistenFn?.();
+    };
+  }, []);
 
   const activeRepoPath = snapshot?.summary.path ?? null;
+
+  // Load process log history for active repo and subscribe to live `process:log` events
+  useEffect(() => {
+    let disposed = false;
+    let unlistenFn: (() => void) | null = null;
+
+    void gitApi
+      .listProcessLogs(activeRepoPath)
+      .then((entries) => {
+        if (!disposed) {
+          setProcessLogs(entries);
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri preview
+      });
+
+    void gitApi
+      .onProcessLog((incoming) => {
+        if (disposed) return;
+        if (
+          activeRepoPath &&
+          incoming.repoPath &&
+          incoming.repoPath !== activeRepoPath
+        ) {
+          return;
+        }
+
+        setProcessLogs((prev) => {
+          const existingIdx = prev.findIndex((e) => e.id === incoming.id);
+          if (existingIdx >= 0) {
+            const copy = [...prev];
+            copy[existingIdx] = incoming;
+            return copy;
+          }
+          return [incoming, ...prev].slice(0, 300);
+        });
+
+        if (incoming.status === "error" && !logDrawerOpenRef.current) {
+          setUnseenLogErrors((c) => c + 1);
+        }
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch(() => {
+        // Ignore outside Tauri runtime
+      });
+
+    return () => {
+      disposed = true;
+      unlistenFn?.();
+    };
+  }, [activeRepoPath]);
 
   useEffect(() => {
     if (!activeRepoPath) return;
@@ -295,16 +522,27 @@ export function App() {
             const pool = currentFile.staged
               ? nextSnap.status.staged
               : nextSnap.status.unstaged;
-            if (pool.some((f) => f.path === currentFile.path)) {
+            const matched = pool.find((f) => f.path === currentFile.path);
+            if (matched) {
               const updatedDiff = await gitApi.getWorkingFileDiff(
                 activeRepoPath,
                 currentFile.path,
                 currentFile.staged
               );
               if (!disposed) setDiffFiles([updatedDiff]);
+              if (matched.status === "conflicted" && !currentFile.staged) {
+                const updatedConflicts = await gitApi.getFileConflicts(
+                  activeRepoPath,
+                  currentFile.path
+                );
+                if (!disposed) setConflictReport(updatedConflicts);
+              } else if (!disposed) {
+                setConflictReport(null);
+              }
             } else {
               setSelectedFile(null);
               setDiffFiles([]);
+              setConflictReport(null);
             }
           }
         } catch {
@@ -344,6 +582,7 @@ export function App() {
         setSelectedOid(firstOid);
         setSelectedFile(null);
         setDiffFiles([]);
+        setConflictReport(null);
         const [assignedProfile] = await Promise.all([
           gitApi.getRepoProfile(snap.summary.path).catch(() => null),
           loadRecent(),
@@ -466,6 +705,7 @@ export function App() {
     setWorkingTreeSelected(false);
     setSelectedOid(oid);
     setSelectedFile(null);
+    setConflictReport(null);
     setDiffLoading(true);
     try {
       const files = await gitApi.getCommitDiff(snapshot.summary.path, oid);
@@ -480,18 +720,36 @@ export function App() {
   const handleSelectWorkingFile = async (file: FileChange) => {
     if (!snapshot) return;
     setSelectedFile({ path: file.path, staged: file.staged });
+    const isConflicted = file.status === "conflicted" && !file.staged;
+
+    if (isConflicted) {
+      setConflictViewMode("resolver");
+      setConflictLoading(true);
+    } else {
+      setConflictReport(null);
+    }
+
     setDiffLoading(true);
     try {
-      const diff = await gitApi.getWorkingFileDiff(
-        snapshot.summary.path,
-        file.path,
-        file.staged
-      );
+      const [diff, conflicts] = await Promise.all([
+        gitApi.getWorkingFileDiff(
+          snapshot.summary.path,
+          file.path,
+          file.staged
+        ),
+        isConflicted
+          ? gitApi.getFileConflicts(snapshot.summary.path, file.path)
+          : Promise.resolve(null),
+      ]);
       setDiffFiles([diff]);
+      if (isConflicted) {
+        setConflictReport(conflicts);
+      }
     } catch (err) {
       showError(err);
     } finally {
       setDiffLoading(false);
+      setConflictLoading(false);
     }
   };
 
@@ -518,7 +776,7 @@ export function App() {
     branchDialogRef.current?.showModal();
   }, []);
 
-  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
+  // Global desktop keyboard shortcuts: ⌘/Ctrl+, (settings), ⌘/Ctrl+J (process logs), ⌘/Ctrl+R (refresh), ⌘/Ctrl+F (filter), ⌘/Ctrl+B (new branch)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
@@ -530,9 +788,15 @@ export function App() {
         return;
       }
 
+      const key = e.key.toLowerCase();
+      if (key === "j") {
+        e.preventDefault();
+        toggleLogDrawer();
+        return;
+      }
+
       if (!snapshot) return;
 
-      const key = e.key.toLowerCase();
       if (key === "r") {
         e.preventDefault();
         if (!busyRef.current) {
@@ -552,7 +816,7 @@ export function App() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [snapshot, refreshRepo, openBranchModal, openSettings]);
+  }, [snapshot, refreshRepo, openBranchModal, openSettings, toggleLogDrawer]);
 
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -704,6 +968,451 @@ export function App() {
       `Dropped stash@{${target.index}}`
     );
   };
+
+  const handleClearProcessLogs = async () => {
+    try {
+      await gitApi.clearProcessLogs();
+    } catch {
+      // Ignore outside Tauri runtime
+    }
+    setProcessLogs([]);
+    setUnseenLogErrors(0);
+  };
+
+  const handlePushWithRescue = async () => {
+    if (!snapshot) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.push(snapshot.summary.path);
+      showOk("Pushed commits");
+      await refreshRepo();
+    } catch (err) {
+      const msg = String(err);
+      const currentBranch = snapshot.summary.currentBranch;
+      if (currentBranch && isProtectedBranchPushError(msg)) {
+        const latestSummary =
+          snapshot.graph.rows.find(
+            (r) => r.commit.oid === snapshot.summary.headOid
+          )?.commit.messageSummary ??
+          snapshot.graph.rows[0]?.commit.messageSummary ??
+          "";
+        setRescueTarget({
+          protectedBranch: currentBranch,
+          errorDetail: msg,
+          suggestedBranchName: suggestBranchNameFromMessage(latestSummary),
+        });
+      } else {
+        showError(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmProtectedRescue = async (
+    newBranchName: string,
+    pushImmediately: boolean
+  ) => {
+    if (!snapshot || !rescueTarget) return;
+    const protectedBranch = rescueTarget.protectedBranch;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await gitApi.rescueProtectedBranchPush(
+        snapshot.summary.path,
+        protectedBranch,
+        newBranchName,
+        pushImmediately
+      );
+      setRescueTarget(null);
+      await refreshRepo();
+      showOk(
+        res.pushed
+          ? `Commits movidos a "${res.newBranch}", "${res.protectedBranch}" restaurada${
+              res.resetToRef ? ` a ${res.resetToRef}` : ""
+            } y rama subida al remoto`
+          : `Commits movidos a "${res.newBranch}" y "${res.protectedBranch}" restaurada`
+      );
+    } catch (err) {
+      showError(err);
+      await refreshRepo();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isMainBranchName = (branchName: string | null): boolean => {
+    if (!branchName) return false;
+    const normalized = branchName.trim().toLowerCase();
+    const configured = gitPreferences.defaultBranchName.trim().toLowerCase();
+    return (
+      normalized === "main" ||
+      normalized === "master" ||
+      (Boolean(configured) && normalized === configured)
+    );
+  };
+
+  const handleCommitRequest = async (
+    msg: string,
+    amend: boolean
+  ): Promise<boolean> => {
+    if (!snapshot) return false;
+
+    if (
+      !amend &&
+      gitPreferences.protectMainBranch &&
+      isMainBranchName(snapshot.summary.currentBranch)
+    ) {
+      return new Promise<boolean>((resolve) => {
+        pendingMainCommitResolverRef.current = resolve;
+        setPendingMainCommit({
+          branchName: snapshot.summary.currentBranch ?? "main",
+          message: msg,
+          suggestedBranch: suggestBranchNameFromMessage(msg),
+        });
+        protectMainCommitDialogRef.current?.showModal();
+      });
+    }
+
+    return runMutation(
+      () =>
+        amend
+          ? gitApi.createCommitAmend(snapshot.summary.path, msg)
+          : gitApi.createCommit(snapshot.summary.path, msg),
+      amend ? "Amended last commit" : "Commit created"
+    );
+  };
+
+  const finishPendingMainCommit = (committed: boolean) => {
+    protectMainCommitDialogRef.current?.close();
+    const resolver = pendingMainCommitResolverRef.current;
+    pendingMainCommitResolverRef.current = null;
+    setPendingMainCommit(null);
+    resolver?.(committed);
+  };
+
+  const handleBranchAndCommitFromProtectedMain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot || !pendingMainCommit) return;
+    const targetBranch = pendingMainCommit.suggestedBranch.trim();
+    if (!targetBranch) return;
+    const msg = pendingMainCommit.message;
+
+    setBusy(true);
+    setNotice(null);
+    try {
+      await gitApi.createBranch(snapshot.summary.path, targetBranch, true, null);
+      await gitApi.createCommit(snapshot.summary.path, msg);
+      await refreshRepo();
+      showOk(`Created branch "${targetBranch}" and committed changes`);
+      finishPendingMainCommit(true);
+    } catch (err) {
+      showError(err);
+      await refreshRepo();
+      finishPendingMainCommit(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForceCommitOnProtectedMain = async () => {
+    if (!snapshot || !pendingMainCommit) return;
+    const msg = pendingMainCommit.message;
+    const branch = pendingMainCommit.branchName;
+    const ok = await runMutation(
+      () => gitApi.createCommit(snapshot.summary.path, msg),
+      `Commit created directly on ${branch}`
+    );
+    finishPendingMainCommit(ok);
+  };
+
+  const runningProcessCount = processLogs.filter(
+    (e) => e.status === "running"
+  ).length;
+
+  const isAiPreferredReady = Boolean(
+    aiStatus &&
+      aiStatus.sidecarInstalled &&
+      aiStatus.installedTiers.includes(aiStatus.preferredTier)
+  );
+
+  const handleSelectAiTier = async (tier: AiModelTier) => {
+    try {
+      const next = await gitApi.aiSetTier(tier);
+      setAiStatus(next);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, tier);
+      } catch {
+        // Ignore storage errors
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleSelectAiLanguage = async (language: AiOutputLanguage) => {
+    try {
+      const next = await gitApi.aiSetLanguage(language);
+      setAiStatus(next);
+      showOk(
+        language === "spanish"
+          ? "Idioma de IA Local cambiado a Español (ES)"
+          : "Local AI output language set to English (EN)"
+      );
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleDownloadAiTier = async (tier: AiModelTier) => {
+    setAiDownloading(true);
+    setAiDownloadProgress(null);
+    setNotice(null);
+    try {
+      const next = await gitApi.aiDownloadSetup(tier);
+      setAiStatus(next);
+      try {
+        window.localStorage.setItem(AI_TIER_STORAGE_KEY, next.preferredTier);
+      } catch {
+        // Ignore storage errors
+      }
+      showOk(
+        tier === "light"
+          ? "IA Local 1.5B (Recomendado) instalada y lista bajo demanda"
+          : "IA Local 0.5B Ultraligera instalada y lista bajo demanda"
+      );
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiDownloading(false);
+    }
+  };
+
+  const handleStopAiEngine = async () => {
+    try {
+      const next = await gitApi.aiStopEngine();
+      setAiStatus(next);
+      showOk("Motor de IA Local puesto en reposo (RAM liberada)");
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const runAiCommitGeneration = async () => {
+    if (!snapshot) return;
+    if (snapshot.status.staged.length === 0) {
+      showError("Stage at least one file before generating an AI commit message.");
+      return;
+    }
+
+    setAiGeneratingCommit(true);
+    setNotice(null);
+    try {
+      const generated = await gitApi.aiGenerateCommitMessage(
+        snapshot.summary.path
+      );
+      setAiDraftMessage((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        text: generated,
+      }));
+      await loadAiStatus();
+      showOk("Mensaje Conventional Commit generado con IA Local");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiGeneratingCommit(false);
+    }
+  };
+
+  const handleRequestAiCommit = async () => {
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(
+        Boolean(snapshot && snapshot.status.staged.length > 0)
+      );
+      setPendingAiConflictAfterSetup(null);
+      setPendingAiPrAfterSetup(null);
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiCommitGeneration();
+  };
+
+  const runAiPrDraftGeneration = async (
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) => {
+    if (!snapshot) return;
+    setAiGeneratingPr(true);
+    setNotice(null);
+    try {
+      const draft = await gitApi.aiGeneratePrDraft(
+        snapshot.summary.path,
+        baseRef,
+        headRef,
+        template
+      );
+      setAiPrDraftEvent((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        draft,
+      }));
+      await loadAiStatus();
+      showOk("Borrador de Pull Request generado con IA Local");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiGeneratingPr(false);
+    }
+  };
+
+  const handleRequestAiPrDraft = async (
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) => {
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(false);
+      setPendingAiConflictAfterSetup(null);
+      setPendingAiPrAfterSetup({ baseRef, headRef, template });
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiPrDraftGeneration(baseRef, headRef, template);
+  };
+
+  const handleResolveConflictBlock = async (
+    blockIndex: number,
+    choice: ConflictResolutionChoice
+  ) => {
+    if (!snapshot || !conflictReport) return;
+    const filePath = conflictReport.filePath;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await gitApi.resolveConflictBlock(
+        snapshot.summary.path,
+        filePath,
+        blockIndex,
+        choice,
+        false
+      );
+      const [updatedReport, updatedDiff, nextSnap] = await Promise.all([
+        gitApi.getFileConflicts(snapshot.summary.path, filePath),
+        gitApi
+          .getWorkingFileDiff(snapshot.summary.path, filePath, false)
+          .catch(() => null),
+        gitApi.getSnapshot(snapshot.summary.path),
+      ]);
+      setConflictReport(updatedReport);
+      if (updatedDiff) setDiffFiles([updatedDiff]);
+      setSnapshot(nextSnap);
+      showOk(
+        res.remainingConflicts === 0
+          ? `Todos los bloques en "${filePath}" fueron resueltos — pulsa Mark Resolved & Stage`
+          : `Bloque resuelto (${res.remainingConflicts} ${
+              res.remainingConflicts === 1 ? "pendiente" : "pendientes"
+            })`
+      );
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runAiConflictSuggestion = async (
+    filePath: string,
+    blockIndex: number
+  ) => {
+    if (!snapshot) return;
+    setSuggestingConflictBlock(blockIndex);
+    setNotice(null);
+    try {
+      const suggestion = await gitApi.aiSuggestConflictResolution(
+        snapshot.summary.path,
+        filePath,
+        blockIndex
+      );
+      setAiConflictSuggestionEvent((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        filePath,
+        blockIndex,
+        suggestion,
+      }));
+      await loadAiStatus();
+      showOk(`Sugerencia de fusión generada para el bloque #${blockIndex + 1}`);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSuggestingConflictBlock(null);
+    }
+  };
+
+  const handleRequestAiConflictSuggestion = async (blockIndex: number) => {
+    if (!conflictReport) return;
+    const targetPath = conflictReport.filePath;
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(false);
+      setPendingAiPrAfterSetup(null);
+      setPendingAiConflictAfterSetup({ filePath: targetPath, blockIndex });
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiConflictSuggestion(targetPath, blockIndex);
+  };
+
+  const handleMarkConflictResolvedAndStage = async () => {
+    if (!snapshot || !conflictReport) return;
+    const targetPath = conflictReport.filePath;
+    const ok = await runMutation(
+      () => gitApi.stageFile(snapshot.summary.path, targetPath),
+      `Marked "${targetPath}" as resolved and staged`
+    );
+    if (ok) {
+      setConflictReport(null);
+      setSelectedFile(null);
+      setDiffFiles([]);
+    }
+  };
+
+  const selectedWorkingFileEntry =
+    snapshot && selectedFile
+      ? (selectedFile.staged
+          ? snapshot.status.staged
+          : snapshot.status.unstaged
+        ).find((f) => f.path === selectedFile.path) ?? null
+      : null;
+  const isSelectedFileConflicted =
+    Boolean(
+      selectedWorkingFileEntry &&
+        selectedWorkingFileEntry.status === "conflicted" &&
+        !selectedFile?.staged
+    ) || conflictReport !== null;
 
   const pendingCount = snapshot
     ? snapshot.status.staged.length + snapshot.status.unstaged.length
@@ -1022,10 +1731,20 @@ export function App() {
           activeRepoPath={null}
           activeRepoName={null}
           activeRepoProfile={null}
+          aiStatus={aiStatus}
+          aiDownloadProgress={aiDownloadProgress}
+          aiDownloading={aiDownloading}
+          onSelectAiTier={handleSelectAiTier}
+          onSelectAiLanguage={handleSelectAiLanguage}
+          onDownloadAiTier={handleDownloadAiTier}
+          onStopAiEngine={handleStopAiEngine}
           busy={busy}
           onClose={() => setSettingsOpen(false)}
           onProfilesChanged={(nextProfiles) => setProfiles(nextProfiles)}
           onAssignRepoProfile={async () => {}}
+          onPrTemplatesChanged={() =>
+            setPrTemplatesRefreshToken((n) => n + 1)
+          }
           onNotify={(kind, text) => setNotice({ kind, text })}
         />
       </main>
@@ -1165,12 +1884,7 @@ export function App() {
                 ? "No remote configured — click Publish first"
                 : "Push commits to remote"
             }
-            onClick={() =>
-              void runMutation(
-                () => gitApi.push(snapshot.summary.path),
-                "Pushed commits"
-              )
-            }
+            onClick={() => void handlePushWithRescue()}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
           >
             <ArrowUpFromLine className="h-3.5 w-3.5" />
@@ -1201,6 +1915,19 @@ export function App() {
           >
             <Archive className="h-3.5 w-3.5 text-[var(--accent-amber-fg)]" />
             Stash
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setPrInitialHeadBranch(null);
+              setPrModalOpen(true);
+            }}
+            title="Preparar Pull Request con plantillas e IA Local"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+          >
+            <GitPullRequestArrow className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
+            PR
           </button>
           <button
             type="button"
@@ -1260,6 +1987,29 @@ export function App() {
             <span className="hidden text-[11px] font-medium xl:inline">
               {THEME_OPTIONS.find((o) => o.id === theme)?.label}
             </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={logDrawerOpen}
+            onClick={toggleLogDrawer}
+            aria-label="Toggle Process Logs"
+            title="Consola de Procesos en Vivo (⌘J)"
+            className={`relative flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
+              logDrawerOpen
+                ? "border-[var(--accent-sky-border)] bg-[var(--accent-sky-bg)] text-[var(--accent-sky-fg)]"
+                : "border-border-subtle bg-surface-2 text-tx-secondary hover:bg-surface-hover hover:text-tx-primary"
+            }`}
+          >
+            <Terminal
+              className={`h-3.5 w-3.5 ${
+                runningProcessCount > 0 ? "animate-pulse text-[var(--accent-sky-fg)]" : ""
+              }`}
+            />
+            <span className="hidden text-[11px] font-medium xl:inline">Logs</span>
+            {unseenLogErrors > 0 && !logDrawerOpen && (
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+            )}
           </button>
 
           <button
@@ -1356,6 +2106,10 @@ export function App() {
                   selectedFile={selectedFile}
                   lastCommitMessage={headCommitFullMessage}
                   busy={busy}
+                  aiGenerating={aiGeneratingCommit}
+                  aiReady={isAiPreferredReady}
+                  aiLanguage={aiStatus?.preferredLanguage ?? "spanish"}
+                  aiDraftMessage={aiDraftMessage}
                   onSelectFile={(f) => void handleSelectWorkingFile(f)}
                   onStage={(p) =>
                     void runMutation(() => gitApi.stageFile(snapshot.summary.path, p))
@@ -1374,37 +2128,74 @@ export function App() {
                     setCtxMenu({ kind: "file", file, x, y })
                   }
                   onOpenPurgeHistory={() => openPurgeModal("")}
-                  onCommit={(msg, amend) =>
-                    runMutation(
-                      () =>
-                        amend
-                          ? gitApi.createCommitAmend(snapshot.summary.path, msg)
-                          : gitApi.createCommit(snapshot.summary.path, msg),
-                      amend ? "Amended last commit" : "Commit created"
+                  onRequestAiCommit={() => void handleRequestAiCommit()}
+                  onToggleAiLanguage={() =>
+                    void handleSelectAiLanguage(
+                      (aiStatus?.preferredLanguage ?? "spanish") === "spanish"
+                        ? "english"
+                        : "spanish"
                     )
                   }
+                  onCommit={(msg, amend) => handleCommitRequest(msg, amend)}
                 />
               </div>
               <div className="min-h-0 flex-1">
-                <DiffViewer
-                  title={
-                    selectedFile
-                      ? `${selectedFile.path} (${selectedFile.staged ? "staged" : "unstaged"})`
-                      : "File Diff"
-                  }
-                  files={diffFiles}
-                  loading={diffLoading}
-                  hunkAction={
-                    selectedFile
-                      ? {
-                          mode: selectedFile.staged ? "unstage" : "stage",
-                          busy,
-                          onTrigger: (patch) =>
-                            void handleHunkMutation(patch, selectedFile.staged),
+                {isSelectedFileConflicted && conflictViewMode === "resolver" ? (
+                  <ConflictResolverView
+                    report={conflictReport}
+                    loading={conflictLoading}
+                    busy={busy}
+                    suggestingBlockIndex={suggestingConflictBlock}
+                    aiSuggestionEvent={aiConflictSuggestionEvent}
+                    onResolveBlock={handleResolveConflictBlock}
+                    onRequestAiSuggestion={(idx) =>
+                      void handleRequestAiConflictSuggestion(idx)
+                    }
+                    onMarkResolvedAndStage={handleMarkConflictResolvedAndStage}
+                    onViewRawDiff={() => setConflictViewMode("diff")}
+                  />
+                ) : (
+                  <div className="flex h-full min-h-0 flex-col">
+                    {isSelectedFileConflicted && (
+                      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] px-3 py-1.5 text-[11px] text-[var(--accent-amber-fg)]">
+                        <span className="truncate font-medium">
+                          Archivo con conflictos de merge detectado
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setConflictViewMode("resolver")}
+                          className="shrink-0 rounded-md border border-[var(--accent-amber-border)] bg-surface-0 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-amber-fg)] hover:opacity-90"
+                        >
+                          Abrir Asistente de Conflictos
+                        </button>
+                      </div>
+                    )}
+                    <div className="min-h-0 flex-1">
+                      <DiffViewer
+                        title={
+                          selectedFile
+                            ? `${selectedFile.path} (${selectedFile.staged ? "staged" : "unstaged"})`
+                            : "File Diff"
                         }
-                      : undefined
-                  }
-                />
+                        files={diffFiles}
+                        loading={diffLoading}
+                        hunkAction={
+                          selectedFile && !isSelectedFileConflicted
+                            ? {
+                                mode: selectedFile.staged ? "unstage" : "stage",
+                                busy,
+                                onTrigger: (patch) =>
+                                  void handleHunkMutation(
+                                    patch,
+                                    selectedFile.staged
+                                  ),
+                              }
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -1417,17 +2208,39 @@ export function App() {
         </aside>
       </div>
 
+      {/* Bottom Collapsible Live Process / Activity Log Console (⌘J) */}
+      <ActivityLogDrawer
+        open={logDrawerOpen}
+        entries={processLogs}
+        unseenErrorCount={unseenLogErrors}
+        onToggleOpen={toggleLogDrawer}
+        onClear={() => void handleClearProcessLogs()}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
+      />
+
       {/* Status Notice */}
       {notice && (
         <div
           role="status"
-          className={`fixed right-4 bottom-4 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
+          className={`fixed right-4 bottom-10 z-20 flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-xs shadow-xl ${
             notice.kind === "error"
               ? "border-[var(--accent-rose-border)] bg-[var(--notice-err-bg)] text-[var(--notice-err-fg)]"
               : "border-[var(--accent-emerald-border)] bg-[var(--notice-ok-bg)] text-[var(--notice-ok-fg)]"
           }`}
         >
           <span className="truncate">{notice.text}</span>
+          {notice.kind === "error" && !logDrawerOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                openLogDrawer();
+                setNotice(null);
+              }}
+              className="shrink-0 rounded border border-[var(--accent-rose-border)] px-1.5 py-0.5 text-[10px] font-semibold hover:opacity-90"
+            >
+              Ver Logs
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setNotice(null)}
@@ -1869,6 +2682,18 @@ export function App() {
                         `Rebased ${snapshot.summary.currentBranch} onto "${ctxMenu.branch.name}"`
                       ),
                   },
+                  {
+                    id: "prepare-pr",
+                    label: `Prepare Pull Request from "${ctxMenu.branch.name}"...`,
+                    icon: (
+                      <GitPullRequestArrow className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+                    ),
+                    disabled: busy,
+                    onSelect: () => {
+                      setPrInitialHeadBranch(ctxMenu.branch.name);
+                      setPrModalOpen(true);
+                    },
+                  },
                   { kind: "separator", id: "sep-branch-copy" },
                   {
                     id: "copy-branch",
@@ -2057,6 +2882,13 @@ export function App() {
         activeRepoPath={snapshot.summary.path}
         activeRepoName={snapshot.summary.name}
         activeRepoProfile={activeProfile}
+        aiStatus={aiStatus}
+        aiDownloadProgress={aiDownloadProgress}
+        aiDownloading={aiDownloading}
+        onSelectAiTier={handleSelectAiTier}
+        onSelectAiLanguage={handleSelectAiLanguage}
+        onDownloadAiTier={handleDownloadAiTier}
+        onStopAiEngine={handleStopAiEngine}
         busy={busy}
         onClose={() => setSettingsOpen(false)}
         onProfilesChanged={(nextProfiles, nextActiveProfile) => {
@@ -2064,7 +2896,84 @@ export function App() {
           setActiveProfile(nextActiveProfile);
         }}
         onAssignRepoProfile={handleAssignRepoProfile}
+        onPrTemplatesChanged={() => setPrTemplatesRefreshToken((n) => n + 1)}
         onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <PullRequestModal
+        open={prModalOpen}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        currentBranch={snapshot.summary.currentBranch}
+        initialHeadBranch={prInitialHeadBranch}
+        defaultBranchName={gitPreferences.defaultBranchName}
+        branches={snapshot.branches}
+        templatesRefreshToken={prTemplatesRefreshToken}
+        aiReady={isAiPreferredReady}
+        aiGenerating={aiGeneratingPr}
+        aiLanguage={aiStatus?.preferredLanguage ?? "spanish"}
+        aiGeneratedEvent={aiPrDraftEvent}
+        onClose={() => setPrModalOpen(false)}
+        onRequestAiDraft={handleRequestAiPrDraft}
+        onToggleAiLanguage={() =>
+          void handleSelectAiLanguage(
+            (aiStatus?.preferredLanguage ?? "spanish") === "spanish"
+              ? "english"
+              : "spanish"
+          )
+        }
+        onOpenTemplatesSettings={() => openSettings("prTemplates")}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
+        onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <AiSetupModal
+        open={aiSetupModalOpen}
+        status={aiStatus}
+        downloadProgress={aiDownloadProgress}
+        downloading={aiDownloading}
+        continueLabel={
+          pendingAiCommitAfterSetup && snapshot.status.staged.length > 0
+            ? "Generar mensaje de commit ahora"
+            : pendingAiConflictAfterSetup
+              ? "Sugerir fusión con IA ahora"
+              : pendingAiPrAfterSetup
+                ? "Redactar Pull Request con IA ahora"
+                : undefined
+        }
+        onClose={() => {
+          setAiSetupModalOpen(false);
+          setPendingAiCommitAfterSetup(false);
+          setPendingAiConflictAfterSetup(null);
+          setPendingAiPrAfterSetup(null);
+        }}
+        onSelectTier={handleSelectAiTier}
+        onSelectLanguage={handleSelectAiLanguage}
+        onDownloadTier={handleDownloadAiTier}
+        onStopEngine={handleStopAiEngine}
+        onContinueReady={() => {
+          const pendingConflict = pendingAiConflictAfterSetup;
+          const pendingPr = pendingAiPrAfterSetup;
+          const shouldCommit = pendingAiCommitAfterSetup;
+          setAiSetupModalOpen(false);
+          setPendingAiCommitAfterSetup(false);
+          setPendingAiConflictAfterSetup(null);
+          setPendingAiPrAfterSetup(null);
+          if (pendingPr) {
+            void runAiPrDraftGeneration(
+              pendingPr.baseRef,
+              pendingPr.headRef,
+              pendingPr.template
+            );
+          } else if (pendingConflict) {
+            void runAiConflictSuggestion(
+              pendingConflict.filePath,
+              pendingConflict.blockIndex
+            );
+          } else if (shouldCommit) {
+            void runAiCommitGeneration();
+          }
+        }}
       />
 
       <PublishRepoModal
@@ -2110,6 +3019,130 @@ export function App() {
           )
         }
       />
+
+      <ProtectedBranchRescueModal
+        open={Boolean(rescueTarget)}
+        protectedBranch={rescueTarget?.protectedBranch ?? "master"}
+        errorDetail={rescueTarget?.errorDetail ?? ""}
+        suggestedBranchName={
+          rescueTarget?.suggestedBranchName ?? "feat/rescued-changes"
+        }
+        busy={busy}
+        onClose={() => setRescueTarget(null)}
+        onConfirmRescue={handleConfirmProtectedRescue}
+      />
+
+      {/* Native <dialog>: Preventive Main Branch Commit Guard */}
+      <dialog
+        ref={protectMainCommitDialogRef}
+        aria-labelledby={protectMainCommitTitleId}
+        onClose={() => {
+          if (pendingMainCommitResolverRef.current) {
+            const resolver = pendingMainCommitResolverRef.current;
+            pendingMainCommitResolverRef.current = null;
+            setPendingMainCommit(null);
+            resolver(false);
+          }
+        }}
+        className="w-full max-w-md overflow-hidden"
+      >
+        <form
+          onSubmit={handleBranchAndCommitFromProtectedMain}
+          className="flex flex-col bg-surface-1"
+        >
+          <header className="flex items-start justify-between gap-3 border-b border-border-subtle bg-surface-2 px-5 py-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-amber-border)] bg-[var(--accent-amber-bg)] text-[var(--accent-amber-fg)]">
+                <ShieldAlert className="h-4 w-4" />
+              </span>
+              <div>
+                <h1
+                  id={protectMainCommitTitleId}
+                  className="text-sm font-semibold text-tx-primary"
+                >
+                  Protección local de rama principal ({pendingMainCommit?.branchName})
+                </h1>
+                <p className="text-[11px] text-tx-muted">
+                  Crea una rama nueva para trabajar por Pull Request o confirma el commit directo
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => finishPendingMainCommit(false)}
+              aria-label="Cerrar aviso de protección de rama"
+              className="rounded-lg p-1.5 text-tx-muted hover:bg-surface-hover hover:text-tx-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </header>
+
+          <div className="space-y-3.5 p-5 text-xs">
+            <p className="text-tx-secondary">
+              Estás en{" "}
+              <code className="font-mono-code font-semibold text-[var(--accent-amber-fg)]">
+                {pendingMainCommit?.branchName}
+              </code>
+              . Si tu repositorio exige Pull Request, puedes crear una rama y commitear tus cambios staged ahí en un solo paso:
+            </p>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="protect-main-new-branch"
+                className="block text-xs font-medium text-tx-secondary"
+              >
+                Nueva rama de trabajo
+              </label>
+              <input
+                id="protect-main-new-branch"
+                type="text"
+                autoFocus
+                required
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={pendingMainCommit?.suggestedBranch ?? ""}
+                onChange={(e) =>
+                  setPendingMainCommit((prev) =>
+                    prev ? { ...prev, suggestedBranch: e.target.value } : null
+                  )
+                }
+                placeholder="feat/my-change"
+                className="w-full rounded-lg border border-border-subtle bg-surface-0 px-3 py-1.5 font-mono-code text-xs text-tx-primary placeholder:text-tx-dim focus:border-emerald-500/60 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-2 px-5 py-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleForceCommitOnProtectedMain()}
+              className="rounded-lg border border-border-subtle px-2.5 py-1.5 text-[11px] text-tx-muted hover:bg-surface-hover hover:text-tx-primary disabled:opacity-40"
+            >
+              Commit directo en {pendingMainCommit?.branchName}
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => finishPendingMainCommit(false)}
+                className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={busy || !pendingMainCommit?.suggestedBranch.trim()}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                <GitBranchPlus className="h-3.5 w-3.5" />
+                Crear rama y Commit
+              </button>
+            </div>
+          </footer>
+        </form>
+      </dialog>
     </div>
   );
 }

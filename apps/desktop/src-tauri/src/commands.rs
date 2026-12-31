@@ -2,8 +2,11 @@ use std::path::PathBuf;
 
 use application::slices::repository::RepoSnapshot;
 use domain::{
-    CommandOutput, CommitGraph, CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile,
-    GitPreferences, GitProfile, RecentRepository, ResetMode,
+    AiModelTier, AiOutputLanguage, AiRuntimeStatus, BranchComparison, CommandOutput, CommitGraph,
+    ConflictResolutionChoice, ConflictResolutionResult, ConflictResolutionSuggestion,
+    CreateRemoteRepoRequest, CreatedRemoteRepo, DiffFile, FileConflictsReport, GeneratedPrDraft,
+    GitPreferences, GitProfile, PrTemplate, ProcessLogEntry, ProtectedBranchRescueResult,
+    RecentRepository, ResetMode,
 };
 use tauri::{AppHandle, State};
 
@@ -504,4 +507,272 @@ pub fn save_git_preferences(
         .preferences
         .save_preferences(preferences)
         .map_err(map_err)
+}
+
+// ── Activity / Process Log & Protected Branch Rescue (SPEC-011) ─────────────
+
+#[tauri::command]
+pub fn list_process_logs(
+    state: State<'_, AppState>,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<ProcessLogEntry>> {
+    let filter_path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    Ok(state.activity_log.list_logs(filter_path.as_deref()))
+}
+
+#[tauri::command]
+pub fn clear_process_logs(state: State<'_, AppState>) -> CmdResult<()> {
+    state.activity_log.clear_logs();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn rescue_protected_branch_push(
+    state: State<'_, AppState>,
+    repo_path: String,
+    protected_branch: String,
+    new_branch: String,
+    push_new_branch: bool,
+) -> CmdResult<ProtectedBranchRescueResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .branches
+        .rescue_protected_branch_push(&path, &protected_branch, &new_branch, push_new_branch)
+        .map_err(map_err)
+}
+
+// ── Local AI On-Demand Sidecar & Merge Conflicts (SPEC-006) ─────────────────
+
+#[tauri::command]
+pub fn ai_get_status(state: State<'_, AppState>) -> CmdResult<AiRuntimeStatus> {
+    state.ai.status().map_err(map_err)
+}
+
+#[tauri::command]
+pub fn ai_set_tier(
+    state: State<'_, AppState>,
+    tier: AiModelTier,
+) -> CmdResult<AiRuntimeStatus> {
+    state.ai.set_preferred_tier(tier).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn ai_set_language(
+    state: State<'_, AppState>,
+    language: AiOutputLanguage,
+) -> CmdResult<AiRuntimeStatus> {
+    state.ai.set_preferred_language(language).map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_download_setup(
+    state: State<'_, AppState>,
+    tier: AiModelTier,
+) -> CmdResult<AiRuntimeStatus> {
+    let ai = state.ai.clone();
+    tauri::async_runtime::spawn_blocking(move || ai.download_model(tier))
+        .await
+        .map_err(map_err)?
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn ai_stop_engine(state: State<'_, AppState>) -> CmdResult<AiRuntimeStatus> {
+    state.ai.stop_engine().map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_generate_commit_message(
+    state: State<'_, AppState>,
+    repo_path: String,
+) -> CmdResult<String> {
+    let ai = state.ai.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || ai.generate_commit_message(&path))
+        .await
+        .map_err(map_err)?
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_suggest_conflict_resolution(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    block_index: usize,
+) -> CmdResult<ConflictResolutionSuggestion> {
+    let conflicts = state.conflicts.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        conflicts.suggest_block_resolution(&path, &file_path, block_index)
+    })
+    .await
+    .map_err(map_err)?
+    .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn get_file_conflicts(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+) -> CmdResult<FileConflictsReport> {
+    let path = PathBuf::from(repo_path);
+    state
+        .conflicts
+        .inspect_file_conflicts(&path, &file_path)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn resolve_conflict_block(
+    state: State<'_, AppState>,
+    repo_path: String,
+    file_path: String,
+    block_index: usize,
+    choice: ConflictResolutionChoice,
+    auto_stage_when_clear: bool,
+) -> CmdResult<ConflictResolutionResult> {
+    let path = PathBuf::from(repo_path);
+    state
+        .conflicts
+        .resolve_conflict_block(
+            &path,
+            &file_path,
+            block_index,
+            choice,
+            auto_stage_when_clear,
+        )
+        .map_err(map_err)
+}
+
+// ── Pull Request Templates & Local AI Composer (SPEC-008) ───────────────────
+
+#[tauri::command]
+pub fn list_pr_templates(
+    state: State<'_, AppState>,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn save_custom_pr_template(
+    state: State<'_, AppState>,
+    template: PrTemplate,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    state
+        .pull_requests
+        .save_custom_template(template)
+        .map_err(map_err)?;
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn delete_custom_pr_template(
+    state: State<'_, AppState>,
+    template_id: String,
+    repo_path: Option<String>,
+) -> CmdResult<Vec<PrTemplate>> {
+    state
+        .pull_requests
+        .delete_custom_template(&template_id)
+        .map_err(map_err)?;
+    let path = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
+    state
+        .pull_requests
+        .list_templates(path.as_deref())
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn compare_pr_branches(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_ref: String,
+    head_ref: String,
+) -> CmdResult<BranchComparison> {
+    let path = PathBuf::from(repo_path);
+    state
+        .pull_requests
+        .compare_branches(&path, &base_ref, &head_ref)
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn ai_generate_pr_draft(
+    state: State<'_, AppState>,
+    repo_path: String,
+    base_ref: String,
+    head_ref: String,
+    template: PrTemplate,
+) -> CmdResult<GeneratedPrDraft> {
+    let pull_requests = state.pull_requests.clone();
+    let ai = state.ai.clone();
+    let path = PathBuf::from(repo_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        let comparison = pull_requests.compare_branches(&path, &base_ref, &head_ref)?;
+        ai.generate_pr_draft(&template, &comparison)
+    })
+    .await
+    .map_err(map_err)?
+    .map_err(map_err)
+}
+
+#[tauri::command]
+pub fn open_external_url(url: String) -> CmdResult<()> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Only http:// and https:// URLs can be opened externally".to_string());
+    }
+    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("URL contains invalid control or whitespace characters".to_string());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(map_err)?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", trimmed])
+            .spawn()
+            .map_err(map_err)?;
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(map_err)?;
+    }
+
+    Ok(())
 }

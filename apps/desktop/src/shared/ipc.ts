@@ -2,12 +2,25 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AiDownloadProgress,
+  AiModelTier,
+  AiOutputLanguage,
+  AiRuntimeStatus,
+  BranchComparison,
   CommandOutput,
+  ConflictResolutionChoice,
+  ConflictResolutionResult,
+  ConflictResolutionSuggestion,
   CreateRemoteRepoRequest,
   CreatedRemoteRepo,
   DiffFile,
+  FileConflictsReport,
+  GeneratedPrDraft,
   GitPreferences,
   GitProfile,
+  PrTemplate,
+  ProcessLogEntry,
+  ProtectedBranchRescueResult,
   RecentRepository,
   RepoSnapshot,
   ResetMode,
@@ -177,10 +190,119 @@ export const gitApi = {
   saveGitPreferences: (preferences: GitPreferences) =>
     invoke<GitPreferences>("save_git_preferences", { preferences }),
 
+  // Activity / Process Log & Protected Branch Rescue (SPEC-011)
+  listProcessLogs: (repoPath: string | null = null) =>
+    invoke<ProcessLogEntry[]>("list_process_logs", { repoPath }),
+  clearProcessLogs: () => invoke<void>("clear_process_logs"),
+  rescueProtectedBranchPush: (
+    repoPath: string,
+    protectedBranch: string,
+    newBranch: string,
+    pushNewBranch = true
+  ) =>
+    invoke<ProtectedBranchRescueResult>("rescue_protected_branch_push", {
+      repoPath,
+      protectedBranch,
+      newBranch,
+      pushNewBranch,
+    }),
+
+  // Local AI Sidecar & Merge Conflicts (SPEC-006)
+  aiGetStatus: () => invoke<AiRuntimeStatus>("ai_get_status"),
+  aiSetTier: (tier: AiModelTier) =>
+    invoke<AiRuntimeStatus>("ai_set_tier", { tier }),
+  aiSetLanguage: (language: AiOutputLanguage) =>
+    invoke<AiRuntimeStatus>("ai_set_language", { language }),
+  aiDownloadSetup: (tier: AiModelTier) =>
+    invoke<AiRuntimeStatus>("ai_download_setup", { tier }),
+  aiStopEngine: () => invoke<AiRuntimeStatus>("ai_stop_engine"),
+  aiGenerateCommitMessage: (repoPath: string) =>
+    invoke<string>("ai_generate_commit_message", { repoPath }),
+  aiSuggestConflictResolution: (
+    repoPath: string,
+    filePath: string,
+    blockIndex: number
+  ) =>
+    invoke<ConflictResolutionSuggestion>("ai_suggest_conflict_resolution", {
+      repoPath,
+      filePath,
+      blockIndex,
+    }),
+  getFileConflicts: (repoPath: string, filePath: string) =>
+    invoke<FileConflictsReport>("get_file_conflicts", { repoPath, filePath }),
+  resolveConflictBlock: (
+    repoPath: string,
+    filePath: string,
+    blockIndex: number,
+    choice: ConflictResolutionChoice,
+    autoStageWhenClear = true
+  ) =>
+    invoke<ConflictResolutionResult>("resolve_conflict_block", {
+      repoPath,
+      filePath,
+      blockIndex,
+      choice,
+      autoStageWhenClear,
+    }),
+
+  // Pull Request Templates & Local AI Composer (SPEC-008)
+  listPrTemplates: (repoPath: string | null = null) =>
+    invoke<PrTemplate[]>("list_pr_templates", { repoPath }),
+  saveCustomPrTemplate: (
+    template: PrTemplate,
+    repoPath: string | null = null
+  ) =>
+    invoke<PrTemplate[]>("save_custom_pr_template", { template, repoPath }),
+  deleteCustomPrTemplate: (
+    templateId: string,
+    repoPath: string | null = null
+  ) =>
+    invoke<PrTemplate[]>("delete_custom_pr_template", {
+      templateId,
+      repoPath,
+    }),
+  comparePrBranches: (repoPath: string, baseRef: string, headRef: string) =>
+    invoke<BranchComparison>("compare_pr_branches", {
+      repoPath,
+      baseRef,
+      headRef,
+    }),
+  aiGeneratePrDraft: (
+    repoPath: string,
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) =>
+    invoke<GeneratedPrDraft>("ai_generate_pr_draft", {
+      repoPath,
+      baseRef,
+      headRef,
+      template,
+    }),
+  openExternalUrl: async (url: string): Promise<void> => {
+    try {
+      await invoke<void>("open_external_url", { url });
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  },
+
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
     listen<{ repoPath: string }>("repo:changed", (event) => {
       handler(event.payload.repoPath);
+    }),
+  onProcessLog: (
+    handler: (entry: ProcessLogEntry) => void
+  ): Promise<UnlistenFn> =>
+    listen<ProcessLogEntry>("process:log", (event) => {
+      handler(event.payload);
+    }),
+  onAiDownloadProgress: (
+    handler: (progress: AiDownloadProgress) => void
+  ): Promise<UnlistenFn> =>
+    listen<AiDownloadProgress>("ai:download-progress", (event) => {
+      handler(event.payload);
     }),
 };
 

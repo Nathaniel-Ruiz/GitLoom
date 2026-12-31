@@ -2,7 +2,7 @@ mod commands;
 mod state;
 mod watcher;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::state::AppState;
 
@@ -15,8 +15,25 @@ pub fn run() {
                 .path()
                 .app_config_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("gitloom"));
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| config_dir.clone());
             let config_file = config_dir.join("config.json");
-            app.manage(AppState::new(config_file));
+            let ai_root_dir = data_dir.join("ai");
+            let app_state = AppState::new(config_file, ai_root_dir);
+
+            let log_handle = app.handle().clone();
+            app_state.process_logger.set_listener(move |entry| {
+                let _ = log_handle.emit("process:log", entry);
+            });
+
+            let ai_handle = app.handle().clone();
+            app_state.ai_manager.set_progress_listener(move |progress| {
+                let _ = ai_handle.emit("ai:download-progress", progress);
+            });
+
+            app.manage(app_state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -64,6 +81,24 @@ pub fn run() {
             commands::assign_repo_profile,
             commands::get_git_preferences,
             commands::save_git_preferences,
+            commands::list_process_logs,
+            commands::clear_process_logs,
+            commands::rescue_protected_branch_push,
+            commands::ai_get_status,
+            commands::ai_set_tier,
+            commands::ai_set_language,
+            commands::ai_download_setup,
+            commands::ai_stop_engine,
+            commands::ai_generate_commit_message,
+            commands::ai_suggest_conflict_resolution,
+            commands::get_file_conflicts,
+            commands::resolve_conflict_block,
+            commands::list_pr_templates,
+            commands::save_custom_pr_template,
+            commands::delete_custom_pr_template,
+            commands::compare_pr_branches,
+            commands::ai_generate_pr_draft,
+            commands::open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

@@ -317,6 +317,8 @@ pub struct GitPreferences {
     pub auto_set_upstream_on_push: bool,
     #[serde(default = "default_true")]
     pub auto_stash: bool,
+    #[serde(default)]
+    pub protect_main_branch: bool,
 }
 
 impl Default for GitPreferences {
@@ -328,6 +330,7 @@ impl Default for GitPreferences {
             auto_prune_on_fetch: true,
             auto_set_upstream_on_push: true,
             auto_stash: true,
+            protect_main_branch: false,
         }
     }
 }

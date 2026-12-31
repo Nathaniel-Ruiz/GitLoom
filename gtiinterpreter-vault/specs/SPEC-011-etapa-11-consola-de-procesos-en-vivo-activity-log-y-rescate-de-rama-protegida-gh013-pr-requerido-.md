@@ -3,7 +3,7 @@ id: SPEC-011
 title: >-
   Etapa 11 — Consola de Procesos en Vivo (Activity Log) y Rescate de Rama
   Protegida (GH013 / PR Requerido)
-status: approved
+status: completed
 version: 1.0.0
 author: Architect Brain
 assignedBrain: architect

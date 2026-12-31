@@ -4,22 +4,24 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use application::slices::{
-    branches::BranchesSlice, commits::CommitsSlice, preferences::PreferencesSlice,
-    profiles::ProfilesSlice, remotes::RemotesSlice, repository::RepositorySlice,
-    staging::StagingSlice, stash::StashSlice,
+    activity_log::ActivityLogSlice, branches::BranchesSlice, commits::CommitsSlice,
+    preferences::PreferencesSlice, profiles::ProfilesSlice, pull_request::PullRequestSlice,
+    remotes::RemotesSlice, repository::RepositorySlice, staging::StagingSlice, stash::StashSlice,
 };
 use application::{
-    ConfigStorePort, GitCommandPort, GitQueryPort, RemoteHostingPort, SecretStorePort,
+    ConfigStorePort, GitCommandPort, GitQueryPort, ProcessLogPort, RemoteHostingPort,
+    SecretStorePort,
 };
 use domain::{
     CreateRemoteRepoRequest, CreatedRemoteRepo, DomainResult, GitPreferences, GitProfile,
-    GitProvider, MergeStrategy, ProfileAuthMode, PullStrategy, RecentRepository, RemoteTransport,
-    ResetMode,
+    GitProvider, MergeStrategy, PrChangeKind, PrTemplate, PrTemplateSource, ProcessLogSource,
+    ProcessLogStatus, ProfileAuthMode, PullStrategy, RecentRepository, RemoteTransport, ResetMode,
+    is_protected_branch_push_error,
 };
 use infra_storage::JsonConfigStore;
 use std::collections::HashMap;
 use std::sync::Mutex;
-use infra_git::{Git2QueryAdapter, GitCliCommandAdapter};
+use infra_git::{Git2QueryAdapter, GitCliCommandAdapter, InMemoryProcessLogger};
 use std::sync::Arc;
 
 struct NoopConfig;
@@ -404,6 +406,7 @@ fn git_preferences_drive_init_no_ff_merge_rebase_and_auto_upstream_push() {
             auto_prune_on_fetch: true,
             auto_set_upstream_on_push: true,
             auto_stash: true,
+            protect_main_branch: false,
         })
         .unwrap();
 
@@ -832,6 +835,293 @@ fn publish_repository_supports_both_client_manual_url_and_personal_api_provision
     assert_eq!(
         personal_snap.branches[0].upstream.as_deref(),
         Some("origin/main")
+    );
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn process_logger_streams_real_git_events_and_rescues_protected_branch_push() {
+    let base = temp_repo_dir("protected-branch-rescue");
+    let bare_dir = base.join("remote-origin.git");
+    let work_dir = base.join("workspace");
+    fs::create_dir_all(&bare_dir).unwrap();
+    fs::create_dir_all(&work_dir).unwrap();
+
+    assert!(
+        Command::new("git")
+            .current_dir(&bare_dir)
+            .args(["init", "--bare"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let logger = Arc::new(InMemoryProcessLogger::new());
+    let live_statuses = Arc::new(Mutex::new(Vec::new()));
+    let live_clone = live_statuses.clone();
+    logger.set_listener(move |entry| {
+        live_clone
+            .lock()
+            .unwrap()
+            .push((entry.title.clone(), entry.status));
+    });
+
+    let logger_port: Arc<dyn ProcessLogPort> = logger.clone();
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(NoopConfig);
+    let commands: Arc<dyn GitCommandPort> =
+        Arc::new(GitCliCommandAdapter::new().with_process_logger(logger_port.clone()));
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let branches_slice = BranchesSlice::full(commands.clone(), queries, config.clone());
+    let remotes_slice = RemotesSlice::with_config(commands.clone(), config);
+    let log_slice = ActivityLogSlice::new(logger_port);
+
+    // Initialize workspace on `master` and push initial baseline commit before enabling protection hook.
+    repo_slice
+        .init_and_open(&work_dir, Some("master"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.name", "Nathaniel"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.email", "nathaniel@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    fs::write(work_dir.join("README.md"), "# GitLoom\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice.commit(&work_dir, "chore: initial baseline").unwrap();
+    remotes_slice
+        .add_remote(&work_dir, "origin", &bare_dir.to_string_lossy())
+        .unwrap();
+    remotes_slice.push(&work_dir).unwrap();
+
+    // Install a pre-receive hook on bare remote simulating GitHub's GH013 PR-required rule on `master`.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let hook_path = bare_dir.join("hooks").join("pre-receive");
+        let hook_script = "#!/bin/sh\nwhile read oldrev newrev refname; do\n  if [ \"$refname\" = \"refs/heads/master\" ]; then\n    echo \"remote: error: GH013: Repository rule violations found for refs/heads/master.\" >&2\n    echo \"remote: - Changes must be made through a pull request.\" >&2\n    exit 1\n  fi\ndone\nexit 0\n";
+        fs::write(&hook_path, hook_script).unwrap();
+        fs::set_permissions(&hook_path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    // Author a commit directly on `master` and try to push -> rejected by GH013!
+    fs::write(work_dir.join("ai.rs"), "pub struct AiCatalog;\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "feat(ai): define local catalog")
+        .unwrap();
+
+    #[cfg(unix)]
+    {
+        let push_err = remotes_slice.push(&work_dir).unwrap_err().to_string();
+        assert!(is_protected_branch_push_error(&push_err));
+
+        // Verify the failed `git push` is captured in ActivityLogSlice with full stderr & duration.
+        let logs = log_slice.list_logs(Some(&work_dir));
+        let failed_push = logs
+            .iter()
+            .find(|e| e.title == "git push" && e.status == ProcessLogStatus::Error)
+            .expect("Expected failed git push entry in process logs");
+        assert_eq!(failed_push.source, ProcessLogSource::Git);
+        assert!(failed_push.duration_ms.is_some());
+        assert!(failed_push.stderr.contains("GH013"));
+
+        // 1-Click Protected Branch Rescue: moves commit to `feat/local-ai`, resets local `master` to `origin/master`, and pushes!
+        let rescue = branches_slice
+            .rescue_protected_branch_push(&work_dir, "master", "feat/local-ai", true)
+            .unwrap();
+        assert_eq!(rescue.new_branch, "feat/local-ai");
+        assert_eq!(rescue.protected_branch, "master");
+        assert_eq!(rescue.reset_to_ref.as_deref(), Some("origin/master"));
+        assert!(rescue.pushed);
+
+        let snap = repo_slice.snapshot(&work_dir, 20).unwrap();
+        assert_eq!(snap.summary.current_branch.as_deref(), Some("feat/local-ai"));
+        assert!(work_dir.join("ai.rs").exists());
+
+        let master_info = snap
+            .branches
+            .iter()
+            .find(|b| !b.is_remote && b.name == "master")
+            .unwrap();
+        assert_eq!(
+            master_info.ahead, 0,
+            "Local master should no longer be ahead of origin/master"
+        );
+        assert_eq!(master_info.behind, 0);
+
+        let feat_info = snap
+            .branches
+            .iter()
+            .find(|b| !b.is_remote && b.name == "feat/local-ai")
+            .unwrap();
+        assert_eq!(
+            feat_info.upstream.as_deref(),
+            Some("origin/feat/local-ai")
+        );
+        assert_eq!(feat_info.ahead, 0);
+    }
+
+    // Live listener received Running + terminal transitions, and clear_logs empties buffer cleanly.
+    assert!(!live_statuses.lock().unwrap().is_empty());
+    log_slice.clear_logs();
+    assert!(log_slice.list_logs(None).is_empty());
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn pull_request_templates_and_branch_comparison_roundtrip() {
+    let base = temp_repo_dir("pr-templates-compare");
+    let cfg_file = base.join("config.json");
+    let work_dir = base.join("repo");
+    fs::create_dir_all(&work_dir).unwrap();
+
+    let queries: Arc<dyn GitQueryPort> = Arc::new(Git2QueryAdapter::new());
+    let config: Arc<dyn ConfigStorePort> = Arc::new(JsonConfigStore::new(cfg_file));
+    let commands: Arc<dyn GitCommandPort> = Arc::new(GitCliCommandAdapter::new());
+
+    let repo_slice = RepositorySlice::new(queries.clone(), config.clone());
+    let staging_slice = StagingSlice::new(commands.clone());
+    let branches_slice = BranchesSlice::with_config(commands.clone(), config.clone());
+    let remotes_slice = RemotesSlice::new(commands.clone());
+    let pr_slice = PullRequestSlice::new(queries, config);
+
+    repo_slice
+        .init_and_open(&work_dir, Some("main"), &*commands, 20)
+        .unwrap();
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.name", "PR Tester"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "user.email", "pr@gitloom.dev"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(&work_dir)
+            .args(["config", "commit.gpgsign", "false"])
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    remotes_slice
+        .add_remote(&work_dir, "origin", "git@github.com:Nathaniel-Ruiz/GitLoom.git")
+        .unwrap();
+
+    // Baseline commit on `main` including `.github/pull_request_template.md` and `.gitlab/merge_request_templates/Hotfix.md`
+    fs::create_dir_all(work_dir.join(".github")).unwrap();
+    fs::write(
+        work_dir.join(".github/pull_request_template.md"),
+        "## Repo Summary\n\n## Test Plan\n",
+    )
+    .unwrap();
+    fs::create_dir_all(work_dir.join(".gitlab/merge_request_templates")).unwrap();
+    fs::write(
+        work_dir.join(".gitlab/merge_request_templates/Hotfix.md"),
+        "## Incident\n\n## Rollback\n",
+    )
+    .unwrap();
+    fs::write(work_dir.join("src_main.rs"), "fn main() {\n    println!(\"v1\");\n}\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice.commit(&work_dir, "chore: initial main").unwrap();
+
+    // Create feature branch with 2 exclusive commits + noisy lockfile
+    branches_slice
+        .create_branch(&work_dir, "feat/pr-composer", true, None)
+        .unwrap();
+    fs::write(
+        work_dir.join("src_main.rs"),
+        "fn main() {\n    println!(\"v2\");\n    println!(\"pr ready\");\n}\n",
+    )
+    .unwrap();
+    fs::write(work_dir.join("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "feat(pr): add branch comparison")
+        .unwrap();
+
+    fs::write(work_dir.join("pr_helper.rs"), "pub fn helper() -> bool { true }\n").unwrap();
+    staging_slice.stage_all(&work_dir).unwrap();
+    staging_slice
+        .commit(&work_dir, "test(pr): add pr helper test")
+        .unwrap();
+
+    // Save a custom user PR template
+    pr_slice
+        .save_custom_template(PrTemplate {
+            id: "user-security".into(),
+            name: "Security Review".into(),
+            kind: PrChangeKind::Custom,
+            source: PrTemplateSource::User,
+            body_markdown: "## Threat Model\n- [ ] Audited".into(),
+            is_builtin: false,
+        })
+        .unwrap();
+
+    // 2 repo templates + 4 builtin templates + 1 custom user template = 7 templates
+    let templates = pr_slice.list_templates(Some(&work_dir)).unwrap();
+    assert_eq!(templates.len(), 7);
+    assert_eq!(
+        templates
+            .iter()
+            .filter(|t| t.source == PrTemplateSource::Repository)
+            .count(),
+        2
+    );
+    assert!(
+        templates
+            .iter()
+            .any(|t| t.source == PrTemplateSource::Repository && t.kind == PrChangeKind::Hotfix)
+    );
+
+    // Compare `main..feat/pr-composer`
+    let cmp = pr_slice
+        .compare_branches(&work_dir, "main", "feat/pr-composer")
+        .unwrap();
+    assert_eq!(cmp.commits.len(), 2);
+    assert_eq!(cmp.commits[0].message_summary, "test(pr): add pr helper test");
+    assert_eq!(cmp.commits[1].message_summary, "feat(pr): add branch comparison");
+    assert_eq!(cmp.files.len(), 3);
+    assert_eq!(cmp.total_additions, 4);
+    assert_eq!(cmp.total_deletions, 1);
+    assert!(cmp.diff_excerpt.contains("src_main.rs"));
+    assert!(cmp.diff_excerpt.contains("pnpm-lock.yaml (lockfile"));
+    assert_eq!(
+        cmp.compare_web_url.as_deref(),
+        Some("https://github.com/Nathaniel-Ruiz/GitLoom/compare/main...feat/pr-composer?expand=1")
     );
 
     let _ = fs::remove_dir_all(&base);

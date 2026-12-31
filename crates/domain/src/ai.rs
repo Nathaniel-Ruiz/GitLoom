@@ -70,6 +70,24 @@ pub struct AiModelSpec {
     pub description: String,
 }
 
+/// Preferred natural language for AI-generated commit messages (eliminates Spanglish mixing).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub enum AiOutputLanguage {
+    #[default]
+    Spanish,
+    English,
+}
+
+impl AiOutputLanguage {
+    pub const fn as_code(self) -> &'static str {
+        match self {
+            AiOutputLanguage::Spanish => "es",
+            AiOutputLanguage::English => "en",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum AiRuntimeState {
@@ -84,6 +102,8 @@ pub enum AiRuntimeState {
 #[serde(rename_all = "camelCase")]
 pub struct AiRuntimeStatus {
     pub preferred_tier: AiModelTier,
+    #[serde(default)]
+    pub preferred_language: AiOutputLanguage,
     pub state: AiRuntimeState,
     pub sidecar_installed: bool,
     pub installed_tiers: Vec<AiModelTier>,
@@ -97,6 +117,7 @@ impl AiRuntimeStatus {
     pub fn unconfigured(preferred_tier: AiModelTier) -> Self {
         Self {
             preferred_tier,
+            preferred_language: AiOutputLanguage::default(),
             state: AiRuntimeState::NotInstalled,
             sidecar_installed: false,
             installed_tiers: Vec::new(),

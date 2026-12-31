@@ -3,7 +3,7 @@ id: TASK-032
 title: Implementar plantillas PR estándar/repo y comparación base..head con git2
 specId: SPEC-008
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: cargo test --offline
 dependencies:
   - TASK-031

@@ -1,3 +1,4 @@
+pub mod activity_log;
 pub mod ai;
 pub mod branches;
 pub mod commits;
@@ -6,6 +7,7 @@ pub mod diff;
 pub mod graph;
 pub mod preferences;
 pub mod profiles;
+pub mod pull_request;
 pub mod remotes;
 pub mod repository;
 pub mod staging;
