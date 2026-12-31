@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   Check,
   GitBranch,
+  GitPullRequestArrow,
   Palette,
   Settings2,
   Sparkles,
@@ -21,9 +22,15 @@ import type {
   PullStrategy,
 } from "../../shared/types";
 import { AiModelManagerSection } from "../ai/AiModelManagerSection";
+import { PrTemplatesManagerSection } from "../pr/PrTemplatesManagerSection";
 import { ProfilesManagerSection } from "../profiles/ProfilesManagerSection";
 
-export type SettingsTabId = "appearance" | "git" | "providers" | "ai";
+export type SettingsTabId =
+  | "appearance"
+  | "git"
+  | "providers"
+  | "prTemplates"
+  | "ai";
 
 const BRANCH_PRESETS = ["main", "master", "develop", "trunk"] as const;
 
@@ -104,6 +111,7 @@ interface SettingsModalProps {
     nextActiveProfile: GitProfile | null
   ) => void;
   onAssignRepoProfile: (profileId: string | null) => Promise<void>;
+  onPrTemplatesChanged?: () => void;
   onNotify?: (kind: "ok" | "error", text: string) => void;
 }
 
@@ -129,6 +137,7 @@ export function SettingsModal({
   onClose,
   onProfilesChanged,
   onAssignRepoProfile,
+  onPrTemplatesChanged,
   onNotify,
 }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -136,6 +145,7 @@ export function SettingsModal({
     appearance: null,
     git: null,
     providers: null,
+    prTemplates: null,
     ai: null,
   });
 
@@ -203,6 +213,12 @@ export function SettingsModal({
       label: "Proveedores & Perfiles",
       subtitle: "SSH, Keychain e identidad",
       icon: UserCog,
+    },
+    {
+      id: "prTemplates",
+      label: "Plantillas PR",
+      subtitle: "Feature, Fix, Hotfix y custom",
+      icon: GitPullRequestArrow,
     },
     {
       id: "ai",
@@ -812,7 +828,24 @@ export function SettingsModal({
               )}
             </div>
 
-            {/* TAB 4: IA Local (Sidecar On-Demand) */}
+            {/* TAB 4: Plantillas de Pull Request (SPEC-008) */}
+            <div
+              role="tabpanel"
+              aria-labelledby={`${baseId}-tab-prTemplates`}
+              hidden={activeTab !== "prTemplates"}
+            >
+              {open && activeTab === "prTemplates" && (
+                <PrTemplatesManagerSection
+                  activeRepoPath={activeRepoPath}
+                  activeRepoName={activeRepoName}
+                  busy={busy}
+                  onTemplatesChanged={() => onPrTemplatesChanged?.()}
+                  onNotify={onNotify}
+                />
+              )}
+            </div>
+
+            {/* TAB 5: IA Local (Sidecar On-Demand) */}
             <div
               role="tabpanel"
               aria-labelledby={`${baseId}-tab-ai`}

@@ -40,6 +40,10 @@ import { ConflictResolverView } from "./features/conflicts/ConflictResolverView"
 import { DiffViewer } from "./features/diff/DiffViewer";
 import { CommitGraphView } from "./features/graph/CommitGraphView";
 import { ActivityLogDrawer } from "./features/logs/ActivityLogDrawer";
+import {
+  PullRequestModal,
+  type PullRequestDraftTrigger,
+} from "./features/pr/PullRequestModal";
 import { formatProviderLabel } from "./features/profiles/ProfilesManagerSection";
 import {
   PublishRepoModal,
@@ -71,6 +75,7 @@ import {
   type FileConflictsReport,
   type GitPreferences,
   type GitProfile,
+  type PrTemplate,
   type ProcessLogEntry,
   type RecentRepository,
   type RepoSnapshot,
@@ -262,6 +267,21 @@ export function App() {
     filePath: string;
     blockIndex: number;
     suggestion: ConflictResolutionSuggestion;
+  } | null>(null);
+
+  // Pull Request Composer & Local AI Template Assistant state (SPEC-008)
+  const [prModalOpen, setPrModalOpen] = useState(false);
+  const [prInitialHeadBranch, setPrInitialHeadBranch] = useState<string | null>(
+    null
+  );
+  const [prTemplatesRefreshToken, setPrTemplatesRefreshToken] = useState(0);
+  const [aiGeneratingPr, setAiGeneratingPr] = useState(false);
+  const [aiPrDraftEvent, setAiPrDraftEvent] =
+    useState<PullRequestDraftTrigger | null>(null);
+  const [pendingAiPrAfterSetup, setPendingAiPrAfterSetup] = useState<{
+    baseRef: string;
+    headRef: string;
+    template: PrTemplate;
   } | null>(null);
   const [ctxMenu, setCtxMenu] = useState<
     | { kind: "commit"; commit: CommitSummary; x: number; y: number }
@@ -1218,11 +1238,63 @@ export function App() {
         Boolean(snapshot && snapshot.status.staged.length > 0)
       );
       setPendingAiConflictAfterSetup(null);
+      setPendingAiPrAfterSetup(null);
       setAiSetupModalOpen(true);
       return;
     }
 
     await runAiCommitGeneration();
+  };
+
+  const runAiPrDraftGeneration = async (
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) => {
+    if (!snapshot) return;
+    setAiGeneratingPr(true);
+    setNotice(null);
+    try {
+      const draft = await gitApi.aiGeneratePrDraft(
+        snapshot.summary.path,
+        baseRef,
+        headRef,
+        template
+      );
+      setAiPrDraftEvent((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        draft,
+      }));
+      await loadAiStatus();
+      showOk("Borrador de Pull Request generado con IA Local");
+    } catch (err) {
+      showError(err);
+    } finally {
+      setAiGeneratingPr(false);
+    }
+  };
+
+  const handleRequestAiPrDraft = async (
+    baseRef: string,
+    headRef: string,
+    template: PrTemplate
+  ) => {
+    const freshStatus = (await loadAiStatus()) ?? aiStatus;
+    const ready = Boolean(
+      freshStatus &&
+        freshStatus.sidecarInstalled &&
+        freshStatus.installedTiers.includes(freshStatus.preferredTier)
+    );
+
+    if (!ready) {
+      setPendingAiCommitAfterSetup(false);
+      setPendingAiConflictAfterSetup(null);
+      setPendingAiPrAfterSetup({ baseRef, headRef, template });
+      setAiSetupModalOpen(true);
+      return;
+    }
+
+    await runAiPrDraftGeneration(baseRef, headRef, template);
   };
 
   const handleResolveConflictBlock = async (
@@ -1305,6 +1377,7 @@ export function App() {
 
     if (!ready) {
       setPendingAiCommitAfterSetup(false);
+      setPendingAiPrAfterSetup(null);
       setPendingAiConflictAfterSetup({ filePath: targetPath, blockIndex });
       setAiSetupModalOpen(true);
       return;
@@ -1669,6 +1742,9 @@ export function App() {
           onClose={() => setSettingsOpen(false)}
           onProfilesChanged={(nextProfiles) => setProfiles(nextProfiles)}
           onAssignRepoProfile={async () => {}}
+          onPrTemplatesChanged={() =>
+            setPrTemplatesRefreshToken((n) => n + 1)
+          }
           onNotify={(kind, text) => setNotice({ kind, text })}
         />
       </main>
@@ -1839,6 +1915,19 @@ export function App() {
           >
             <Archive className="h-3.5 w-3.5 text-[var(--accent-amber-fg)]" />
             Stash
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setPrInitialHeadBranch(null);
+              setPrModalOpen(true);
+            }}
+            title="Preparar Pull Request con plantillas e IA Local"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-tx-secondary hover:bg-surface-hover disabled:opacity-40"
+          >
+            <GitPullRequestArrow className="h-3.5 w-3.5 text-[var(--accent-sky-fg)]" />
+            PR
           </button>
           <button
             type="button"
@@ -2593,6 +2682,18 @@ export function App() {
                         `Rebased ${snapshot.summary.currentBranch} onto "${ctxMenu.branch.name}"`
                       ),
                   },
+                  {
+                    id: "prepare-pr",
+                    label: `Prepare Pull Request from "${ctxMenu.branch.name}"...`,
+                    icon: (
+                      <GitPullRequestArrow className="h-3.5 w-3.5 text-[var(--accent-emerald-fg)]" />
+                    ),
+                    disabled: busy,
+                    onSelect: () => {
+                      setPrInitialHeadBranch(ctxMenu.branch.name);
+                      setPrModalOpen(true);
+                    },
+                  },
                   { kind: "separator", id: "sep-branch-copy" },
                   {
                     id: "copy-branch",
@@ -2795,6 +2896,34 @@ export function App() {
           setActiveProfile(nextActiveProfile);
         }}
         onAssignRepoProfile={handleAssignRepoProfile}
+        onPrTemplatesChanged={() => setPrTemplatesRefreshToken((n) => n + 1)}
+        onNotify={(kind, text) => setNotice({ kind, text })}
+      />
+
+      <PullRequestModal
+        open={prModalOpen}
+        repoPath={snapshot.summary.path}
+        repoName={snapshot.summary.name}
+        currentBranch={snapshot.summary.currentBranch}
+        initialHeadBranch={prInitialHeadBranch}
+        defaultBranchName={gitPreferences.defaultBranchName}
+        branches={snapshot.branches}
+        templatesRefreshToken={prTemplatesRefreshToken}
+        aiReady={isAiPreferredReady}
+        aiGenerating={aiGeneratingPr}
+        aiLanguage={aiStatus?.preferredLanguage ?? "spanish"}
+        aiGeneratedEvent={aiPrDraftEvent}
+        onClose={() => setPrModalOpen(false)}
+        onRequestAiDraft={handleRequestAiPrDraft}
+        onToggleAiLanguage={() =>
+          void handleSelectAiLanguage(
+            (aiStatus?.preferredLanguage ?? "spanish") === "spanish"
+              ? "english"
+              : "spanish"
+          )
+        }
+        onOpenTemplatesSettings={() => openSettings("prTemplates")}
+        onCopyText={(val, label) => void copyToClipboard(val, label)}
         onNotify={(kind, text) => setNotice({ kind, text })}
       />
 
@@ -2808,12 +2937,15 @@ export function App() {
             ? "Generar mensaje de commit ahora"
             : pendingAiConflictAfterSetup
               ? "Sugerir fusión con IA ahora"
-              : undefined
+              : pendingAiPrAfterSetup
+                ? "Redactar Pull Request con IA ahora"
+                : undefined
         }
         onClose={() => {
           setAiSetupModalOpen(false);
           setPendingAiCommitAfterSetup(false);
           setPendingAiConflictAfterSetup(null);
+          setPendingAiPrAfterSetup(null);
         }}
         onSelectTier={handleSelectAiTier}
         onSelectLanguage={handleSelectAiLanguage}
@@ -2821,11 +2953,19 @@ export function App() {
         onStopEngine={handleStopAiEngine}
         onContinueReady={() => {
           const pendingConflict = pendingAiConflictAfterSetup;
+          const pendingPr = pendingAiPrAfterSetup;
           const shouldCommit = pendingAiCommitAfterSetup;
           setAiSetupModalOpen(false);
           setPendingAiCommitAfterSetup(false);
           setPendingAiConflictAfterSetup(null);
-          if (pendingConflict) {
+          setPendingAiPrAfterSetup(null);
+          if (pendingPr) {
+            void runAiPrDraftGeneration(
+              pendingPr.baseRef,
+              pendingPr.headRef,
+              pendingPr.template
+            );
+          } else if (pendingConflict) {
             void runAiConflictSuggestion(
               pendingConflict.filePath,
               pendingConflict.blockIndex

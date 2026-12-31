@@ -98,6 +98,7 @@ pub fn run() {
             commands::delete_custom_pr_template,
             commands::compare_pr_branches,
             commands::ai_generate_pr_draft,
+            commands::open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitLoom");

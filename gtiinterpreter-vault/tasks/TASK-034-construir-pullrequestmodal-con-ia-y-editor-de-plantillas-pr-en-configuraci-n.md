@@ -3,7 +3,7 @@ id: TASK-034
 title: Construir PullRequestModal con ✨ IA y editor de plantillas PR en Configuración
 specId: SPEC-008
 assignedBrain: developer
-status: pending
+status: passed
 testCommand: pnpm --dir apps/desktop build
 dependencies:
   - TASK-029

@@ -279,6 +279,13 @@ export const gitApi = {
       headRef,
       template,
     }),
+  openExternalUrl: async (url: string): Promise<void> => {
+    try {
+      await invoke<void>("open_external_url", { url });
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  },
 
   // Events
   onRepoChanged: (handler: (repoPath: string) => void): Promise<UnlistenFn> =>
